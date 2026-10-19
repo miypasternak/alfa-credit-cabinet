@@ -36,7 +36,7 @@ export default function App() {
   
   // Login form inputs
   const [loginPhone, setLoginPhone] = useState<string>('+7 (999) 123-45-67');
-  const [loginPassword, setLoginPassword] = useState<string>('password123');
+  const [loginPassword, setLoginPassword] = useState<string>('••••••••');
   const [companyNameInput, setCompanyNameInput] = useState<string>('ООО «ТехноПром Трейд»');
   const [companyInnInput, setCompanyInnInput] = useState<string>('7701984210');
   const [authOtp, setAuthOtp] = useState<string>('');
@@ -195,9 +195,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#0B0E14] font-sans antialiased flex flex-col selection:bg-[#EF3124] selection:text-white">
       {/* ========================================================= */}
-      {/* 1. ЧЕРНЫЙ ХЕДЕР БЕЗ ЛИНИИ                                  */}
+      {/* 1. ХЕДЕР (ЧИСТЫЙ ЧЕРНЫЙ RGB(0, 0, 0))                     */}
       {/* ========================================================= */}
-      <header className="bg-[#000000] sticky top-0 z-40 text-white">
+      <header className="bg-[rgb(0,0,0)] sticky top-0 z-40 text-white border-none">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20 py-3">
             {/* Logo */}
@@ -277,7 +277,7 @@ export default function App() {
           <nav className="flex items-center space-x-1 sm:space-x-2 pb-3 overflow-x-auto text-sm font-medium">
             <button
               onClick={() => setActiveTab('overview')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${
+              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                 activeTab === 'overview'
                   ? 'bg-white text-black font-bold shadow-md'
                   : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
@@ -345,10 +345,10 @@ export default function App() {
         {/* ========================================================= */}
         {activeTab === 'overview' && (
           <div className="w-full">
-            {/* 1. ПОЛНОЭКРАННЫЙ ЧЁРНЫЙ HERO-БЛОК */}
-            <section className="w-full bg-[#000000] text-white pt-12 sm:pt-20 pb-64 sm:pb-80 lg:pb-96 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+            {/* 1. HERO-БЛОК (ЧИСТЫЙ ЧЕРНЫЙ RGB(0, 0, 0)) */}
+            <section className="w-full bg-[rgb(0,0,0)] text-white pt-12 sm:pt-20 pb-64 sm:pb-80 lg:pb-96 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
               <div className="max-w-7xl mx-auto relative z-10">
-                <div className="max-w-3xl space-y-5 text-left">
+                <div className="max-w-3xl space-y-6 text-left">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-neutral-200 border border-white/10">
                     <Sparkles className="w-4 h-4 text-[#EF3124]" />
                     <span>Экспресс-финансирование малого бизнеса до 50 000 000 ₽</span>
@@ -366,9 +366,9 @@ export default function App() {
               </div>
             </section>
 
-            {/* 2. НАКЛАДЫВАЮЩИЙСЯ ЗАКРУГЛЕННЫЙ БЕЛЫЙ ЭЛЕМЕНТ ВО ВСЮ ШИРИНУ (КАК НА ФОТО) */}
-            <div className="relative -mt-20 sm:-mt-28 z-20 w-full bg-[#FFFFFF] rounded-t-[40px] sm:rounded-t-[60px] shadow-[0_-16px_48px_rgba(0,0,0,0.35)]">
-              {/* КАРТОЧКИ НА СОЕДИНЕНИИ ЧЕРНОГО И БЕЛОГО (-translate-y-1/2) */}
+            {/* 2. НАКЛАДЫВАЮЩИЙСЯ ЗАКРУГЛЕННЫЙ БЕЛЫЙ ЭЛЕМЕНТ ВО ВСЮ ШИРИНУ */}
+            <div className="relative -mt-20 sm:-mt-28 z-20 w-full bg-[#FFFFFF] rounded-t-[40px] sm:rounded-t-[60px] shadow-[0_-16px_48px_rgba(0,0,0,0.2)]">
+              {/* КАРТОЧКИ НА СОЕДИНЕНИИ ЧЕРНОГО И БЕЛОГО */}
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -translate-y-1/2 relative z-30">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* 3 minutes */}
@@ -849,64 +849,76 @@ export default function App() {
       </main>
 
       {/* ========================================================= */}
-      {/* КОРПОРАТИВНЫЙ ФУТЕР АЛЬФА-БАНКА                           */}
+      {/* 2. СКРУГЛЕННЫЙ ФУТЕР БЕЗ ХЛЕБНЫХ КРОШЕК                   */}
       {/* ========================================================= */}
-      <footer className="bg-white border-t border-neutral-200 mt-auto pt-14 pb-10 text-xs text-neutral-600">
+      <footer className="relative z-20 w-full bg-[rgb(18,18,19)] rounded-t-[40px] sm:rounded-t-[60px] text-white pt-12 sm:pt-16 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 bg-[#EF3124] rounded-lg flex items-center justify-center text-white font-black text-sm">
-                  А
-                </div>
-                <span className="font-bold text-base text-[#0B0E14]">Альфа-Банк</span>
+          {/* 4 Колонки футера */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10">
+            <div className="space-y-4">
+              <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
+                СВЯЗЬ С БАНКОМ
               </div>
-              <p className="text-xs text-neutral-500 leading-relaxed">
-                Крупнейший частный банк России для малого, среднего и микробизнеса.
-              </p>
-              <div className="pt-2 text-neutral-800 font-bold text-sm">
+              <div className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 8 800 100 77 33
               </div>
-              <div className="text-[11px] text-neutral-400">Бесплатно по всей России</div>
+              <p className="text-xs text-neutral-400 leading-relaxed">
+                Бесплатные звонки для бизнеса по всей России. Круглосуточная линия поддержки клиентов.
+              </p>
+              <div className="pt-1">
+                <span className="text-xs text-[#EF3124] hover:underline cursor-pointer font-semibold">
+                  Написать в онлайн-чат
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="font-bold text-neutral-900 text-sm">Кредитные программы</div>
-              <ul className="space-y-2">
-                <li className="hover:text-neutral-900 cursor-pointer">Овердрафт «Экспресс»</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Оборотный кредит</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Кредитная линия</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Инвестиционный кредит</li>
+            <div className="space-y-3">
+              <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
+                СЕРВИСЫ
+              </div>
+              <ul className="space-y-2.5 text-xs sm:text-sm text-neutral-300">
+                <li className="hover:text-white transition-colors cursor-pointer">Расчётный счёт для бизнеса</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Овердрафт «Экспресс»</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Оборотный кредит онлайн</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Кредитная линия</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Торговый эквайринг</li>
               </ul>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="font-bold text-neutral-900 text-sm">Сервисы для бизнеса</div>
-              <ul className="space-y-2">
-                <li className="hover:text-neutral-900 cursor-pointer">Открытие расчётного счёта</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Торговый эквайринг</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Бухгалтерия для ИП</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Проверка контрагентов</li>
+            <div className="space-y-3">
+              <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
+                БАНК
+              </div>
+              <ul className="space-y-2.5 text-xs sm:text-sm text-neutral-300">
+                <li className="hover:text-white transition-colors cursor-pointer">О банке</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Отделения и банкоматы</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Реквизиты АО «АЛЬФА-БАНК»</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Пресс-центр</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Устойчивое развитие</li>
               </ul>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="font-bold text-neutral-900 text-sm">Безопасность и право</div>
-              <ul className="space-y-2">
-                <li className="hover:text-neutral-900 cursor-pointer">Тарифы и процентные ставки</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Политика обработки персональных данных</li>
-                <li className="hover:text-neutral-900 cursor-pointer">КЭП и электронный документооборот</li>
-                <li className="hover:text-neutral-900 cursor-pointer">Регламент раскрытия информации</li>
+            <div className="space-y-3">
+              <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
+                ПОДДЕРЖКА
+              </div>
+              <ul className="space-y-2.5 text-xs sm:text-sm text-neutral-300">
+                <li className="hover:text-white transition-colors cursor-pointer">Тарифы и условия</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Безопасность платежей</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Электронный документооборот</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Раскрытие информации</li>
+                <li className="hover:text-white transition-colors cursor-pointer">Политика конфиденциальности</li>
               </ul>
             </div>
           </div>
 
-          <div className="border-t border-neutral-100 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-neutral-400">
+          {/* Копирайт и лицензия */}
+          <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-neutral-400">
             <div>
               © 2001–2026 АО «АЛЬФА-БАНК». Генеральная лицензия Банка России № 1326 от 16 января 2015 г.
             </div>
             <div className="flex gap-4">
-              <span>Участник системы страхования вкладов</span>
+              <span>Участник государственной системы страхования вкладов</span>
             </div>
           </div>
         </div>
@@ -918,7 +930,7 @@ export default function App() {
       {isAuthModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-neutral-200 relative">
-            <div className="p-6 bg-neutral-950 text-white flex items-center justify-between">
+            <div className="p-6 bg-[rgb(18,18,19)] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-[#EF3124] rounded-lg flex items-center justify-center font-bold text-base">
                   А
@@ -1056,7 +1068,7 @@ export default function App() {
       {isLoanModalOpen && currentCompany && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-neutral-100 relative">
-            <div className="p-6 bg-neutral-950 text-white flex items-center justify-between">
+            <div className="p-6 bg-[rgb(18,18,19)] text-white flex items-center justify-between">
               <div>
                 <div className="text-xs text-[#EF3124] font-bold uppercase tracking-wider">
                   Экспресс-оформление онлайн
