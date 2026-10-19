@@ -1,0 +1,33 @@
+# Секреты и переменные окружения
+.env
+.env.local
+.env.*.local
+
+# Frontend (Node) dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+.eslintcache
+
+# Backend & Data Science (Python)
+**/__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.pytest_cache/
+
+# Тяжелые файлы данных и модели (блокируем датасеты хакатона)
+*.csv
+*.xlsx
+*.pkl
+*.joblib
+data_science/models/*
+!data_science/models/.gitkeep
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
