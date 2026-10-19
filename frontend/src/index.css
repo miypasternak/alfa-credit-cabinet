@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   ВЫБОР ШРИФТОВОЙ СХЕМЫ (раскомментируйте нужный вариант):
+   ========================================================================= */
+
+/* ВАРИАНТ 2 (По умолчанию — как в Альфа-Банке): Manrope (заголовки/цифры) + Inter (интерфейс) */
+:root {
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Manrope', sans-serif;
+}
+
+/* ВАРИАНТ 1: Только Inter для всего (заголовки 700, текст 400-500)
+:root {
+  --font-body: 'Inter', sans-serif;
+  --font-heading: 'Inter', sans-serif;
+}
+*/
+
+/* ВАРИАНТ 3: Только Golos Text для всего (мягкий и нативный)
+:root {
+  --font-body: 'Golos Text', sans-serif;
+  --font-heading: 'Golos Text', sans-serif;
+}
+*/
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #ffffff;
+  color: #0b0e14;
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Автоматическое применение шрифта Manrope ко всем заголовкам и крупным суммам */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.025em;
+}
+
+/* Табличные цифры для ровного отображения сумм и дат */
+.font-mono,
+input[type="number"],
+input[type="range"] {
+  font-feature-settings: "tnum";
+}
+
+/* Стилизация ползунка в фирменный красный цвет */
+input[type="range"] {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ef3124;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(239, 49, 36, 0.4);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ef3124;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 6px rgba(239, 49, 36, 0.4);
+  transition: transform 0.15s ease;
+}
+
+/* Анимация модального окна */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
