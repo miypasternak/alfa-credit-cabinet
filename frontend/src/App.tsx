@@ -33,7 +33,7 @@ export default function App() {
   const [currentCompany, setCurrentCompany] = useState<CompanyInfo | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authStep, setAuthStep] = useState<'login' | 'otp'>('login');
-  
+
   // Login form inputs
   const [loginPhone, setLoginPhone] = useState<string>('+7 (999) 123-45-67');
   const [loginPassword, setLoginPassword] = useState<string>('••••••••');
@@ -197,49 +197,92 @@ export default function App() {
       {/* ========================================================= */}
       {/* 1. ХЕДЕР (ЧИСТЫЙ ЧЕРНЫЙ RGB(0, 0, 0))                     */}
       {/* ========================================================= */}
-      <header className="bg-[rgb(0,0,0)] sticky top-0 z-40 text-white border-none">
+      {/* ========================================================= */}
+      {/* 1. ХЕДЕР (ПРОКРУЧИВАЕТСЯ И ВСЕ КНОПКИ В ОДИН РЯД)        */}
+      {/* ========================================================= */}
+      <header className="bg-[rgb(0,0,0)] text-white border-none">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20 py-3">
-            {/* Logo */}
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#EF3124] rounded-xl flex items-center justify-center text-white font-black text-2xl tracking-tighter shadow-md shadow-red-900/50">
-                  А
+          <div className="flex items-center justify-between h-20 py-3 gap-4">
+            {/* Логотип */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="w-10 h-10 bg-[#EF3124] rounded-xl flex items-center justify-center text-white font-black text-2xl tracking-tighter shadow-md shadow-red-900/50">
+                А
+              </div>
+              <div>
+                <div className="text-lg font-bold tracking-tight text-white leading-tight">
+                  Альфа-Банк
                 </div>
-                <div>
-                  <div className="text-lg font-bold tracking-tight text-white leading-tight">
-                    Альфа-Банк
-                  </div>
-                  <div className="text-[11px] text-neutral-400 font-medium tracking-wide uppercase">
-                    Малый и микробизнес
-                  </div>
+                <div className="text-[11px] text-neutral-400 font-medium tracking-wide uppercase">
+                  Малый и микробизнес
                 </div>
               </div>
-
-              {/* Company Capsule Badge when authenticated */}
-              {isAuthenticated && currentCompany && (
-                <div className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#1C1E22] rounded-full border border-white/10 text-white text-xs">
-                  <Building2 className="w-3.5 h-3.5 text-neutral-400" />
-                  <span className="font-semibold">{currentCompany.name}</span>
-                  <span className="text-neutral-400 text-[11px]">ИНН {currentCompany.inn}</span>
-                </div>
-              )}
             </div>
 
-            {/* Header Right Actions */}
-            <div className="flex items-center gap-3 sm:gap-4">
+            {/* Кнопки навигации — теперь в одном ряду */}
+            <nav className="hidden md:flex items-center space-x-1 lg:space-x-2 text-sm font-medium">
+              <button
+                onClick={() => setActiveTab('overview')}
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'overview'
+                    ? 'bg-white text-black font-bold shadow-md'
+                    : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+                  }`}
+              >
+                Обзор и расчёт
+              </button>
+
+              <button
+                onClick={() => setActiveTab('products')}
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'products'
+                    ? 'bg-white text-black font-bold shadow-md'
+                    : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+                  }`}
+              >
+                Кредитные программы
+              </button>
+
+              <button
+                onClick={() => setActiveTab('how-it-works')}
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'how-it-works'
+                    ? 'bg-white text-black font-bold shadow-md'
+                    : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+                  }`}
+              >
+                Как это работает
+              </button>
+
+              <button
+                onClick={() => setActiveTab('faq')}
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'faq'
+                    ? 'bg-white text-black font-bold shadow-md'
+                    : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+                  }`}
+              >
+                Частые вопросы
+              </button>
+
+              {isAuthenticated && (
+                <button
+                  onClick={() => setActiveTab('applications')}
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${activeTab === 'applications'
+                      ? 'bg-white text-black font-bold shadow-md'
+                      : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+                    }`}
+                >
+                  <span>Мои заявки</span>
+                  <span className="w-5 h-5 bg-[#EF3124] text-white text-[11px] rounded-full flex items-center justify-center font-bold">
+                    {applications.length}
+                  </span>
+                </button>
+              )}
+            </nav>
+
+            {/* Правая часть: Действия / Войти */}
+            <div className="flex items-center gap-3 shrink-0">
               {isAuthenticated && currentCompany ? (
                 <>
-                  <div className="hidden lg:flex items-center gap-3 pr-3 border-r border-white/10">
-                    <div className="text-right">
-                      <div className="text-[11px] text-neutral-400 font-medium">Кредитный лимит</div>
-                      <div className="text-sm font-bold text-[#EF3124]">
-                        {currentCompany.creditPotential.toLocaleString('ru-RU')} ₽
-                      </div>
-                    </div>
-                    <div className="w-9 h-9 rounded-full bg-[#1C1E22] flex items-center justify-center text-[#EF3124]">
-                      <TrendingUp className="w-4 h-4" />
-                    </div>
+                  <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 bg-[#1C1E22] rounded-full border border-white/10 text-white text-xs">
+                    <Building2 className="w-3.5 h-3.5 text-neutral-400" />
+                    <span className="font-semibold">{currentCompany.name}</span>
                   </div>
 
                   <button
@@ -272,69 +315,6 @@ export default function App() {
               )}
             </div>
           </div>
-
-          {/* Navigation Capsules */}
-          <nav className="flex items-center space-x-1 sm:space-x-2 pb-3 overflow-x-auto text-sm font-medium">
-            <button
-              onClick={() => setActiveTab('overview')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
-                activeTab === 'overview'
-                  ? 'bg-white text-black font-bold shadow-md'
-                  : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
-              }`}
-            >
-              <span>Обзор и расчёт</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('products')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'products'
-                  ? 'bg-white text-black font-bold shadow-md'
-                  : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
-              }`}
-            >
-              Кредитные программы
-            </button>
-
-            <button
-              onClick={() => setActiveTab('how-it-works')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'how-it-works'
-                  ? 'bg-white text-black font-bold shadow-md'
-                  : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
-              }`}
-            >
-              Как это работает
-            </button>
-
-            <button
-              onClick={() => setActiveTab('faq')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'faq'
-                  ? 'bg-white text-black font-bold shadow-md'
-                  : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
-              }`}
-            >
-              Частые вопросы
-            </button>
-
-            {isAuthenticated && (
-              <button
-                onClick={() => setActiveTab('applications')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
-                  activeTab === 'applications'
-                    ? 'bg-white text-black font-bold shadow-md'
-                    : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
-                }`}
-              >
-                <span>Мои заявки</span>
-                <span className="w-5 h-5 bg-[#EF3124] text-white text-[11px] rounded-full flex items-center justify-center font-bold">
-                  {applications.length}
-                </span>
-              </button>
-            )}
-          </nav>
         </div>
       </header>
 
@@ -1369,11 +1349,10 @@ function CalculatorCard({
                 if (loanAmount > p.maxAmount) setLoanAmount(p.maxAmount);
                 if (loanAmount < p.minAmount) setLoanAmount(p.minAmount);
               }}
-              className={`p-3.5 rounded-xl text-left transition-all cursor-pointer ${
-                isActive
+              className={`p-3.5 rounded-xl text-left transition-all cursor-pointer ${isActive
                   ? 'bg-white shadow-sm border border-neutral-200/80 text-neutral-900'
                   : 'hover:bg-white/60 text-neutral-600'
-              }`}
+                }`}
             >
               <div className="font-bold text-xs sm:text-sm">{p.title}</div>
               <div className="text-[11px] text-neutral-400 mt-0.5 line-clamp-1">{p.recommendedFor}</div>
