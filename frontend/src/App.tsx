@@ -1,6 +1,11 @@
+<<<<<<< Updated upstream
 import { useState, useId } from 'react';
 import {
   TrendingUp,
+=======
+import { useEffect, useId, useState } from 'react';
+import {
+>>>>>>> Stashed changes
   ShieldCheck,
   Zap,
   Sparkles,
@@ -26,6 +31,10 @@ import {
   type ProductType,
   type LoanApplication,
 } from './data/mockData';
+<<<<<<< Updated upstream
+=======
+import { calculateFinancials, clamp, fitToProduct, MIN_TERM_MONTHS } from './lib/finance';
+>>>>>>> Stashed changes
 
 export default function App() {
   // --- AUTHENTICATION STATE ---
@@ -58,7 +67,10 @@ export default function App() {
   const [isLoanModalOpen, setIsLoanModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<number>(1);
   const [underwritingProgress, setUnderwritingProgress] = useState<number>(0);
+<<<<<<< Updated upstream
   const [isUnderwritingDone, setIsUnderwritingDone] = useState(false);
+=======
+>>>>>>> Stashed changes
   const [smsCode, setSmsCode] = useState('');
   const [isSigned, setIsSigned] = useState(false);
 
@@ -70,6 +82,7 @@ export default function App() {
 
   const selectedProduct = creditProducts.find((p) => p.id === selectedProductId) || creditProducts[0];
 
+<<<<<<< Updated upstream
   // Financial calculations
   const calculateFinancials = (amount: number, termMonths: number, rateYearly: number) => {
     const monthlyRate = rateYearly / 12 / 100;
@@ -79,17 +92,59 @@ export default function App() {
     return { monthly, total, overpayment };
   };
 
+=======
+>>>>>>> Stashed changes
   const { monthly: monthlyPayment, total: totalPayment, overpayment } = calculateFinancials(
     loanAmount,
     loanTerm,
     selectedProduct.rateFrom
   );
 
+<<<<<<< Updated upstream
   const executeWithAuth = (productId: ProductType, amount: number, term: number) => {
     if (isAuthenticated) {
       setSelectedProductId(productId);
       setLoanAmount(amount);
       setLoanTerm(term);
+=======
+  const isUnderwritingDone = underwritingProgress >= 100;
+
+  // Выбор программы с приведением суммы и срока к её лимитам
+  const selectProduct = (
+    productId: ProductType,
+    amount: number = loanAmount,
+    term: number = loanTerm
+  ) => {
+    const product = creditProducts.find((p) => p.id === productId) ?? creditProducts[0];
+    const fitted = fitToProduct(product, amount, term);
+    setSelectedProductId(product.id);
+    setLoanAmount(fitted.amount);
+    setLoanTerm(fitted.term);
+  };
+
+  // Имитация ИИ-скоринга: таймер живёт, пока открыт шаг 3, и всегда очищается
+  useEffect(() => {
+    if (!isLoanModalOpen || modalStep !== 3 || isUnderwritingDone) return;
+    const id = setInterval(() => {
+      setUnderwritingProgress((prev) => Math.min(100, prev + 22));
+    }, 320);
+    return () => clearInterval(id);
+  }, [isLoanModalOpen, modalStep, isUnderwritingDone]);
+
+  // После подписания договора закрываем визард и показываем заявки
+  useEffect(() => {
+    if (!isSigned) return;
+    const id = setTimeout(() => {
+      setIsLoanModalOpen(false);
+      setActiveTab('applications');
+    }, 1800);
+    return () => clearTimeout(id);
+  }, [isSigned]);
+
+  const executeWithAuth = (productId: ProductType, amount: number, term: number) => {
+    if (isAuthenticated) {
+      selectProduct(productId, amount, term);
+>>>>>>> Stashed changes
       openLoanModal();
     } else {
       setPendingLoanAction({ productId, amount, term });
@@ -101,7 +156,10 @@ export default function App() {
   const openLoanModal = () => {
     setModalStep(1);
     setUnderwritingProgress(0);
+<<<<<<< Updated upstream
     setIsUnderwritingDone(false);
+=======
+>>>>>>> Stashed changes
     setIsSigned(false);
     setSmsCode('');
     setIsLoanModalOpen(true);
@@ -138,9 +196,13 @@ export default function App() {
     setAuthOtp('');
 
     if (pendingLoanAction) {
+<<<<<<< Updated upstream
       setSelectedProductId(pendingLoanAction.productId);
       setLoanAmount(pendingLoanAction.amount);
       setLoanTerm(pendingLoanAction.term);
+=======
+      selectProduct(pendingLoanAction.productId, pendingLoanAction.amount, pendingLoanAction.term);
+>>>>>>> Stashed changes
       setPendingLoanAction(null);
       setTimeout(() => openLoanModal(), 200);
     }
@@ -154,6 +216,7 @@ export default function App() {
   };
 
   const handleStartUnderwriting = () => {
+<<<<<<< Updated upstream
     setModalStep(3);
     setUnderwritingProgress(15);
 
@@ -167,6 +230,10 @@ export default function App() {
         return prev + 22;
       });
     }, 320);
+=======
+    setUnderwritingProgress(15);
+    setModalStep(3);
+>>>>>>> Stashed changes
   };
 
   const handleConfirmSignature = () => {
@@ -185,6 +252,7 @@ export default function App() {
     };
 
     setApplications((prev) => [newApp, ...prev]);
+<<<<<<< Updated upstream
 
     setTimeout(() => {
       setIsLoanModalOpen(false);
@@ -201,11 +269,25 @@ export default function App() {
       {/* 1. ХЕДЕР (ПРОКРУЧИВАЕТСЯ И ВСЕ КНОПКИ В ОДИН РЯД)        */}
       {/* ========================================================= */}
       <header className="bg-[rgb(0,0,0)] text-white border-none">
+=======
+  };
+
+  return (
+    <div className="min-h-screen bg-white text-alfa-dark font-sans antialiased flex flex-col selection:bg-alfa-red selection:text-white">
+      {/* ========================================================= */}
+      {/* 1. ХЕДЕР (ПРОКРУЧИВАЕТСЯ И ВСЕ КНОПКИ В ОДИН РЯД)        */}
+      {/* ========================================================= */}
+      <header className="bg-black text-white border-none">
+>>>>>>> Stashed changes
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20 py-3 gap-4">
             {/* Логотип */}
             <div className="flex items-center gap-3 shrink-0">
+<<<<<<< Updated upstream
               <div className="w-10 h-10 bg-[#EF3124] rounded-xl flex items-center justify-center text-white font-black text-2xl tracking-tighter shadow-md shadow-red-900/50">
+=======
+              <div className="w-10 h-10 bg-alfa-red rounded-xl flex items-center justify-center text-white font-black text-2xl tracking-tighter shadow-md shadow-red-900/50">
+>>>>>>> Stashed changes
                 А
               </div>
               <div>
@@ -224,7 +306,11 @@ export default function App() {
                 onClick={() => setActiveTab('overview')}
                 className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'overview'
                     ? 'bg-white text-black font-bold shadow-md'
+<<<<<<< Updated upstream
                     : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+=======
+                    : 'text-neutral-300 hover:text-white hover:bg-alfa-surface'
+>>>>>>> Stashed changes
                   }`}
               >
                 Обзор и расчёт
@@ -234,7 +320,11 @@ export default function App() {
                 onClick={() => setActiveTab('products')}
                 className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'products'
                     ? 'bg-white text-black font-bold shadow-md'
+<<<<<<< Updated upstream
                     : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+=======
+                    : 'text-neutral-300 hover:text-white hover:bg-alfa-surface'
+>>>>>>> Stashed changes
                   }`}
               >
                 Кредитные программы
@@ -244,7 +334,11 @@ export default function App() {
                 onClick={() => setActiveTab('how-it-works')}
                 className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'how-it-works'
                     ? 'bg-white text-black font-bold shadow-md'
+<<<<<<< Updated upstream
                     : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+=======
+                    : 'text-neutral-300 hover:text-white hover:bg-alfa-surface'
+>>>>>>> Stashed changes
                   }`}
               >
                 Как это работает
@@ -254,7 +348,11 @@ export default function App() {
                 onClick={() => setActiveTab('faq')}
                 className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap ${activeTab === 'faq'
                     ? 'bg-white text-black font-bold shadow-md'
+<<<<<<< Updated upstream
                     : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
+=======
+                    : 'text-neutral-300 hover:text-white hover:bg-alfa-surface'
+>>>>>>> Stashed changes
                   }`}
               >
                 Частые вопросы
@@ -265,11 +363,19 @@ export default function App() {
                   onClick={() => setActiveTab('applications')}
                   className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${activeTab === 'applications'
                       ? 'bg-white text-black font-bold shadow-md'
+<<<<<<< Updated upstream
                       : 'text-neutral-300 hover:text-white hover:bg-[#1C1E22]'
                     }`}
                 >
                   <span>Мои заявки</span>
                   <span className="w-5 h-5 bg-[#EF3124] text-white text-[11px] rounded-full flex items-center justify-center font-bold">
+=======
+                      : 'text-neutral-300 hover:text-white hover:bg-alfa-surface'
+                    }`}
+                >
+                  <span>Мои заявки</span>
+                  <span className="w-5 h-5 bg-alfa-red text-white text-[11px] rounded-full flex items-center justify-center font-bold">
+>>>>>>> Stashed changes
                     {applications.length}
                   </span>
                 </button>
@@ -280,14 +386,22 @@ export default function App() {
             <div className="flex items-center gap-3 shrink-0">
               {isAuthenticated && currentCompany ? (
                 <>
+<<<<<<< Updated upstream
                   <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 bg-[#1C1E22] rounded-full border border-white/10 text-white text-xs">
+=======
+                  <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 bg-alfa-surface rounded-full border border-white/10 text-white text-xs">
+>>>>>>> Stashed changes
                     <Building2 className="w-3.5 h-3.5 text-neutral-400" />
                     <span className="font-semibold">{currentCompany.name}</span>
                   </div>
 
                   <button
                     onClick={() => executeWithAuth('working_capital', loanAmount, loanTerm)}
+<<<<<<< Updated upstream
                     className="min-h-[44px] bg-[#EF3124] hover:bg-[#D3261A] text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-full transition-all shadow-md shadow-red-600/30 flex items-center gap-2 cursor-pointer active:scale-95"
+=======
+                    className="min-h-[44px] bg-alfa-red hover:bg-alfa-red-dark text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-full transition-all shadow-md shadow-red-600/30 flex items-center gap-2 cursor-pointer active:scale-95"
+>>>>>>> Stashed changes
                   >
                     <Zap className="w-4 h-4" />
                     <span>Оформить онлайн</span>
@@ -296,7 +410,11 @@ export default function App() {
                   <button
                     onClick={handleLogout}
                     title="Выйти из кабинета"
+<<<<<<< Updated upstream
                     className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-neutral-400 hover:text-white hover:bg-[#1C1E22] transition-colors cursor-pointer"
+=======
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-neutral-400 hover:text-white hover:bg-alfa-surface transition-colors cursor-pointer"
+>>>>>>> Stashed changes
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -307,9 +425,15 @@ export default function App() {
                     setAuthStep('login');
                     setIsAuthModalOpen(true);
                   }}
+<<<<<<< Updated upstream
                   className="min-h-[44px] bg-white hover:bg-neutral-100 text-[#0B0E14] text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full transition-all flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
                 >
                   <LogIn className="w-4 h-4 text-[#EF3124]" />
+=======
+                  className="min-h-[44px] bg-white hover:bg-neutral-100 text-alfa-dark text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full transition-all flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                >
+                  <LogIn className="w-4 h-4 text-alfa-red" />
+>>>>>>> Stashed changes
                   <span>Войти в кабинет</span>
                 </button>
               )}
@@ -326,17 +450,29 @@ export default function App() {
         {activeTab === 'overview' && (
           <div className="w-full">
             {/* 1. HERO-БЛОК (ЧИСТЫЙ ЧЕРНЫЙ RGB(0, 0, 0)) */}
+<<<<<<< Updated upstream
             <section className="w-full bg-[rgb(0,0,0)] text-white pt-12 sm:pt-20 pb-64 sm:pb-80 lg:pb-96 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
               <div className="max-w-7xl mx-auto relative z-10">
                 <div className="max-w-3xl space-y-6 text-left">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-neutral-200 border border-white/10">
                     <Sparkles className="w-4 h-4 text-[#EF3124]" />
+=======
+            <section className="w-full bg-black text-white pt-12 sm:pt-20 pb-64 sm:pb-80 lg:pb-96 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+              <div className="max-w-7xl mx-auto relative z-10">
+                <div className="max-w-3xl space-y-6 text-left">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-neutral-200 border border-white/10">
+                    <Sparkles className="w-4 h-4 text-alfa-red" />
+>>>>>>> Stashed changes
                     <span>Экспресс-финансирование малого бизнеса до 50 000 000 ₽</span>
                   </div>
 
                   <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.08] text-white">
                     Кредиты для бизнеса <br />
+<<<<<<< Updated upstream
                     <span className="text-[#EF3124]">от 12.8%</span> годовых
+=======
+                    <span className="text-alfa-red">от 12.8%</span> годовых
+>>>>>>> Stashed changes
                   </h1>
 
                   <p className="text-neutral-300 text-base sm:text-lg font-normal leading-relaxed max-w-2xl">
@@ -347,11 +483,16 @@ export default function App() {
             </section>
 
             {/* 2. НАКЛАДЫВАЮЩИЙСЯ ЗАКРУГЛЕННЫЙ БЕЛЫЙ ЭЛЕМЕНТ ВО ВСЮ ШИРИНУ */}
+<<<<<<< Updated upstream
             <div className="relative -mt-20 sm:-mt-28 z-20 w-full bg-[#FFFFFF] rounded-t-[40px] sm:rounded-t-[60px] shadow-[0_-16px_48px_rgba(0,0,0,0.2)]">
+=======
+            <div className="relative -mt-20 sm:-mt-28 z-20 w-full bg-white rounded-t-[40px] sm:rounded-t-[60px] shadow-[0_-16px_48px_rgba(0,0,0,0.2)]">
+>>>>>>> Stashed changes
               {/* КАРТОЧКИ НА СОЕДИНЕНИИ ЧЕРНОГО И БЕЛОГО */}
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -translate-y-1/2 relative z-30">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* 3 minutes */}
+<<<<<<< Updated upstream
                   <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-xl border-2 border-[#EF3124] relative overflow-hidden flex flex-col justify-between">
                     <div className="absolute top-4 right-4 bg-red-100 text-[#EF3124] text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">
                       Рекорд скорости
@@ -362,6 +503,18 @@ export default function App() {
                       </div>
                       <div>
                         <div className="text-3xl sm:text-4xl font-black text-[#0B0E14] tracking-tight">
+=======
+                  <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-xl border-2 border-alfa-red relative overflow-hidden flex flex-col justify-between">
+                    <div className="absolute top-4 right-4 bg-red-100 text-alfa-red text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                      Рекорд скорости
+                    </div>
+                    <div className="space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-red-50 text-alfa-red flex items-center justify-center">
+                        <Clock className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="text-3xl sm:text-4xl font-black text-alfa-dark tracking-tight">
+>>>>>>> Stashed changes
                           3 минуты
                         </div>
                         <div className="text-sm font-bold text-neutral-800 mt-1">Решение ИИ-скоринга</div>
@@ -376,10 +529,17 @@ export default function App() {
                   <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-xl border border-neutral-200/80 flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="w-12 h-12 rounded-2xl bg-neutral-100 text-neutral-800 flex items-center justify-center">
+<<<<<<< Updated upstream
                         <Coins className="w-6 h-6 text-[#EF3124]" />
                       </div>
                       <div>
                         <div className="text-3xl sm:text-4xl font-black text-[#0B0E14] tracking-tight">
+=======
+                        <Coins className="w-6 h-6 text-alfa-red" />
+                      </div>
+                      <div>
+                        <div className="text-3xl sm:text-4xl font-black text-alfa-dark tracking-tight">
+>>>>>>> Stashed changes
                           до 50 млн ₽
                         </div>
                         <div className="text-sm font-bold text-neutral-800 mt-1">Кредитный лимит</div>
@@ -397,7 +557,11 @@ export default function App() {
                         <Percent className="w-6 h-6 text-emerald-600" />
                       </div>
                       <div>
+<<<<<<< Updated upstream
                         <div className="text-3xl sm:text-4xl font-black text-[#0B0E14] tracking-tight">
+=======
+                        <div className="text-3xl sm:text-4xl font-black text-alfa-dark tracking-tight">
+>>>>>>> Stashed changes
                           от 12.8%
                         </div>
                         <div className="text-sm font-bold text-neutral-800 mt-1">Фиксированная ставка</div>
@@ -415,7 +579,11 @@ export default function App() {
                         <ShieldCheck className="w-6 h-6 text-neutral-800" />
                       </div>
                       <div>
+<<<<<<< Updated upstream
                         <div className="text-3xl sm:text-4xl font-black text-[#0B0E14] tracking-tight">
+=======
+                        <div className="text-3xl sm:text-4xl font-black text-alfa-dark tracking-tight">
+>>>>>>> Stashed changes
                           0 ₽
                         </div>
                         <div className="text-sm font-bold text-neutral-800 mt-1">За выдачу и открытие</div>
@@ -434,7 +602,11 @@ export default function App() {
                 <section id="calculator-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
                   <CalculatorCard
                     selectedProductId={selectedProductId}
+<<<<<<< Updated upstream
                     setSelectedProductId={setSelectedProductId}
+=======
+                    setSelectedProductId={selectProduct}
+>>>>>>> Stashed changes
                     loanAmount={loanAmount}
                     setLoanAmount={setLoanAmount}
                     loanTerm={loanTerm}
@@ -451,10 +623,17 @@ export default function App() {
                 <section className="border-t border-neutral-100 py-20 px-4 sm:px-6 lg:px-8 mt-12">
                   <div className="max-w-7xl mx-auto space-y-12">
                     <div className="text-center max-w-2xl mx-auto space-y-3">
+<<<<<<< Updated upstream
                       <span className="text-xs font-bold text-[#EF3124] uppercase tracking-wider">
                         Простой процесс
                       </span>
                       <h2 className="text-3xl sm:text-4xl font-black text-[#0B0E14]">
+=======
+                      <span className="text-xs font-bold text-alfa-red uppercase tracking-wider">
+                        Простой процесс
+                      </span>
+                      <h2 className="text-3xl sm:text-4xl font-black text-alfa-dark">
+>>>>>>> Stashed changes
                         От заявки до зачисления — 3 шага
                       </h2>
                       <p className="text-sm text-neutral-600">
@@ -464,7 +643,11 @@ export default function App() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                       <div className="p-8 rounded-3xl bg-neutral-50 border border-neutral-200/90 relative space-y-4">
+<<<<<<< Updated upstream
                         <span className="text-4xl font-black text-[#EF3124]/20 absolute top-6 right-6">
+=======
+                        <span className="text-4xl font-black text-alfa-red/20 absolute top-6 right-6">
+>>>>>>> Stashed changes
                           01
                         </span>
                         <div className="w-12 h-12 rounded-2xl bg-white text-neutral-900 border border-neutral-200 flex items-center justify-center font-bold text-lg">
@@ -477,7 +660,11 @@ export default function App() {
                       </div>
 
                       <div className="p-8 rounded-3xl bg-neutral-50 border border-neutral-200/90 relative space-y-4">
+<<<<<<< Updated upstream
                         <span className="text-4xl font-black text-[#EF3124]/20 absolute top-6 right-6">
+=======
+                        <span className="text-4xl font-black text-alfa-red/20 absolute top-6 right-6">
+>>>>>>> Stashed changes
                           02
                         </span>
                         <div className="w-12 h-12 rounded-2xl bg-white text-neutral-900 border border-neutral-200 flex items-center justify-center font-bold text-lg">
@@ -490,7 +677,11 @@ export default function App() {
                       </div>
 
                       <div className="p-8 rounded-3xl bg-neutral-50 border border-neutral-200/90 relative space-y-4">
+<<<<<<< Updated upstream
                         <span className="text-4xl font-black text-[#EF3124]/20 absolute top-6 right-6">
+=======
+                        <span className="text-4xl font-black text-alfa-red/20 absolute top-6 right-6">
+>>>>>>> Stashed changes
                           03
                         </span>
                         <div className="w-12 h-12 rounded-2xl bg-white text-neutral-900 border border-neutral-200 flex items-center justify-center font-bold text-lg">
@@ -509,10 +700,17 @@ export default function App() {
                 <section className="border-t border-neutral-100 py-20 px-4 sm:px-6 lg:px-8">
                   <div className="max-w-4xl mx-auto space-y-8">
                     <div className="text-center space-y-2">
+<<<<<<< Updated upstream
                       <span className="text-xs font-bold text-[#EF3124] uppercase tracking-wider">
                         Вопросы и ответы
                       </span>
                       <h2 className="text-3xl sm:text-4xl font-black text-[#0B0E14]">
+=======
+                      <span className="text-xs font-bold text-alfa-red uppercase tracking-wider">
+                        Вопросы и ответы
+                      </span>
+                      <h2 className="text-3xl sm:text-4xl font-black text-alfa-dark">
+>>>>>>> Stashed changes
                         Часто задаваемые вопросы
                       </h2>
                     </div>
@@ -550,7 +748,11 @@ export default function App() {
                           >
                             <span>{item.q}</span>
                             {openFaqIndex === index ? (
+<<<<<<< Updated upstream
                               <ChevronUp className="w-5 h-5 text-[#EF3124] flex-shrink-0" />
+=======
+                              <ChevronUp className="w-5 h-5 text-alfa-red flex-shrink-0" />
+>>>>>>> Stashed changes
                             ) : (
                               <ChevronDown className="w-5 h-5 text-neutral-400 flex-shrink-0" />
                             )}
@@ -574,7 +776,11 @@ export default function App() {
         {activeTab === 'products' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <div>
+<<<<<<< Updated upstream
               <h2 className="text-3xl font-black text-[#0B0E14]">Кредитные программы Альфа-Банка</h2>
+=======
+              <h2 className="text-3xl font-black text-alfa-dark">Кредитные программы Альфа-Банка</h2>
+>>>>>>> Stashed changes
               <p className="text-sm text-neutral-500 mt-1">
                 Выберите подходящее целевое финансирование с фиксированной ставкой от 12.8% годовых
               </p>
@@ -590,6 +796,7 @@ export default function App() {
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         {product.badge && (
+<<<<<<< Updated upstream
                           <span className="inline-block bg-red-50 text-[#EF3124] text-[11px] font-bold px-2.5 py-1 rounded-full mb-2">
                             {product.badge}
                           </span>
@@ -599,6 +806,17 @@ export default function App() {
                       <div className="text-right">
                         <span className="text-xs text-neutral-400">Ставка от</span>
                         <div className="text-2xl font-black text-[#EF3124]">{product.rateFrom}%</div>
+=======
+                          <span className="inline-block bg-red-50 text-alfa-red text-[11px] font-bold px-2.5 py-1 rounded-full mb-2">
+                            {product.badge}
+                          </span>
+                        )}
+                        <h3 className="text-2xl font-bold text-alfa-dark">{product.title}</h3>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-xs text-neutral-400">Ставка от</span>
+                        <div className="text-2xl font-black text-alfa-red">{product.rateFrom}%</div>
+>>>>>>> Stashed changes
                       </div>
                     </div>
 
@@ -640,13 +858,21 @@ export default function App() {
                   <div className="pt-6 mt-4 flex items-center gap-3">
                     <button
                       onClick={() => executeWithAuth(product.id, loanAmount, loanTerm)}
+<<<<<<< Updated upstream
                       className="min-h-[44px] flex-1 bg-[#EF3124] hover:bg-[#D3261A] text-white text-xs sm:text-sm font-semibold py-3 px-4 rounded-xl transition-all text-center cursor-pointer shadow-sm shadow-red-200"
+=======
+                      className="min-h-[44px] flex-1 bg-alfa-red hover:bg-alfa-red-dark text-white text-xs sm:text-sm font-semibold py-3 px-4 rounded-xl transition-all text-center cursor-pointer shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
                     >
                       Оформить онлайн
                     </button>
                     <button
                       onClick={() => {
+<<<<<<< Updated upstream
                         setSelectedProductId(product.id);
+=======
+                        selectProduct(product.id);
+>>>>>>> Stashed changes
                         setActiveTab('overview');
                         setTimeout(() => {
                           const el = document.getElementById('calculator-section');
@@ -668,8 +894,13 @@ export default function App() {
         {activeTab === 'how-it-works' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
             <div className="max-w-2xl space-y-2">
+<<<<<<< Updated upstream
               <span className="text-xs font-bold text-[#EF3124] uppercase tracking-wider">Регламент</span>
               <h2 className="text-3xl font-black text-[#0B0E14]">Как получить кредит для бизнеса</h2>
+=======
+              <span className="text-xs font-bold text-alfa-red uppercase tracking-wider">Регламент</span>
+              <h2 className="text-3xl font-black text-alfa-dark">Как получить кредит для бизнеса</h2>
+>>>>>>> Stashed changes
               <p className="text-sm text-neutral-600">
                 Пошаговый процесс от первого клика до перечисления средств на расчётный счёт компании.
               </p>
@@ -677,7 +908,11 @@ export default function App() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="bg-white p-8 rounded-3xl border border-neutral-200 space-y-4">
+<<<<<<< Updated upstream
                 <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#EF3124] flex items-center justify-center font-bold text-xl">
+=======
+                <div className="w-12 h-12 rounded-2xl bg-red-50 text-alfa-red flex items-center justify-center font-bold text-xl">
+>>>>>>> Stashed changes
                   1
                 </div>
                 <h3 className="text-xl font-bold text-neutral-900">Выбор параметров и ИНН</h3>
@@ -687,7 +922,11 @@ export default function App() {
               </div>
 
               <div className="bg-white p-8 rounded-3xl border border-neutral-200 space-y-4">
+<<<<<<< Updated upstream
                 <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#EF3124] flex items-center justify-center font-bold text-xl">
+=======
+                <div className="w-12 h-12 rounded-2xl bg-red-50 text-alfa-red flex items-center justify-center font-bold text-xl">
+>>>>>>> Stashed changes
                   2
                 </div>
                 <h3 className="text-xl font-bold text-neutral-900">ИИ-Андеррайтинг за 3 минуты</h3>
@@ -697,7 +936,11 @@ export default function App() {
               </div>
 
               <div className="bg-white p-8 rounded-3xl border border-neutral-200 space-y-4">
+<<<<<<< Updated upstream
                 <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#EF3124] flex items-center justify-center font-bold text-xl">
+=======
+                <div className="w-12 h-12 rounded-2xl bg-red-50 text-alfa-red flex items-center justify-center font-bold text-xl">
+>>>>>>> Stashed changes
                   3
                 </div>
                 <h3 className="text-xl font-bold text-neutral-900">Зачисление транша на счёт</h3>
@@ -713,7 +956,11 @@ export default function App() {
         {activeTab === 'faq' && (
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
             <div>
+<<<<<<< Updated upstream
               <h2 className="text-3xl font-black text-[#0B0E14]">Вопросы и ответы</h2>
+=======
+              <h2 className="text-3xl font-black text-alfa-dark">Вопросы и ответы</h2>
+>>>>>>> Stashed changes
               <p className="text-sm text-neutral-500 mt-1">
                 Подробная информация о требованиях, ставках, графике платежей и досрочном закрытии
               </p>
@@ -752,14 +999,22 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
             <div className="flex items-center justify-between">
               <div>
+<<<<<<< Updated upstream
                 <h2 className="text-3xl font-black text-[#0B0E14]">Ваши кредитные заявки</h2>
+=======
+                <h2 className="text-3xl font-black text-alfa-dark">Ваши кредитные заявки</h2>
+>>>>>>> Stashed changes
                 <p className="text-sm text-neutral-500 mt-1">
                   Мониторинг действующих договоров, графики платежей и КЭП-документы
                 </p>
               </div>
               <button
                 onClick={() => executeWithAuth('working_capital', loanAmount, loanTerm)}
+<<<<<<< Updated upstream
                 className="min-h-[44px] bg-[#EF3124] hover:bg-[#D3261A] text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-sm shadow-red-200"
+=======
+                className="min-h-[44px] bg-alfa-red hover:bg-alfa-red-dark text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
               >
                 <Zap className="w-4 h-4" />
                 Новая заявка
@@ -779,7 +1034,11 @@ export default function App() {
                 </div>
                 <button
                   onClick={() => setActiveTab('overview')}
+<<<<<<< Updated upstream
                   className="bg-[#EF3124] hover:bg-[#D3261A] text-white text-xs font-semibold px-6 py-3 rounded-xl transition-all cursor-pointer shadow-sm shadow-red-200"
+=======
+                  className="bg-alfa-red hover:bg-alfa-red-dark text-white text-xs font-semibold px-6 py-3 rounded-xl transition-all cursor-pointer shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
                 >
                   Перейти к калькулятору
                 </button>
@@ -799,7 +1058,11 @@ export default function App() {
                         </span>
                         <span className="text-xs text-neutral-400">{app.date}</span>
                       </div>
+<<<<<<< Updated upstream
                       <h3 className="text-lg font-bold text-[#0B0E14]">{app.productTitle}</h3>
+=======
+                      <h3 className="text-lg font-bold text-alfa-dark">{app.productTitle}</h3>
+>>>>>>> Stashed changes
                       <div className="text-xs text-neutral-500">
                         Срок: {app.termMonths} мес. • Ставка: {app.rate}% годовых
                       </div>
@@ -808,7 +1071,11 @@ export default function App() {
                     <div className="flex flex-wrap items-center gap-6 md:gap-10">
                       <div>
                         <div className="text-xs text-neutral-400">Сумма кредита</div>
+<<<<<<< Updated upstream
                         <div className="text-xl font-extrabold text-[#0B0E14]">
+=======
+                        <div className="text-xl font-extrabold text-alfa-dark">
+>>>>>>> Stashed changes
                           {app.amount.toLocaleString('ru-RU')} ₽
                         </div>
                       </div>
@@ -831,7 +1098,11 @@ export default function App() {
       {/* ========================================================= */}
       {/* 2. СКРУГЛЕННЫЙ ФУТЕР БЕЗ ХЛЕБНЫХ КРОШЕК                   */}
       {/* ========================================================= */}
+<<<<<<< Updated upstream
       <footer className="relative z-20 w-full bg-[rgb(18,18,19)] rounded-t-[40px] sm:rounded-t-[60px] text-white pt-12 sm:pt-16 pb-12">
+=======
+      <footer className="relative z-20 w-full bg-alfa-panel rounded-t-[40px] sm:rounded-t-[60px] text-white pt-12 sm:pt-16 pb-12">
+>>>>>>> Stashed changes
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           {/* 4 Колонки футера */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10">
@@ -846,7 +1117,11 @@ export default function App() {
                 Бесплатные звонки для бизнеса по всей России. Круглосуточная линия поддержки клиентов.
               </p>
               <div className="pt-1">
+<<<<<<< Updated upstream
                 <span className="text-xs text-[#EF3124] hover:underline cursor-pointer font-semibold">
+=======
+                <span className="text-xs text-alfa-red hover:underline cursor-pointer font-semibold">
+>>>>>>> Stashed changes
                   Написать в онлайн-чат
                 </span>
               </div>
@@ -910,9 +1185,15 @@ export default function App() {
       {isAuthModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-neutral-200 relative">
+<<<<<<< Updated upstream
             <div className="p-6 bg-[rgb(18,18,19)] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-[#EF3124] rounded-lg flex items-center justify-center font-bold text-base">
+=======
+            <div className="p-6 bg-alfa-panel text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-alfa-red rounded-lg flex items-center justify-center font-bold text-base">
+>>>>>>> Stashed changes
                   А
                 </div>
                 <div>
@@ -943,7 +1224,11 @@ export default function App() {
                       value={loginPhone}
                       onChange={(e) => setLoginPhone(e.target.value)}
                       placeholder="+7 (999) 000-00-00"
+<<<<<<< Updated upstream
                       className="w-full bg-neutral-50 border border-neutral-300 focus:border-[#EF3124] focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
+=======
+                      className="w-full bg-neutral-50 border border-neutral-300 focus:border-alfa-red focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
+>>>>>>> Stashed changes
                     />
                   </div>
 
@@ -955,7 +1240,11 @@ export default function App() {
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="••••••••"
+<<<<<<< Updated upstream
                       className="w-full bg-neutral-50 border border-neutral-300 focus:border-[#EF3124] focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
+=======
+                      className="w-full bg-neutral-50 border border-neutral-300 focus:border-alfa-red focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
+>>>>>>> Stashed changes
                     />
                   </div>
 
@@ -970,7 +1259,11 @@ export default function App() {
                         value={companyNameInput}
                         onChange={(e) => setCompanyNameInput(e.target.value)}
                         placeholder="Например, ООО «ТехноПром»"
+<<<<<<< Updated upstream
                         className="w-full bg-neutral-50 border border-neutral-300 focus:border-[#EF3124] focus:bg-white rounded-xl px-4 py-2 text-xs outline-none transition-all"
+=======
+                        className="w-full bg-neutral-50 border border-neutral-300 focus:border-alfa-red focus:bg-white rounded-xl px-4 py-2 text-xs outline-none transition-all"
+>>>>>>> Stashed changes
                       />
                     </div>
                     <div className="space-y-1">
@@ -981,14 +1274,22 @@ export default function App() {
                         maxLength={12}
                         onChange={(e) => setCompanyInnInput(e.target.value)}
                         placeholder="7701234567"
+<<<<<<< Updated upstream
                         className="w-full bg-neutral-50 border border-neutral-300 focus:border-[#EF3124] focus:bg-white rounded-xl px-4 py-2 text-xs outline-none transition-all font-mono"
+=======
+                        className="w-full bg-neutral-50 border border-neutral-300 focus:border-alfa-red focus:bg-white rounded-xl px-4 py-2 text-xs outline-none transition-all font-mono"
+>>>>>>> Stashed changes
                       />
                     </div>
                   </div>
 
                   <button
                     type="submit"
+<<<<<<< Updated upstream
                     className="w-full min-h-[46px] bg-[#EF3124] hover:bg-[#D3261A] text-white font-semibold py-3 rounded-xl text-sm transition-all cursor-pointer shadow-sm shadow-red-200 mt-2 flex items-center justify-center gap-2"
+=======
+                    className="w-full min-h-[46px] bg-alfa-red hover:bg-alfa-red-dark text-white font-semibold py-3 rounded-xl text-sm transition-all cursor-pointer shadow-sm shadow-red-200 mt-2 flex items-center justify-center gap-2"
+>>>>>>> Stashed changes
                   >
                     <span>Войти</span>
                     <ArrowRight className="w-4 h-4" />
@@ -997,7 +1298,11 @@ export default function App() {
               ) : (
                 <div className="space-y-5">
                   <div className="p-4 bg-red-50 rounded-2xl border border-red-100 flex items-start gap-3">
+<<<<<<< Updated upstream
                     <Smartphone className="w-5 h-5 text-[#EF3124] flex-shrink-0 mt-0.5" />
+=======
+                    <Smartphone className="w-5 h-5 text-alfa-red flex-shrink-0 mt-0.5" />
+>>>>>>> Stashed changes
                     <div className="text-xs text-neutral-700">
                       Вход для <strong>{currentCompany?.name}</strong>. СМС-код отправлен на номер руководителя.
                     </div>
@@ -1014,7 +1319,11 @@ export default function App() {
                       onChange={(e) => setAuthOtp(e.target.value)}
                       placeholder="1234"
                       autoFocus
+<<<<<<< Updated upstream
                       className="w-full text-center font-mono text-2xl tracking-widest bg-neutral-50 border border-neutral-300 focus:border-[#EF3124] focus:bg-white rounded-xl py-3 outline-none"
+=======
+                      className="w-full text-center font-mono text-2xl tracking-widest bg-neutral-50 border border-neutral-300 focus:border-alfa-red focus:bg-white rounded-xl py-3 outline-none"
+>>>>>>> Stashed changes
                     />
                   </div>
 
@@ -1030,7 +1339,11 @@ export default function App() {
                       type="button"
                       onClick={handleFinishLogin}
                       disabled={authOtp.length < 4}
+<<<<<<< Updated upstream
                       className="w-2/3 min-h-[44px] bg-[#EF3124] hover:bg-[#D3261A] disabled:opacity-40 text-white text-xs sm:text-sm font-semibold py-3 rounded-xl transition-all cursor-pointer shadow-sm shadow-red-200"
+=======
+                      className="w-2/3 min-h-[44px] bg-alfa-red hover:bg-alfa-red-dark disabled:opacity-40 text-white text-xs sm:text-sm font-semibold py-3 rounded-xl transition-all cursor-pointer shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
                     >
                       Подтвердить
                     </button>
@@ -1048,9 +1361,15 @@ export default function App() {
       {isLoanModalOpen && currentCompany && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-neutral-100 relative">
+<<<<<<< Updated upstream
             <div className="p-6 bg-[rgb(18,18,19)] text-white flex items-center justify-between">
               <div>
                 <div className="text-xs text-[#EF3124] font-bold uppercase tracking-wider">
+=======
+            <div className="p-6 bg-alfa-panel text-white flex items-center justify-between">
+              <div>
+                <div className="text-xs text-alfa-red font-bold uppercase tracking-wider">
+>>>>>>> Stashed changes
                   Экспресс-оформление онлайн
                 </div>
                 <h3 className="text-lg font-bold mt-0.5">{selectedProduct.title}</h3>
@@ -1064,6 +1383,7 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-4 border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold text-neutral-500">
+<<<<<<< Updated upstream
               <div className={`p-3 text-center border-r border-neutral-200 ${modalStep === 1 ? 'bg-red-50 text-[#EF3124] font-bold' : ''}`}>
                 1. Параметры
               </div>
@@ -1071,6 +1391,15 @@ export default function App() {
                 2. Данные компании
               </div>
               <div className={`p-3 text-center border-r border-neutral-200 ${modalStep === 3 ? 'bg-red-50 text-[#EF3124] font-bold' : ''}`}>
+=======
+              <div className={`p-3 text-center border-r border-neutral-200 ${modalStep === 1 ? 'bg-red-50 text-alfa-red font-bold' : ''}`}>
+                1. Параметры
+              </div>
+              <div className={`p-3 text-center border-r border-neutral-200 ${modalStep === 2 ? 'bg-red-50 text-alfa-red font-bold' : ''}`}>
+                2. Данные компании
+              </div>
+              <div className={`p-3 text-center border-r border-neutral-200 ${modalStep === 3 ? 'bg-red-50 text-alfa-red font-bold' : ''}`}>
+>>>>>>> Stashed changes
                 3. ИИ-Андеррайтинг
               </div>
               <div className={`p-3 text-center ${modalStep === 4 ? 'bg-emerald-50 text-emerald-700 font-bold' : ''}`}>
@@ -1084,7 +1413,11 @@ export default function App() {
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-xs font-semibold text-neutral-600">Сумма финансирования</span>
+<<<<<<< Updated upstream
                       <span className="text-lg font-bold text-[#EF3124]">{loanAmount.toLocaleString('ru-RU')} ₽</span>
+=======
+                      <span className="text-lg font-bold text-alfa-red">{loanAmount.toLocaleString('ru-RU')} ₽</span>
+>>>>>>> Stashed changes
                     </div>
                     <input
                       type="range"
@@ -1093,23 +1426,39 @@ export default function App() {
                       step={100000}
                       value={loanAmount}
                       onChange={(e) => setLoanAmount(Number(e.target.value))}
+<<<<<<< Updated upstream
                       className="w-full accent-[#EF3124] cursor-pointer"
+=======
+                      className="w-full accent-alfa-red cursor-pointer"
+>>>>>>> Stashed changes
                     />
                   </div>
 
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-xs font-semibold text-neutral-600">Срок кредитования</span>
+<<<<<<< Updated upstream
                       <span className="text-lg font-bold text-[#0B0E14]">{loanTerm} мес.</span>
                     </div>
                     <input
                       type="range"
                       min={3}
+=======
+                      <span className="text-lg font-bold text-alfa-dark">{loanTerm} мес.</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={MIN_TERM_MONTHS}
+>>>>>>> Stashed changes
                       max={selectedProduct.maxTermMonths}
                       step={1}
                       value={loanTerm}
                       onChange={(e) => setLoanTerm(Number(e.target.value))}
+<<<<<<< Updated upstream
                       className="w-full accent-[#EF3124] cursor-pointer"
+=======
+                      className="w-full accent-alfa-red cursor-pointer"
+>>>>>>> Stashed changes
                     />
                   </div>
 
@@ -1130,7 +1479,11 @@ export default function App() {
 
                   <button
                     onClick={() => setModalStep(2)}
+<<<<<<< Updated upstream
                     className="w-full min-h-[46px] bg-[#EF3124] hover:bg-[#D3261A] text-white font-semibold py-3.5 rounded-xl transition-all cursor-pointer shadow-sm shadow-red-200"
+=======
+                    className="w-full min-h-[46px] bg-alfa-red hover:bg-alfa-red-dark text-white font-semibold py-3.5 rounded-xl transition-all cursor-pointer shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
                   >
                     Продолжить с данными компании
                   </button>
@@ -1178,7 +1531,11 @@ export default function App() {
                     </button>
                     <button
                       onClick={handleStartUnderwriting}
+<<<<<<< Updated upstream
                       className="w-2/3 min-h-[44px] bg-[#EF3124] hover:bg-[#D3261A] text-white font-semibold py-3 rounded-xl transition-all cursor-pointer text-xs shadow-sm shadow-red-200 flex items-center justify-center gap-2"
+=======
+                      className="w-2/3 min-h-[44px] bg-alfa-red hover:bg-alfa-red-dark text-white font-semibold py-3 rounded-xl transition-all cursor-pointer text-xs shadow-sm shadow-red-200 flex items-center justify-center gap-2"
+>>>>>>> Stashed changes
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Запустить ИИ-скоринг</span>
@@ -1191,7 +1548,11 @@ export default function App() {
                 <div className="py-6 space-y-6 text-center">
                   {!isUnderwritingDone ? (
                     <>
+<<<<<<< Updated upstream
                       <div className="w-16 h-16 bg-red-50 text-[#EF3124] rounded-full mx-auto flex items-center justify-center animate-pulse">
+=======
+                      <div className="w-16 h-16 bg-red-50 text-alfa-red rounded-full mx-auto flex items-center justify-center animate-pulse">
+>>>>>>> Stashed changes
                         <Loader2 className="w-8 h-8 animate-spin" />
                       </div>
                       <div className="space-y-1">
@@ -1204,7 +1565,11 @@ export default function App() {
                       <div className="max-w-md mx-auto space-y-2">
                         <div className="w-full bg-neutral-100 h-2.5 rounded-full overflow-hidden">
                           <div
+<<<<<<< Updated upstream
                             className="bg-[#EF3124] h-full transition-all duration-300"
+=======
+                            className="bg-alfa-red h-full transition-all duration-300"
+>>>>>>> Stashed changes
                             style={{ width: `${underwritingProgress}%` }}
                           />
                         </div>
@@ -1223,7 +1588,11 @@ export default function App() {
                       </div>
                       <button
                         onClick={() => setModalStep(4)}
+<<<<<<< Updated upstream
                         className="bg-[#EF3124] hover:bg-[#D3261A] text-white font-semibold py-3 px-8 rounded-xl transition-all cursor-pointer text-sm shadow-sm shadow-red-200"
+=======
+                        className="bg-alfa-red hover:bg-alfa-red-dark text-white font-semibold py-3 px-8 rounded-xl transition-all cursor-pointer text-sm shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
                       >
                         Перейти к СМС-подписанию
                       </button>
@@ -1239,7 +1608,11 @@ export default function App() {
                       <div className="bg-neutral-50 p-4 rounded-2xl border border-neutral-200 space-y-2 text-xs">
                         <div className="flex justify-between">
                           <span className="text-neutral-500">Сумма кредита:</span>
+<<<<<<< Updated upstream
                           <span className="font-bold text-[#0B0E14] text-sm">
+=======
+                          <span className="font-bold text-alfa-dark text-sm">
+>>>>>>> Stashed changes
                             {loanAmount.toLocaleString('ru-RU')} ₽
                           </span>
                         </div>
@@ -1260,12 +1633,20 @@ export default function App() {
                             value={smsCode}
                             onChange={(e) => setSmsCode(e.target.value)}
                             placeholder="1234"
+<<<<<<< Updated upstream
                             className="w-40 text-center font-mono text-lg tracking-widest bg-neutral-100 border border-neutral-300 focus:border-[#EF3124] focus:bg-white rounded-xl py-2.5 outline-none"
+=======
+                            className="w-40 text-center font-mono text-lg tracking-widest bg-neutral-100 border border-neutral-300 focus:border-alfa-red focus:bg-white rounded-xl py-2.5 outline-none"
+>>>>>>> Stashed changes
                           />
                           <button
                             onClick={handleConfirmSignature}
                             disabled={smsCode.length < 4}
+<<<<<<< Updated upstream
                             className="flex-1 bg-[#EF3124] hover:bg-[#D3261A] disabled:opacity-40 text-white font-semibold rounded-xl text-xs sm:text-sm transition-all cursor-pointer shadow-sm shadow-red-200"
+=======
+                            className="flex-1 bg-alfa-red hover:bg-alfa-red-dark disabled:opacity-40 text-white font-semibold rounded-xl text-xs sm:text-sm transition-all cursor-pointer shadow-sm shadow-red-200"
+>>>>>>> Stashed changes
                           >
                             Подписать и получить деньги
                           </button>
@@ -1329,7 +1710,11 @@ function CalculatorCard({
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-10 border border-neutral-200/90 shadow-md space-y-8">
       <div>
+<<<<<<< Updated upstream
         <h2 className="text-2xl sm:text-3xl font-black text-[#0B0E14] tracking-tight">
+=======
+        <h2 className="text-2xl sm:text-3xl font-black text-alfa-dark tracking-tight">
+>>>>>>> Stashed changes
           Рассчитайте кредит под вашу задачу
         </h2>
         <p className="text-xs sm:text-sm text-neutral-500 mt-1">
@@ -1346,8 +1731,11 @@ function CalculatorCard({
               key={p.id}
               onClick={() => {
                 setSelectedProductId(p.id);
+<<<<<<< Updated upstream
                 if (loanAmount > p.maxAmount) setLoanAmount(p.maxAmount);
                 if (loanAmount < p.minAmount) setLoanAmount(p.minAmount);
+=======
+>>>>>>> Stashed changes
               }}
               className={`p-3.5 rounded-xl text-left transition-all cursor-pointer ${isActive
                   ? 'bg-white shadow-sm border border-neutral-200/80 text-neutral-900'
@@ -1377,11 +1765,24 @@ function CalculatorCard({
                   max={selectedProduct.maxAmount}
                   step={50000}
                   value={loanAmount}
+<<<<<<< Updated upstream
+=======
+                  aria-label="Сумма кредита, ₽"
+>>>>>>> Stashed changes
                   onChange={(e) => {
                     const val = Number(e.target.value);
                     if (val >= 0) setLoanAmount(val);
                   }}
+<<<<<<< Updated upstream
                   className="font-black text-right text-base sm:text-lg text-[#0B0E14] outline-none bg-transparent w-32"
+=======
+                  onBlur={() =>
+                    setLoanAmount(
+                      clamp(Math.round(loanAmount), selectedProduct.minAmount, selectedProduct.maxAmount)
+                    )
+                  }
+                  className="font-black text-right text-base sm:text-lg text-alfa-dark outline-none bg-transparent w-32"
+>>>>>>> Stashed changes
                 />
                 <span className="font-bold text-sm text-neutral-500">₽</span>
               </div>
@@ -1395,7 +1796,11 @@ function CalculatorCard({
               step={100000}
               value={loanAmount}
               onChange={(e) => setLoanAmount(Number(e.target.value))}
+<<<<<<< Updated upstream
               className="w-full accent-[#EF3124] cursor-pointer"
+=======
+              className="w-full accent-alfa-red cursor-pointer"
+>>>>>>> Stashed changes
             />
 
             <div className="flex justify-between text-[11px] text-neutral-400 font-medium">
@@ -1413,14 +1818,28 @@ function CalculatorCard({
               <div className="flex items-center gap-1 bg-neutral-50 px-3 py-1.5 rounded-xl border border-neutral-200">
                 <input
                   type="number"
+<<<<<<< Updated upstream
                   min={3}
                   max={selectedProduct.maxTermMonths}
                   value={loanTerm}
+=======
+                  min={MIN_TERM_MONTHS}
+                  max={selectedProduct.maxTermMonths}
+                  value={loanTerm}
+                  aria-label="Срок финансирования, мес."
+>>>>>>> Stashed changes
                   onChange={(e) => {
                     const val = Number(e.target.value);
                     if (val > 0) setLoanTerm(val);
                   }}
+<<<<<<< Updated upstream
                   className="font-black text-right text-base sm:text-lg text-[#0B0E14] outline-none bg-transparent w-16"
+=======
+                  onBlur={() =>
+                    setLoanTerm(clamp(Math.round(loanTerm), MIN_TERM_MONTHS, selectedProduct.maxTermMonths))
+                  }
+                  className="font-black text-right text-base sm:text-lg text-alfa-dark outline-none bg-transparent w-16"
+>>>>>>> Stashed changes
                 />
                 <span className="font-bold text-sm text-neutral-500">мес.</span>
               </div>
@@ -1429,16 +1848,28 @@ function CalculatorCard({
             <input
               id={termInputId}
               type="range"
+<<<<<<< Updated upstream
               min={3}
+=======
+              min={MIN_TERM_MONTHS}
+>>>>>>> Stashed changes
               max={selectedProduct.maxTermMonths}
               step={1}
               value={loanTerm}
               onChange={(e) => setLoanTerm(Number(e.target.value))}
+<<<<<<< Updated upstream
               className="w-full accent-[#EF3124] cursor-pointer"
             />
 
             <div className="flex justify-between text-[11px] text-neutral-400 font-medium">
               <span>3 мес.</span>
+=======
+              className="w-full accent-alfa-red cursor-pointer"
+            />
+
+            <div className="flex justify-between text-[11px] text-neutral-400 font-medium">
+              <span>{MIN_TERM_MONTHS} мес.</span>
+>>>>>>> Stashed changes
               <span>{selectedProduct.maxTermMonths} мес.</span>
             </div>
           </div>
@@ -1448,7 +1879,11 @@ function CalculatorCard({
         <div className="bg-neutral-50 rounded-3xl p-6 sm:p-7 border border-neutral-200/90 space-y-5">
           <div>
             <div className="text-xs text-neutral-500 font-medium">Ежемесячный платёж</div>
+<<<<<<< Updated upstream
             <div className="text-3xl sm:text-4xl font-black text-[#EF3124] mt-1 tracking-tight">
+=======
+            <div className="text-3xl sm:text-4xl font-black text-alfa-red mt-1 tracking-tight">
+>>>>>>> Stashed changes
               {monthlyPayment.toLocaleString('ru-RU')} ₽
             </div>
             <div className="text-xs text-neutral-500 mt-1">
@@ -1475,7 +1910,11 @@ function CalculatorCard({
 
           <button
             onClick={onApply}
+<<<<<<< Updated upstream
             className="w-full min-h-[48px] bg-[#EF3124] hover:bg-[#D3261A] text-white font-bold py-3.5 px-4 rounded-xl transition-all cursor-pointer shadow-md shadow-red-200 flex items-center justify-center gap-2 text-sm active:scale-95"
+=======
+            className="w-full min-h-[48px] bg-alfa-red hover:bg-alfa-red-dark text-white font-bold py-3.5 px-4 rounded-xl transition-all cursor-pointer shadow-md shadow-red-200 flex items-center justify-center gap-2 text-sm active:scale-95"
+>>>>>>> Stashed changes
           >
             <span>Оформить за 3 минуты</span>
             <ArrowRight className="w-4 h-4" />

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+<<<<<<< Updated upstream
 /* =========================================================================
    ВЫБОР ШРИФТОВОЙ СХЕМЫ (раскомментируйте нужный вариант):
    ========================================================================= */
@@ -24,6 +25,24 @@
 }
 */
 
+=======
+@theme static {
+  /* Фирменная палитра */
+  --color-alfa-red: #ef3124;
+  --color-alfa-red-dark: #d3261a;
+  --color-alfa-dark: #0b0e14;
+  --color-alfa-gray: #f3f4f6;
+  --color-alfa-panel: #121213;
+  --color-alfa-surface: #1c1e22;
+
+  /* Шрифты: Manrope — заголовки и цифры, Inter — интерфейс.
+     Чтобы сменить схему, достаточно поправить эти две переменные
+     (в index.html подключены ещё Golos Text и Inter). */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Manrope', sans-serif;
+}
+
+>>>>>>> Stashed changes
 html {
   scroll-behavior: smooth;
 }
@@ -35,7 +54,11 @@ body {
   min-height: 100vh;
   background-color: #ffffff;
   color: #0b0e14;
+<<<<<<< Updated upstream
   font-family: var(--font-body);
+=======
+  font-family: var(--font-sans);
+>>>>>>> Stashed changes
   font-weight: 400;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -68,7 +91,11 @@ input[type="range"]::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
+<<<<<<< Updated upstream
   background: #ef3124;
+=======
+  background: var(--color-alfa-red);
+>>>>>>> Stashed changes
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(239, 49, 36, 0.4);
   transition: transform 0.15s ease;
@@ -82,7 +109,11 @@ input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
+<<<<<<< Updated upstream
   background: #ef3124;
+=======
+  background: var(--color-alfa-red);
+>>>>>>> Stashed changes
   cursor: pointer;
   border: none;
   box-shadow: 0 2px 6px rgba(239, 49, 36, 0.4);
