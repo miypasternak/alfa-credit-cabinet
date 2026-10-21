@@ -1,0 +1,18 @@
+# ---- build ----
+FROM node:22.12-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+# mock — встроенный мок-бэкенд (MSW), http — проксирование на FastAPI через nginx
+ARG VITE_API_MODE=mock
+ARG VITE_DEMO_MODE=true
+ENV VITE_API_MODE=$VITE_API_MODE VITE_DEMO_MODE=$VITE_DEMO_MODE
+RUN npm run build
+
+# ---- runtime ----
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=15s --timeout=3s CMD wget -qO- http://127.0.0.1/healthz || exit 1

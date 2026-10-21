@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+/* Тёмная тема включается классом .dark на <html> */
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------ */
+/* Дизайн-токены (shadcn/ui + фирменная палитра)                       */
+/* Красный Альфы — только бренд и главное действие на экране.          */
+/* Для статусов — отдельная семантическая палитра, чтобы отказ/ошибка  */
+/* не путались с брендом.                                             */
+/* ------------------------------------------------------------------ */
+:root {
+  --radius: 0.875rem;
+
+  --background: #ffffff;
+  --foreground: #0b0e14;
+  --card: #ffffff;
+  --card-foreground: #0b0e14;
+  --popover: #ffffff;
+  --popover-foreground: #0b0e14;
+  --primary: #ef3124;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #0b0e14;
+  --muted: #f4f4f5;
+  --muted-foreground: #5f6470;
+  --accent: #f4f4f5;
+  --accent-foreground: #0b0e14;
+  --destructive: #be123c;
+  --border: #e6e7ea;
+  --input: #dcdee3;
+  --ring: #ef3124;
+  --surface: #f7f7f8;
+
+  /* семантика статусов заявки */
+  --st-progress: #2563eb;
+  --st-progress-bg: #eff6ff;
+  --st-action: #b45309;
+  --st-action-bg: #fffbeb;
+  --st-success: #047857;
+  --st-success-bg: #ecfdf5;
+  --st-negative: #be123c;
+  --st-negative-bg: #fff1f2;
+  --st-neutral: #52525b;
+  --st-neutral-bg: #f4f4f5;
+
+  --chart-1: #ef3124;
+  --chart-2: #2563eb;
+  --chart-3: #0f766e;
+  --chart-4: #a1a1aa;
+}
+
+.dark {
+  --background: #0b0e14;
+  --foreground: #f4f4f5;
+  --card: #12151c;
+  --card-foreground: #f4f4f5;
+  --popover: #12151c;
+  --popover-foreground: #f4f4f5;
+  --primary: #ef3124;
+  --primary-foreground: #ffffff;
+  --secondary: #1c1f27;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1c1f27;
+  --muted-foreground: #a1a1aa;
+  --accent: #1c1f27;
+  --accent-foreground: #f4f4f5;
+  --destructive: #fb7185;
+  --border: #262a33;
+  --input: #2e323c;
+  --ring: #ef3124;
+  --surface: #0f1218;
+
+  --st-progress: #60a5fa;
+  --st-progress-bg: #172036;
+  --st-action: #fbbf24;
+  --st-action-bg: #2a2111;
+  --st-success: #34d399;
+  --st-success-bg: #10261f;
+  --st-negative: #fb7185;
+  --st-negative-bg: #2b141b;
+  --st-neutral: #a1a1aa;
+  --st-neutral-bg: #1c1f27;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+
+  --color-st-progress: var(--st-progress);
+  --color-st-progress-bg: var(--st-progress-bg);
+  --color-st-action: var(--st-action);
+  --color-st-action-bg: var(--st-action-bg);
+  --color-st-success: var(--st-success);
+  --color-st-success-bg: var(--st-success-bg);
+  --color-st-negative: var(--st-negative);
+  --color-st-negative-bg: var(--st-negative-bg);
+  --color-st-neutral: var(--st-neutral);
+  --color-st-neutral-bg: var(--st-neutral-bg);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+}
+
+@theme static {
+  /* Фирменная палитра (лендинг) */
+  --color-alfa-red: #ef3124;
+  --color-alfa-red-dark: #d3261a;
+  --color-alfa-dark: #0b0e14;
+  --color-alfa-surface: #1c1e22;
+
+  /* Manrope — заголовки и цифры, Inter — интерфейс */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Manrope', 'Inter', sans-serif;
+
+  --animate-fade-up: fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-progress) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+  ::selection { background: var(--primary); color: #fff; }
+}
+
+/* Суммы и даты — табличные цифры, чтобы не «прыгали» при пересчёте */
+.tnum { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
