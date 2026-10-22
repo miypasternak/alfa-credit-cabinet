@@ -3,7 +3,7 @@
  * Проверки как у настоящего бэкенда: авторизация, роли, владение данными (защита от IDOR),
  * допустимые переходы статусов (409), валидация (422), идемпотентность отправки.
  */
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, passthrough } from 'msw';
 import type {
   AnalystDecisionRequest,
   AnalystView,
@@ -50,9 +50,25 @@ class HttpError extends Error {
 
 const fmt = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 
+/**
+ * В режиме mock токен имеет вид `demo.<userId>`.
+ * В гибридном режиме токен — настоящий JWT от FastAPI: мок берёт из него `sub`.
+ * Подпись здесь не проверяется — это делает бэкенд при входе и в /auth/me.
+ */
+function userIdFromToken(header: string): string | null {
+  if (!header.startsWith('Bearer ')) return null;
+  const token = header.slice('Bearer '.length);
+  if (token.startsWith('demo.')) return token.slice('demo.'.length);
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return (JSON.parse(atob(payload)) as { sub?: string }).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function auth(req: Request, role?: 'client' | 'analyst'): PersonaUser {
-  const h = req.headers.get('Authorization') ?? '';
-  const id = h.startsWith('Bearer demo.') ? h.slice('Bearer demo.'.length) : null;
+  const id = userIdFromToken(req.headers.get('Authorization') ?? '');
   const user = USERS.find((u) => u.id === id);
   if (!user) throw new HttpError(401, 'unauthorized', 'Сессия истекла. Войдите снова.');
   if (role && user.role !== role) throw new HttpError(403, 'forbidden', 'Недостаточно прав для этого действия.');
@@ -649,10 +665,18 @@ route('POST', '/demo/reset', () => {
 
 // ------------------------------------------------------------------ MSW entry
 
+/** Префиксы, которые обслуживает настоящий бэкенд (VITE_API_MODE=hybrid, VITE_REAL_API=/auth,/products) */
+const REAL_PREFIXES: string[] =
+  import.meta.env.VITE_API_MODE === 'hybrid'
+    ? (import.meta.env.VITE_REAL_API ?? '/auth').split(',').map((p: string) => p.trim()).filter(Boolean)
+    : [];
+
 export const handlers = [
   http.all('/api/v1/*', async ({ request }) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/api\/v1/, '');
+    // Гибридный режим: эти модули уже реализованы в FastAPI — запрос уходит на настоящий сервер
+    if (REAL_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return passthrough();
     const r = routes.find((x) => x.method === request.method && x.pattern.test(path));
     await delay(120 + Math.random() * 180);
     if (!r) return HttpResponse.json({ code: 'not_found', message: `Нет такого метода: ${request.method} ${path}` }, { status: 404 });

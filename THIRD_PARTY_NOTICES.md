@@ -21,6 +21,21 @@
 | Шрифты Inter, Manrope (Google Fonts) | SIL OFL 1.1 | типографика |
 | nginx (Docker-образ) | BSD-2-Clause | раздача статики |
 
+## Сторонние компоненты (бэкенд)
+| Компонент | Лицензия | Назначение |
+|---|---|---|
+| FastAPI, Starlette | MIT / BSD-3-Clause | веб-фреймворк |
+| Pydantic, pydantic-settings | MIT | схемы и конфигурация |
+| SQLAlchemy, Alembic | MIT | ORM и миграции |
+| asyncpg | Apache-2.0 | драйвер PostgreSQL |
+| PyJWT | MIT | JWT |
+| pwdlib, argon2-cffi | MIT | хэширование паролей (argon2id) |
+| email-validator | Unlicense | проверка email |
+| Uvicorn | BSD-3-Clause | ASGI-сервер |
+| pytest, pytest-asyncio, HTTPX, aiosqlite, Ruff (dev) | MIT / Apache-2.0 / BSD-3-Clause / MIT / MIT | тесты и линтер |
+| uv | MIT / Apache-2.0 | менеджер зависимостей |
+| PostgreSQL (Docker-образ) | PostgreSQL License | СУБД |
+
 ## Смоделированные интеграции
 Все внешние источники заменены локальными моками с синтетическими данными: ЕГРЮЛ/ЕГРИП, бюро кредитных историй,
 сервис ФНС «Прозрачный бизнес», обороты по расчётному счёту, подписание (ПЭП), выдача средств, распознавание документов.

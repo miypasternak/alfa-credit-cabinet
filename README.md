@@ -6,15 +6,17 @@
 | Папка | Статус | Описание |
 |---|---|---|
 | `frontend/` | готов | React 19 + TS + Vite + Tailwind 4 + shadcn/ui. Работает автономно на встроенном мок-бэкенде (MSW) |
-| `backend/` | в работе | FastAPI — реализует контракт `docs/api-contract.md` |
+| `backend/` | авторизация готова | FastAPI + PostgreSQL: вход, сессия, отзыв токенов, аудит (`backend/README.md`) |
 | `data_science/` | в работе | скоринг (сейчас эталон — `frontend/src/mocks/engine`) |
 | `docs/` | | контракт API, диаграмма состояний, архитектура фронта |
 
 ## Быстрый старт
 
 ```bash
-docker compose up --build        # http://localhost:8080
+docker compose up --build        # http://localhost:8080 (фронт), http://localhost:8000/docs (API)
 ```
+
+По умолчанию фронт собирается в гибридном режиме: вход идёт через FastAPI и PostgreSQL, остальные модули пока отвечает мок.
 
 Без Docker (нужен Node.js 20.19+ или 22.12+):
 
@@ -30,7 +32,8 @@ npm run dev                       # http://localhost:5173
 
 | Переменная | По умолчанию | Смысл |
 |---|---|---|
-| `VITE_API_MODE` | `mock` | `mock` — мок-бэкенд в браузере; `http` — настоящий FastAPI |
+| `VITE_API_MODE` | `mock` (`hybrid` в compose) | `mock` — всё в браузере; `hybrid` — `VITE_REAL_API` в FastAPI, остальное мок; `http` — всё в FastAPI |
+| `VITE_REAL_API` | `/auth` | префиксы API, которые уже обслуживает FastAPI |
 | `VITE_API_PROXY` | `http://localhost:8000` | куда проксировать `/api` в dev-режиме |
 | `VITE_DEMO_MODE` | `true` | демо-панель и тестовые документы |
 
