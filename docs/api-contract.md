@@ -1,5 +1,7 @@
 # Контракт API v1 (для бэкенда на FastAPI)
 
+**Статус:** `/auth/*` реализован в `backend/` (вход, `/me`, `/logout`). Остальное — пока в моке фронтенда.
+
 Типы — в `frontend/src/api/types.ts` (это и есть контракт; в Pydantic используйте `alias_generator=to_camel`).
 Эталонная реализация — мок в `frontend/src/mocks/handlers.ts`: бэкенд должен вести себя так же.
 Все пути — с префиксом `/api/v1`. Авторизация — `Authorization: Bearer <token>`.
@@ -23,8 +25,9 @@
 
 | Метод | Путь | Роль | Описание |
 |---|---|---|---|
-| POST | /auth/login | — | `{email,password}` → `Session` |
+| POST | /auth/login | — | `{email,password}` → `Session` ✅ (429 `too_many_attempts` после 5 ошибок) |
 | GET | /auth/me | любой | текущая сессия |
+| POST | /auth/logout | любой | 204, отзыв всех токенов пользователя ✅ |
 | GET | /products | — | каталог `Product[]` |
 | POST | /products/recommend | — / client | `RecommendRequest` → `Recommendation` |
 | GET | /companies/lookup?inn= | любой | данные ЕГРЮЛ/ЕГРИП по ИНН (мок) |

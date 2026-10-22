@@ -14,8 +14,9 @@ import type {
 import { buildSchedule } from '@/shared/lib/finance';
 import { buildCompanies, monthsAgo, USERS, type PersonaCompany } from './data/personas';
 import { findProduct } from './data/products';
+import { C, U } from './data/ids';
 
-const KEY = 'alfa-mock-db-v3';
+const KEY = 'alfa-mock-db-v4';
 
 export type PipelineStage =
   | 'start'
@@ -166,9 +167,9 @@ function seed(): Db {
   };
 
   // 1. У кофейни уже есть выданный кредит 5 месяцев назад — есть что показать в «Кредитах»
-  const coffee = companyById(db, 'c-coffee')!;
+  const coffee = companyById(db, C.coffee)!;
   const issuedAt = monthsAgo(5);
-  const past = emptyApplication(db, { companyId: coffee.id, productCode: 'working_capital', amount: 800_000, termMonths: 12, createdBy: 'u-coffee', at: issuedAt });
+  const past = emptyApplication(db, { companyId: coffee.id, productCode: 'working_capital', amount: 800_000, termMonths: 12, createdBy: U.coffee, at: issuedAt });
   fillFromRegistry(past, coffee);
   past.purpose = 'stock';
   past.purposeText = 'Закупка зерна и сиропов на зимний сезон';
@@ -200,8 +201,8 @@ function seed(): Db {
 
   // 2. Заявки других компаний, уже ожидающие аналитика (конвейер прогонит их при первом запросе)
   const queued: [string, string, number, number, number, string][] = [
-    ['c-grad', 'credit_line', 12_000_000, 24, 95, 'Исполнение госконтракта на строительство школы'],
-    ['c-kuznetsov', 'working_capital', 3_000_000, 18, 38, 'Закупка запчастей и диагностического оборудования'],
+    [C.grad, 'credit_line', 12_000_000, 24, 95, 'Исполнение госконтракта на строительство школы'],
+    [C.kuznetsov, 'working_capital', 3_000_000, 18, 38, 'Закупка запчастей и диагностического оборудования'],
   ];
   for (const [cid, code, amount, term, minAgo, text] of queued) {
     const c = companyById(db, cid)!;

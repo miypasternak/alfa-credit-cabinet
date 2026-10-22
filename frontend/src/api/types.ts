@@ -38,6 +38,8 @@ export interface CompanyShort {
 
 export interface Session {
   token: string;
+  /** Когда истекает токен (ISO). Мок может не возвращать */
+  expiresAt?: string;
   user: User;
   companies: CompanyShort[];
 }

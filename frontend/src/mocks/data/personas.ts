@@ -1,4 +1,5 @@
 import type { BkiLoan, CompanyRegistryData, LegalForm, Segment, TurnoverPoint } from '@/api/types';
+import { C, U } from './ids';
 
 /** Детерминированный генератор псевдослучайных чисел — данные одинаковы при каждом сбросе */
 export function seeded(seed: number) {
@@ -77,7 +78,7 @@ function registry(p: Omit<CompanyRegistryData, 'status' | 'registeredAt'> & { mo
 export function buildCompanies(): PersonaCompany[] {
   return [
     {
-      id: 'c-coffee',
+      id: C.coffee,
       name: 'ИП Смирнова А. С.',
       legalForm: 'ИП',
       segment: 'micro',
@@ -100,7 +101,7 @@ export function buildCompanies(): PersonaCompany[] {
       }),
     },
     {
-      id: 'c-vector',
+      id: C.vector,
       name: 'ООО «Вектор Логистик»',
       legalForm: 'ООО',
       segment: 'small',
@@ -124,7 +125,7 @@ export function buildCompanies(): PersonaCompany[] {
       }),
     },
     {
-      id: 'c-start',
+      id: C.start,
       name: 'ООО «Старт Маркет»',
       legalForm: 'ООО',
       segment: 'micro',
@@ -141,7 +142,7 @@ export function buildCompanies(): PersonaCompany[] {
       }),
     },
     {
-      id: 'c-romashka',
+      id: C.romashka,
       name: 'ООО «Ромашка»',
       legalForm: 'ООО',
       segment: 'micro',
@@ -164,7 +165,7 @@ export function buildCompanies(): PersonaCompany[] {
       }),
     },
     {
-      id: 'c-factory',
+      id: C.factory,
       name: 'ООО «СтанкоПром»',
       legalForm: 'ООО',
       segment: 'small',
@@ -187,7 +188,7 @@ export function buildCompanies(): PersonaCompany[] {
       }),
     },
     {
-      id: 'c-factory-service',
+      id: C.factoryService,
       name: 'ООО «СтанкоПром Сервис»',
       legalForm: 'ООО',
       segment: 'micro',
@@ -204,7 +205,7 @@ export function buildCompanies(): PersonaCompany[] {
     },
     // Компании без пользователей — их заявки уже лежат в очереди аналитика
     {
-      id: 'c-grad',
+      id: C.grad,
       name: 'ООО «ГрадСтрой»',
       legalForm: 'ООО',
       segment: 'small',
@@ -223,7 +224,7 @@ export function buildCompanies(): PersonaCompany[] {
       }),
     },
     {
-      id: 'c-kuznetsov',
+      id: C.kuznetsov,
       name: 'ИП Кузнецов Р. А.',
       legalForm: 'ИП',
       segment: 'micro',
@@ -246,8 +247,8 @@ export function buildCompanies(): PersonaCompany[] {
 
 export const USERS: PersonaUser[] = [
   {
-    id: 'u-coffee', email: 'coffee@demo.ru', password: 'demo', fullName: 'Анна Смирнова', role: 'client',
-    memberships: [{ companyId: 'c-coffee', position: 'Индивидуальный предприниматель' }],
+    id: U.coffee, email: 'coffee@demo.ru', password: 'demo', fullName: 'Анна Смирнова', role: 'client',
+    memberships: [{ companyId: C.coffee, position: 'Индивидуальный предприниматель' }],
     persona: {
       label: 'Кофейня', company: 'ИП Смирнова, кофейня «Зерно», 5 лет', tone: 'success',
       scenario: 'Оборотный кредит 1,5 млн ₽ на 12 мес. на закупку зерна к сезону',
@@ -256,8 +257,8 @@ export const USERS: PersonaUser[] = [
     },
   },
   {
-    id: 'u-vector', email: 'vector@demo.ru', password: 'demo', fullName: 'Дмитрий Ковалёв', role: 'client',
-    memberships: [{ companyId: 'c-vector', position: 'Генеральный директор' }],
+    id: U.vector, email: 'vector@demo.ru', password: 'demo', fullName: 'Дмитрий Ковалёв', role: 'client',
+    memberships: [{ companyId: C.vector, position: 'Генеральный директор' }],
     persona: {
       label: 'Логистика', company: 'ООО «Вектор Логистик», высокая долговая нагрузка', tone: 'action',
       scenario: 'Оборотный кредит 8 млн ₽ на 12 мес.',
@@ -266,8 +267,8 @@ export const USERS: PersonaUser[] = [
     },
   },
   {
-    id: 'u-start', email: 'start@demo.ru', password: 'demo', fullName: 'Мария Белова', role: 'client',
-    memberships: [{ companyId: 'c-start', position: 'Финансовый директор' }],
+    id: U.start, email: 'start@demo.ru', password: 'demo', fullName: 'Мария Белова', role: 'client',
+    memberships: [{ companyId: C.start, position: 'Финансовый директор' }],
     persona: {
       label: 'Молодой бизнес', company: 'ООО «Старт Маркет», 5 месяцев', tone: 'progress',
       scenario: 'Кредитная линия 3 млн ₽ на 12 мес. под контракты маркетплейсов',
@@ -276,8 +277,8 @@ export const USERS: PersonaUser[] = [
     },
   },
   {
-    id: 'u-romashka', email: 'romashka@demo.ru', password: 'demo', fullName: 'Олег Петров', role: 'client',
-    memberships: [{ companyId: 'c-romashka', position: 'Генеральный директор' }],
+    id: U.romashka, email: 'romashka@demo.ru', password: 'demo', fullName: 'Олег Петров', role: 'client',
+    memberships: [{ companyId: C.romashka, position: 'Генеральный директор' }],
     persona: {
       label: 'Пекарня', company: 'ООО «Ромашка», просрочка 90+ дней', tone: 'negative',
       scenario: 'Оборотный кредит 2 млн ₽ на 12 мес.',
@@ -286,10 +287,10 @@ export const USERS: PersonaUser[] = [
     },
   },
   {
-    id: 'u-factory', email: 'factory@demo.ru', password: 'demo', fullName: 'Иван Иванов', role: 'client',
+    id: U.factory, email: 'factory@demo.ru', password: 'demo', fullName: 'Иван Иванов', role: 'client',
     memberships: [
-      { companyId: 'c-factory', position: 'Собственник' },
-      { companyId: 'c-factory-service', position: 'Собственник' },
+      { companyId: C.factory, position: 'Собственник' },
+      { companyId: C.factoryService, position: 'Собственник' },
     ],
     persona: {
       label: 'Производство', company: 'ООО «СтанкоПром» + ещё одна компания', tone: 'progress',
@@ -299,7 +300,7 @@ export const USERS: PersonaUser[] = [
     },
   },
   {
-    id: 'u-analyst', email: 'analyst@demo.ru', password: 'demo', fullName: 'Елена Соколова', role: 'analyst', title: 'Кредитный аналитик, МСБ',
+    id: U.analyst, email: 'analyst@demo.ru', password: 'demo', fullName: 'Елена Соколова', role: 'analyst', title: 'Кредитный аналитик, МСБ',
     memberships: [],
     persona: {
       label: 'Аналитик банка', company: 'Кабинет кредитного специалиста', tone: 'progress',

@@ -1,23 +1,51 @@
-# Единая точка запуска. Сейчас поднимается фронтенд со встроенным мок-бэкендом (MSW).
-# Когда появится FastAPI — раскомментируйте backend/db и соберите фронт с VITE_API_MODE=http.
+# Единая точка запуска: docker compose up --build  →  http://localhost:8080
+#   db       — PostgreSQL 16
+#   backend  — FastAPI: при старте миграции + демо-пользователи; Swagger: http://localhost:8000/docs
+#   frontend — React + nginx. По умолчанию VITE_API_MODE=hybrid: вход через FastAPI, остальные модули — мок
 services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: credit
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-app}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d credit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      DATABASE_URL: postgresql+asyncpg://app:${DB_PASSWORD:-app}@db:5432/credit
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-change-0123456789abcdef}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_MODE: ${VITE_API_MODE:-mock}
+        VITE_API_MODE: ${VITE_API_MODE:-hybrid}
+        VITE_REAL_API: ${VITE_REAL_API:-/auth}
         VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
       - "8080:80"
     restart: unless-stopped
 
-  # backend:
-  #   build: ./backend
-  #   env_file: .env
-  #   depends_on: { db: { condition: service_healthy } }
-  #   healthcheck: { test: ["CMD", "curl", "-f", "http://localhost:8000/health"], interval: 10s }
-  #
-  # db:
-  #   image: postgres:16-alpine
-  #   environment: { POSTGRES_DB: credit, POSTGRES_USER: app, POSTGRES_PASSWORD: app }
-  #   healthcheck: { test: ["CMD-SHELL", "pg_isready -U app"], interval: 5s, retries: 10 }
+volumes:
+  pgdata:

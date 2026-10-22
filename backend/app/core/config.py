@@ -1,0 +1,48 @@
+"""Конфигурация приложения. Все значения — из переменных окружения (или .env)."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: Literal["dev", "test", "prod"] = "dev"
+    app_name: str = "alfa-credit-cabinet"
+    log_level: str = "INFO"
+
+    # postgresql+asyncpg://user:pass@host:5432/db
+    database_url: str = "postgresql+asyncpg://app:app@localhost:5432/credit"
+    db_echo: bool = False
+
+    # JWT: секрет обязателен и не короче 32 символов
+    jwt_secret: SecretStr = Field(...)
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    jwt_issuer: str = "alfa-credit-cabinet"
+    jwt_audience: str = "cabinet"
+    access_token_ttl_minutes: int = 8 * 60
+
+    # Защита от подбора пароля
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
+
+    # Демо-данные (сид) — только для dev/стенда
+    seed_demo_data: bool = True
+    seed_demo_password: SecretStr = SecretStr("demo")
+
+    cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _secret_strength(cls, v: SecretStr) -> SecretStr:
+        if len(v.get_secret_value()) < 32:
+            raise ValueError("JWT_SECRET должен быть не короче 32 символов")
+        return v
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

@@ -3,6 +3,7 @@ import { buildCompanies } from '../data/personas';
 import { findProduct } from '../data/products';
 import { decide } from './decision';
 import { score, type ScoringInput } from './scoring';
+import { C } from '../data/ids';
 
 const now = new Date();
 const companies = Object.fromEntries(buildCompanies().map((c) => [c.id, c]));
@@ -23,35 +24,35 @@ function run(id: string, productCode: string, amount: number, term: number, opts
 
 describe('демо-персоны дают ожидаемый исход', () => {
   it('кофейня — одобрение', () => {
-    const { s, d } = run('c-coffee', 'working_capital', 1_500_000, 12);
+    const { s, d } = run(C.coffee, 'working_capital', 1_500_000, 12);
     expect(s.grade).toBe('A');
     expect(d.status).toBe('APPROVED');
     expect(d.offer?.amount).toBe(1_500_000);
   });
   it('логистика — контрпредложение с выбором срока', () => {
-    const { d } = run('c-vector', 'working_capital', 8_000_000, 12);
+    const { d } = run(C.vector, 'working_capital', 8_000_000, 12);
     expect(d.status).toBe('COUNTER_OFFER');
     expect(d.offer!.amount).toBeLessThan(8_000_000);
     expect(d.offer!.maxTermMonths).toBeGreaterThan(d.offer!.minTermMonths);
   });
   it('молодой бизнес после документов — ручная проверка', () => {
-    const { d } = run('c-start', 'credit_line', 3_000_000, 12, { docs: true });
+    const { d } = run(C.start, 'credit_line', 3_000_000, 12, { docs: true });
     expect(d.status).toBe('MANUAL_REVIEW');
   });
   it('пекарня с просрочкой 90+ — отказ со стоп-фактором и советами', () => {
-    const { s, d } = run('c-romashka', 'working_capital', 2_000_000, 12);
+    const { s, d } = run(C.romashka, 'working_capital', 2_000_000, 12);
     expect(s.stopFactors.length).toBeGreaterThan(0);
     expect(d.status).toBe('REJECTED');
     expect(d.decision.advice.length).toBeGreaterThan(0);
   });
   it('завод, 25 млн — ручная проверка и штраф за расхождение выручки', () => {
-    const { s, d } = run('c-factory', 'investment', 25_000_000, 60, { declared: 12_000_000 });
+    const { s, d } = run(C.factory, 'investment', 25_000_000, 60, { declared: 12_000_000 });
     expect(d.status).toBe('MANUAL_REVIEW');
     expect(s.factors.some((f) => f.code === 'revenue_mismatch')).toBe(true);
   });
   it('скоринг и решение разделены: тот же скор — разные условия для разных продуктов', () => {
-    const a = run('c-coffee', 'working_capital', 1_500_000, 12);
-    const b = run('c-coffee', 'overdraft', 1_500_000, 12);
+    const a = run(C.coffee, 'working_capital', 1_500_000, 12);
+    const b = run(C.coffee, 'overdraft', 1_500_000, 12);
     expect(a.s.score).toBe(b.s.score);
     expect(a.d.rate).not.toBe(b.d.rate);
   });
