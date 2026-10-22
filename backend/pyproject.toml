@@ -8,6 +8,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "email-validator>=2.3.0",
     "fastapi>=0.115",
+    "httpx>=0.28.1",
     "pwdlib[argon2]>=0.3.1",
     "pydantic-settings>=2.16.1",
     "pyjwt>=2.15.1",
@@ -18,7 +19,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "aiosqlite>=0.22.1",
-    "httpx>=0.28.1",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "ruff>=0.17.1",
@@ -40,5 +40,7 @@ ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "alembic/versions/*" = ["E501"]
+"mock_services/*" = ["E501"]
+"app/domain/decision.py" = ["E501"]
 "tests/*" = ["S105", "S106", "S107", "E501"]
 "app/seed/*" = ["S105", "S106", "E501"]

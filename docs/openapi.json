@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Кредитный кабинет МСБ — API",
-    "description": "API кредитного конвейера. Сейчас реализован модуль авторизации.",
+    "description": "API кредитного конвейера: авторизация, каталог продуктов, данные компании, интеграции.",
     "version": "0.1.0"
   },
   "paths": {
@@ -122,6 +122,245 @@
         ]
       }
     },
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Каталог кредитных продуктов (публичный)",
+        "operationId": "list_products_api_v1_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Products Api V1 Products Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/recommend": {
+      "post": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Подбор продукта под задачу",
+        "description": "Без входа — по цели, сумме и сроку. С входом и companyId — дополнительно учитывает предодобренный лимит.",
+        "operationId": "recommend_api_v1_products_recommend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/companies/lookup": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Данные из ЕГРЮЛ/ЕГРИП по ИНН",
+        "operationId": "lookup_api_v1_companies_lookup_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 12,
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/companies/{company_id}/overview": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Счёт, обороты и предодобренный лимит компании",
+        "operationId": "overview_api_v1_companies__company_id__overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOverviewOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -175,6 +414,67 @@
   },
   "components": {
     "schemas": {
+      "CompanyOverviewOut": {
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/CompanyShortOut"
+          },
+          "registry": {
+            "$ref": "#/components/schemas/RegistryOut"
+          },
+          "accountBalance": {
+            "type": "integer",
+            "title": "Accountbalance"
+          },
+          "turnover": {
+            "items": {
+              "$ref": "#/components/schemas/TurnoverPointOut"
+            },
+            "type": "array",
+            "title": "Turnover"
+          },
+          "avgMonthlyInflow": {
+            "type": "integer",
+            "title": "Avgmonthlyinflow"
+          },
+          "turnoverTrendPct": {
+            "type": "number",
+            "title": "Turnovertrendpct"
+          },
+          "preApproved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreApprovedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preApprovedUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preapprovedunavailablereason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "registry",
+          "accountBalance",
+          "turnover",
+          "avgMonthlyInflow",
+          "turnoverTrendPct",
+          "preApproved"
+        ],
+        "title": "CompanyOverviewOut"
+      },
       "CompanyShortOut": {
         "properties": {
           "id": {
@@ -271,6 +571,19 @@
         ],
         "title": "ErrorOut"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -291,6 +604,366 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "PreApprovedOut": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "productCode",
+          "termMonths",
+          "basis"
+        ],
+        "title": "PreApprovedOut"
+      },
+      "ProductOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "minAmount": {
+            "type": "integer",
+            "title": "Minamount"
+          },
+          "maxAmount": {
+            "type": "integer",
+            "title": "Maxamount"
+          },
+          "minTermMonths": {
+            "type": "integer",
+            "title": "Mintermmonths"
+          },
+          "maxTermMonths": {
+            "type": "integer",
+            "title": "Maxtermmonths"
+          },
+          "rateFrom": {
+            "type": "number",
+            "title": "Ratefrom"
+          },
+          "requiresPledge": {
+            "type": "boolean",
+            "title": "Requirespledge"
+          },
+          "autoDecisionLimit": {
+            "type": "integer",
+            "title": "Autodecisionlimit"
+          },
+          "decisionTime": {
+            "type": "string",
+            "title": "Decisiontime"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "recommendedFor": {
+            "type": "string",
+            "title": "Recommendedfor"
+          },
+          "purposes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "stock",
+                "cash_gap",
+                "payroll_taxes",
+                "equipment",
+                "contracts",
+                "expansion",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Purposes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "tagline",
+          "minAmount",
+          "maxAmount",
+          "minTermMonths",
+          "maxTermMonths",
+          "rateFrom",
+          "requiresPledge",
+          "autoDecisionLimit",
+          "decisionTime",
+          "features",
+          "recommendedFor",
+          "purposes"
+        ],
+        "title": "ProductOut",
+        "description": "Совпадает с типом Product во frontend/src/api/types.ts."
+      },
+      "RecommendRequest": {
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "cash_gap",
+              "payroll_taxes",
+              "equipment",
+              "contracts",
+              "expansion",
+              "other"
+            ],
+            "title": "Purpose"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "termMonths": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termmonths"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "today",
+                  "week",
+                  "month"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "companyId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companyid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purpose"
+        ],
+        "title": "RecommendRequest"
+      },
+      "RecommendationOut": {
+        "properties": {
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode"
+          },
+          "productTitle": {
+            "type": "string",
+            "title": "Producttitle"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "monthlyPayment": {
+            "type": "integer",
+            "title": "Monthlypayment"
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Why"
+          },
+          "alternatives": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "working_capital",
+                "overdraft",
+                "credit_line",
+                "investment"
+              ]
+            },
+            "type": "array",
+            "title": "Alternatives"
+          }
+        },
+        "type": "object",
+        "required": [
+          "productCode",
+          "productTitle",
+          "amount",
+          "termMonths",
+          "rate",
+          "monthlyPayment",
+          "why",
+          "alternatives"
+        ],
+        "title": "RecommendationOut"
+      },
+      "RegistryOut": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "ogrn": {
+            "type": "string",
+            "title": "Ogrn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fullName": {
+            "type": "string",
+            "title": "Fullname"
+          },
+          "legalForm": {
+            "type": "string",
+            "enum": [
+              "ООО",
+              "ИП",
+              "АО"
+            ],
+            "title": "Legalform"
+          },
+          "director": {
+            "type": "string",
+            "title": "Director"
+          },
+          "okved": {
+            "type": "string",
+            "title": "Okved"
+          },
+          "okvedName": {
+            "type": "string",
+            "title": "Okvedname"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date",
+            "title": "Registeredat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "liquidating"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn",
+          "ogrn",
+          "name",
+          "fullName",
+          "legalForm",
+          "director",
+          "okved",
+          "okvedName",
+          "address",
+          "registeredAt",
+          "status"
+        ],
+        "title": "RegistryOut",
+        "description": "CompanyRegistryData во frontend/src/api/types.ts."
       },
       "SessionOut": {
         "properties": {
@@ -323,6 +996,29 @@
         ],
         "title": "SessionOut",
         "description": "Совпадает с типом Session во frontend/src/api/types.ts."
+      },
+      "TurnoverPointOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "inflow": {
+            "type": "integer",
+            "title": "Inflow"
+          },
+          "outflow": {
+            "type": "integer",
+            "title": "Outflow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "inflow",
+          "outflow"
+        ],
+        "title": "TurnoverPointOut"
       },
       "UserOut": {
         "properties": {
@@ -367,6 +1063,46 @@
           "role"
         ],
         "title": "UserOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     },
     "securitySchemes": {

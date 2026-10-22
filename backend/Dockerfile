@@ -15,6 +15,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY alembic.ini docker-entrypoint.sh ./
 COPY alembic ./alembic
 COPY app ./app
+COPY mock_services ./mock_services
 
 # убираем CRLF, если файл пришёл из Windows
 RUN sed -i "s/\r$//" docker-entrypoint.sh && useradd --uid 10001 --no-create-home app && chmod +x docker-entrypoint.sh

@@ -1,6 +1,6 @@
 # Контракт API v1 (для бэкенда на FastAPI)
 
-**Статус:** `/auth/*` реализован в `backend/` (вход, `/me`, `/logout`). Остальное — пока в моке фронтенда.
+**Статус:** в `backend/` реализованы `/auth/*`, `/products/*`, `/companies/*` (✅). Остальное — пока в моке фронтенда.
 
 Типы — в `frontend/src/api/types.ts` (это и есть контракт; в Pydantic используйте `alias_generator=to_camel`).
 Эталонная реализация — мок в `frontend/src/mocks/handlers.ts`: бэкенд должен вести себя так же.
@@ -19,7 +19,9 @@
 | 403 | forbidden | роль не подходит (клиент → /bank) |
 | 404 | not_found | нет объекта **или объект чужой** (не раскрываем существование — защита от IDOR) |
 | 409 | invalid_transition / version_conflict | недопустимый переход статуса; аналитик решает по устаревшей версии |
-| 422 | validation_error, invalid_password, documents_missing… | ошибки ввода; `details` — поле → текст |
+| 422 | validation_error, invalid_inn, invalid_password, documents_missing… | ошибки ввода; `details` — поле → текст |
+| 429 | too_many_attempts | вход заблокирован после 5 ошибок; заголовок `Retry-After` |
+| 503 | source_unavailable | внешняя система недоступна после повторов; `details.system` — какая |
 
 ## Эндпоинты
 
@@ -28,10 +30,10 @@
 | POST | /auth/login | — | `{email,password}` → `Session` ✅ (429 `too_many_attempts` после 5 ошибок) |
 | GET | /auth/me | любой | текущая сессия |
 | POST | /auth/logout | любой | 204, отзыв всех токенов пользователя ✅ |
-| GET | /products | — | каталог `Product[]` |
-| POST | /products/recommend | — / client | `RecommendRequest` → `Recommendation` |
-| GET | /companies/lookup?inn= | любой | данные ЕГРЮЛ/ЕГРИП по ИНН (мок) |
-| GET | /companies/{id}/overview | client | счёт, обороты, предодобренный лимит |
+| GET | /products | — | каталог `Product[]` ✅ |
+| POST | /products/recommend | — / client | `RecommendRequest` → `Recommendation` ✅ |
+| GET | /companies/lookup?inn= | любой | данные ЕГРЮЛ/ЕГРИП по ИНН ✅ |
+| GET | /companies/{id}/overview | client | счёт, обороты, предодобренный лимит ✅ (503 `source_unavailable`) |
 | GET | /applications?companyId= | client | заявки компании |
 | POST | /applications | client | создать черновик (предзаполнение из ЕГРЮЛ и оборотов) |
 | GET / PATCH | /applications/{id} | client | заявка / автосохранение черновика (только DRAFT) |

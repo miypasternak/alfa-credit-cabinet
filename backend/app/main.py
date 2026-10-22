@@ -9,11 +9,13 @@ from app.core.config import get_settings
 from app.core.errors import ApiError, register_error_handlers
 from app.core.logging import RequestContextMiddleware, setup_logging
 from app.db.session import dispose_engine, get_sessionmaker
+from app.integrations.client import close_sources
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     yield
+    await close_sources()
     await dispose_engine()
 
 
@@ -23,7 +25,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Кредитный кабинет МСБ — API",
         version="0.1.0",
-        description="API кредитного конвейера. Сейчас реализован модуль авторизации.",
+        description="API кредитного конвейера: авторизация, каталог продуктов, данные компании, интеграции.",
         lifespan=lifespan,
         docs_url="/docs",
         openapi_url="/openapi.json",

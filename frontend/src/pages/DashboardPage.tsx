@@ -98,7 +98,13 @@ export function DashboardPage() {
             {/* Счёт и обороты */}
             <Card>
               <CardContent>
-                {overview.isLoading || !ov ? <Skeleton className="h-40" /> : (
+                {overview.error ? (
+                  <div className="flex h-40 flex-col items-start justify-center gap-2">
+                    <p className="font-semibold">Данные по счёту временно недоступны</p>
+                    <p className="text-sm text-muted-foreground">{(overview.error as Error).message}</p>
+                    <Button variant="outline" size="sm" onClick={() => overview.refetch()}>Повторить</Button>
+                  </div>
+                ) : overview.isLoading || !ov ? <Skeleton className="h-40" /> : (
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div>

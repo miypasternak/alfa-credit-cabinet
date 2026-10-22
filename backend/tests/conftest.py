@@ -10,16 +10,34 @@ os.environ.setdefault("LOG_LEVEL", "WARNING")
 _db = os.environ.get("TEST_DATABASE_URL") or f"sqlite+aiosqlite:///{tempfile.gettempdir()}/alfa_auth_test.db"
 os.environ["DATABASE_URL"] = _db
 
+import importlib.util  # noqa: E402
+import pathlib  # noqa: E402
+
 import httpx  # noqa: E402
 import pytest  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import dispose_engine, get_engine, get_sessionmaker  # noqa: E402
+from app.integrations.client import SourcesClient, get_sources  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.models import Product  # noqa: E402
 from app.seed.__main__ import seed  # noqa: E402
+from mock_services import main as mock_external  # noqa: E402
 
 get_settings.cache_clear()
+
+
+def _migration_products() -> list[dict]:
+    """Справочник продуктов берём прямо из миграции 0002 — тесты проверяют те же данные, что попадут в БД."""
+    path = next(pathlib.Path(__file__).parents[1].glob("alembic/versions/*_0002_*.py"))
+    spec = importlib.util.spec_from_file_location("m0002", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.PRODUCTS
+
+
+PRODUCTS = _migration_products()
 
 
 @pytest.fixture(autouse=True)
@@ -30,7 +48,10 @@ async def db():
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     async with get_sessionmaker()() as session:
+        session.add_all(Product(**p) for p in PRODUCTS)
+        await session.commit()
         await seed(session)
+    mock_external.control = mock_external.Control()
     yield
     await dispose_engine()
 
@@ -41,11 +62,30 @@ async def session():
         yield s
 
 
+def make_sources(retries: int = 1) -> SourcesClient:
+    """Клиент интеграций, который ходит в настоящий сервис-имитатор (в памяти, без сети)."""
+    http = httpx.AsyncClient(transport=httpx.ASGITransport(app=mock_external.app), base_url="http://external")
+    return SourcesClient(http, retries=retries, cache_ttl_s=0)
+
+
 @pytest.fixture
-async def client():
+async def sources():
+    s = make_sources()
+    yield s
+    await s.http.aclose()
+
+
+@pytest.fixture
+async def client(sources):
     app = create_app()
+    app.dependency_overrides[get_sources] = lambda: sources
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+async def token_for(client: httpx.AsyncClient, email: str) -> dict[str, str]:
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": "demo"})
+    return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
 async def login(client: httpx.AsyncClient, email: str = "coffee@demo.ru", password: str = "demo") -> httpx.Response:

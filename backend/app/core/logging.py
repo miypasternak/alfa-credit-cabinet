@@ -47,6 +47,7 @@ def setup_logging(level: str) -> None:
     root.handlers[:] = [handler]
     root.setLevel(level)
     logging.getLogger("uvicorn.access").disabled = True  # свой access-лог ниже
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # без строки на каждый внешний запрос
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):

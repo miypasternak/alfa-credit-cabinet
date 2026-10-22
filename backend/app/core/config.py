@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     seed_demo_data: bool = True
     seed_demo_password: SecretStr = SecretStr("demo")
 
+    # Внешние системы (ЕГРЮЛ, БКИ, ФНС, АБС) — в демо их имитирует сервис mock_services
+    integrations_url: str = "http://localhost:8100"
+    integrations_timeout_s: float = 3.0
+    integrations_retries: int = 2
+    integrations_cache_ttl_s: int = 30
+
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
     @field_validator("jwt_secret")

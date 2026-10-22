@@ -1,8 +1,17 @@
 # Backend — кредитный кабинет МСБ (FastAPI)
 
-Реализован модуль **авторизации**: вход по email и паролю, сессия, отзыв токенов.
+Реализованные модули:
+
+| Модуль | Эндпоинты | Статус |
+|---|---|---|
+| 1. Авторизация | `/auth/login`, `/auth/me`, `/auth/logout` | ✅ |
+| 2. Каталог и данные компании | `/products`, `/products/recommend`, `/companies/lookup`, `/companies/{id}/overview` | ✅ |
+| Интеграции (внешние системы) | сервис `mock_services` + клиент `app/integrations` | ✅ |
+| Скоринг и кредитная политика | `app/domain` (используется в обзоре компании, дальше — в конвейере) | ✅ |
+| 3. Заявки и конвейер | `/applications/*` | следующий шаг |
+
 Регистрации нет — пользователи и их компании загружаются в БД сидом (`python -m app.seed`).
-Остальные модули (заявки, скоринг, лента…) пока отвечает мок фронтенда — см. «Гибридный режим».
+Остальные модули пока отвечает мок фронтенда — см. «Гибридный режим».
 
 Стек: Python 3.13 · FastAPI · Pydantic v2 · SQLAlchemy 2 (async) + asyncpg · Alembic · PostgreSQL 16 · PyJWT · argon2 (pwdlib) · uv · pytest · ruff.
 
@@ -34,9 +43,14 @@ app/
   services/auth.py    логика входа: пароль, блокировка, аудит, токен
   api/deps.py         текущий пользователь, проверка роли
   api/v1/auth.py      /auth/login, /auth/me, /auth/logout
+  api/v1/products.py  /products, /products/recommend
+  api/v1/companies.py /companies/lookup, /companies/{id}/overview
+  domain/             чистая бизнес-логика без БД и HTTP: finance, inn, scoring, decision
+  integrations/       клиент внешних систем: адаптеры, таймауты, повторы, кэш
   seed/               демо-пользователи и компании (идемпотентно)
-alembic/              миграции
-tests/                23 теста
+mock_services/        отдельный сервис-имитатор ЕГРЮЛ, БКИ, ФНС и АБС (свой формат ответов)
+alembic/              миграции: 0001 — авторизация, 0002 — справочник продуктов
+tests/                52 теста
 ```
 
 ### Шаг 3. Модель данных
@@ -91,7 +105,7 @@ ID пользователей и компаний фиксированы и со
 | POST | `/api/v1/auth/logout` | 204, отзывает все токены пользователя |
 | GET | `/health`, `/ready` | liveness; readiness с проверкой БД |
 
-Swagger: http://localhost:8000/docs · OpenAPI: `docs/openapi.json` · Postman: `docs/postman/auth.postman_collection.json`.
+Swagger: http://localhost:8000/docs · OpenAPI: `docs/openapi.json` · Postman: `docs/postman/api.postman_collection.json`.
 
 Ошибки: `401 invalid_credentials`, `401 unauthorized`, `403 forbidden`, `422 validation_error` (`details`: поле → текст), `429 too_many_attempts`.
 
@@ -112,7 +126,53 @@ uv run ruff check . && uv run ruff format --check .
 ### Шаг 10. Docker
 `docker-entrypoint.sh`: `alembic upgrade head` → `python -m app.seed` → `uvicorn`. Образ на `python:3.13-slim`, зависимости строго по `uv.lock`, без dev-пакетов, запуск не от root, healthcheck по `/ready`.
 ```bash
-docker compose up --build      # из корня репозитория: db + backend + frontend
+docker compose up --build      # из корня репозитория: db + integrations + backend + frontend
+```
+
+---
+
+## Модуль 2. Каталог продуктов, данные компании, интеграции
+
+### Шаг 11. Доменная логика на Python (`app/domain`)
+Скоринг (`scoring.py`, scorecard-v1.2) и кредитная политика (`decision.py`) перенесены с фронтенд-мока один в один.
+Это чистые функции без БД и HTTP — их легко тестировать и переиспользовать в конвейере заявок.
+Совпадение проверено: на всех 8 демо-компаниях балл, грейд и предодобренный лимит совпадают с моком до рубля;
+генератор оборотов в имитаторе даёт те же числа, что и во фронтенде.
+
+### Шаг 12. Имитатор внешних систем (`mock_services`, порт 8100)
+| Система | Путь | Формат (намеренно «чужой») |
+|---|---|---|
+| ЕГРЮЛ/ЕГРИП | `GET /egrul/{inn}` | `name_short`, `status: "ДЕЙСТВУЮЩЕЕ"`, `okved: {code, name}` … |
+| Бюро кредитных историй | `GET /bki/{inn}` | `max_overdue_days`, `loans[]` |
+| ФНС «Прозрачный бизнес» | `GET /fns/transparent/{inn}` | `mass_address`, `tax_arrears` … |
+| АБС банка (счёт и обороты) | `GET /core-banking/accounts/{inn}` | `balance`, `turnover[]`; 404 — не клиент банка |
+| Управление сбоями | `GET/PUT /_control` | `{"bki_down": true}`, `{"failure_rate": 0.3}`, `{"latency_ms": 2000}` |
+
+Для любого корректного ИНН вне демо-набора ЕГРЮЛ отдаёт детерминированную запись.
+
+### Шаг 13. Клиент интеграций (`app/integrations`)
+- **Адаптеры** переводят формат поставщика в наши модели (`Registry`, `BkiReport`, …) — подключение настоящего источника меняет только адаптер.
+- **Таймаут** `INTEGRATIONS_TIMEOUT_S` (3 с), **повторы** при сетевых ошибках и 5xx с паузой 0,2 → 0,4 с; 4xx не повторяются.
+- **Кэш** ответов `INTEGRATIONS_CACHE_TTL_S` (30 с): кратковременный сбой источника клиент не заметит.
+- Все 4 системы опрашиваются **параллельно**; если одна недоступна — `503 source_unavailable` с названием системы.
+
+### Шаг 14. Справочник продуктов (миграция `0002`)
+Таблица `products` (лимиты, сроки, ставка «от», порог автоматического решения, цели) заполняется миграцией —
+это справочные данные, они нужны в любом окружении. Лимиты и ставки можно менять в БД без релиза.
+
+### Шаг 15. API модуля
+| Метод | Путь | Доступ | Ответ |
+|---|---|---|---|
+| GET | `/api/v1/products` | публичный | `Product[]` |
+| POST | `/api/v1/products/recommend` | публичный; с токеном и `companyId` учитывает лимит | `Recommendation` |
+| GET | `/api/v1/companies/lookup?inn=` | любой вошедший | данные ЕГРЮЛ; `422 invalid_inn` |
+| GET | `/api/v1/companies/{id}/overview` | клиент, только свои компании (иначе 404) | счёт, обороты, динамика, предодобренный лимит или причина, почему его нет |
+
+Попробовать имитатор и сбой:
+```bash
+uv run uvicorn mock_services.main:app --port 8100           # отдельный терминал
+curl -X PUT localhost:8100/_control -H 'Content-Type: application/json' -d '{"bki_down": true}'
+# обзор компании (вне кэша) вернёт 503 source_unavailable, на главной — «Данные по счёту временно недоступны»
 ```
 
 ## Гибридный режим фронтенда
@@ -120,11 +180,12 @@ docker compose up --build      # из корня репозитория: db + ba
 Пока бэкенд реализует не всё, фронт можно собрать так:
 ```
 VITE_API_MODE=hybrid
-VITE_REAL_API=/auth            # префиксы, которые обслуживает FastAPI; через запятую
+VITE_REAL_API=/auth,/products,/companies   # префиксы, которые обслуживает FastAPI
 ```
 Запросы `/api/v1/auth/*` идут в FastAPI, остальные — в мок в браузере (мок понимает настоящий JWT).
-Реализовали следующий модуль — добавьте его префикс: `VITE_REAL_API=/auth,/products`. Когда готово всё — `VITE_API_MODE=http`.
+Реализовали следующий модуль — добавьте его префикс, например `VITE_REAL_API=/auth,/products,/companies,/applications`. Когда готово всё — `VITE_API_MODE=http`.
 
 ## Переменные окружения
 См. `.env.example`. Главное: `DATABASE_URL`, `JWT_SECRET` (обязательно, ≥ 32 символов), `ACCESS_TOKEN_TTL_MINUTES` (480),
-`MAX_FAILED_LOGINS` (5), `LOCKOUT_MINUTES` (15), `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD`, `CORS_ORIGINS`.
+`MAX_FAILED_LOGINS` (5), `LOCKOUT_MINUTES` (15), `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD`, `CORS_ORIGINS`,
+`INTEGRATIONS_URL` (http://localhost:8100), `INTEGRATIONS_TIMEOUT_S`, `INTEGRATIONS_RETRIES`, `INTEGRATIONS_CACHE_TTL_S`.

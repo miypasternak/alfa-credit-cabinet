@@ -1,7 +1,8 @@
 # Единая точка запуска: docker compose up --build  →  http://localhost:8080
 #   db       — PostgreSQL 16
+#   integrations — имитатор внешних систем (ЕГРЮЛ, БКИ, ФНС, АБС); http://localhost:8100/docs
 #   backend  — FastAPI: при старте миграции + демо-пользователи; Swagger: http://localhost:8000/docs
-#   frontend — React + nginx. По умолчанию VITE_API_MODE=hybrid: вход через FastAPI, остальные модули — мок
+#   frontend — React + nginx. По умолчанию VITE_API_MODE=hybrid: модули из VITE_REAL_API — FastAPI, остальное — мок
 services:
   db:
     image: postgres:16.4-alpine
@@ -11,6 +12,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-app}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # Доступ к БД с вашего компьютера (pgAdmin, DBeaver): localhost:5433, только локально
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
@@ -18,6 +20,18 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  integrations:
+    build: ./backend
+    entrypoint: ["uvicorn", "mock_services.main:app", "--host", "0.0.0.0", "--port", "8100"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    ports:
+      - "8100:8100"
     restart: unless-stopped
 
   backend:
@@ -28,8 +42,11 @@ services:
       JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-change-0123456789abcdef}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo}
+      INTEGRATIONS_URL: http://integrations:8100
     depends_on:
       db:
+        condition: service_healthy
+      integrations:
         condition: service_healthy
     ports:
       - "8000:8000"
@@ -40,7 +57,7 @@ services:
       context: ./frontend
       args:
         VITE_API_MODE: ${VITE_API_MODE:-hybrid}
-        VITE_REAL_API: ${VITE_REAL_API:-/auth}
+        VITE_REAL_API: ${VITE_REAL_API:-/auth,/products,/companies}
         VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
     depends_on:
       backend:

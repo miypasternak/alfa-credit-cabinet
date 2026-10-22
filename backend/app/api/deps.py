@@ -1,7 +1,6 @@
 """Зависимости FastAPI: текущий пользователь и проверка роли."""
 
 from collections.abc import Callable
-from datetime import datetime
 from typing import Annotated
 
 import jwt
@@ -47,6 +46,20 @@ async def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+async def get_optional_user(
+    session: SessionDep,
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> User | None:
+    """Для публичных методов, которые умеют больше, если клиент вошёл (например, подбор с учётом лимита)."""
+    if creds is None:
+        return None
+    claims = await get_current_claims(creds)
+    return await get_current_user(session, claims)
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
 def require_role(*roles: str) -> Callable[..., User]:
     async def _check(user: CurrentUser) -> User:
         if user.role not in roles:
@@ -60,7 +73,3 @@ def client_info(request: Request) -> ClientInfo:
     fwd = request.headers.get("X-Forwarded-For")
     ip = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else None)
     return ClientInfo(ip=ip, user_agent=request.headers.get("User-Agent"))
-
-
-def token_expiry(claims: TokenClaims) -> datetime:
-    return claims.expires_at
