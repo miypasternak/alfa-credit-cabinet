@@ -35,6 +35,13 @@ class Settings(BaseSettings):
 
     # Внешние системы (ЕГРЮЛ, БКИ, ФНС, АБС) — в демо их имитирует сервис mock_services
     integrations_url: str = "http://localhost:8100"
+    # Необязательно: свой адрес у отдельной системы (пусто — INTEGRATIONS_URL). Так реальные источники
+    # подключаются по одному, например настоящий ЕГРЮЛ, а БКИ пока смоделированное.
+    integrations_egrul_url: str = ""
+    integrations_bki_url: str = ""
+    integrations_fns_url: str = ""
+    integrations_core_url: str = ""
+    integrations_ocr_url: str = ""
     integrations_timeout_s: float = 3.0
     integrations_retries: int = 2
     integrations_cache_ttl_s: int = 30
@@ -46,6 +53,9 @@ class Settings(BaseSettings):
 
     # Отменённые клиентом заявки сами пропадают из его списка через N дней (0 — только вручную)
     cancelled_autohide_days: int = 30
+
+    # Студия синтетических данных (только демо-стенд)
+    studio_max_clients: int = 200
 
     # Документы
     upload_dir: str = "./data/uploads"

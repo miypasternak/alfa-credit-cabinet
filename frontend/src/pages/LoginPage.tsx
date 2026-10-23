@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeft, ArrowRight, Loader2, LogIn } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FlaskConical, Loader2, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Session } from '@/api/types';
 import { useAuth } from '@/app/auth';
@@ -117,6 +117,16 @@ export function LoginPage() {
             </button>
           ))}
         </div>
+        {import.meta.env.VITE_DEMO_MODE !== 'false' && import.meta.env.VITE_API_MODE !== 'mock' && (
+          <Link to="/studio" className="mt-3 flex items-center gap-3 rounded-2xl border border-dashed bg-card p-4 text-left transition-colors hover:border-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><FlaskConical className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Создать своего клиента</span>
+              <span className="block text-xs text-muted-foreground">Студия синтетических данных: свой бизнес, обороты, кредитная история — и сразу видно, что решит банк</span>
+            </span>
+            <ArrowRight className="size-4 text-muted-foreground" />
+          </Link>
+        )}
       </div>
     </div>
   );

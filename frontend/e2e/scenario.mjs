@@ -164,6 +164,26 @@ await page.waitForURL(BASE + '/app/applications');
 await page.screenshot({ path: OUT + '13c-applications.png' });
 log('cancelled application deleted from list');
 
+// студия синтетических данных: профиль → предпросмотр → создать → войти → удалить
+await page.goto(BASE + '/login');
+await page.getByText('Создать своего клиента').click();
+await page.waitForURL(/\/studio/);
+await page.getByRole('button', { name: /С просрочкой/ }).click();
+await page.locator('aside').getByText('Отказ', { exact: true }).waitFor();
+await page.getByRole('button', { name: /Создать клиента/ }).click();
+await page.getByRole('dialog').getByText('Клиент создан').waitFor();
+const studioCompany = (await page.getByRole('dialog').locator('p').first().textContent()).split(' · ')[0];
+await page.getByRole('button', { name: /Войти как этот клиент/ }).click();
+await page.waitForURL(/\/app/);
+await page.getByText('Предложение появится после погашения просроченной задолженности').waitFor();
+log('studio client created and logged in:', studioCompany);
+await page.goto(BASE + '/studio');
+await page.getByRole('tab', { name: /Созданные/ }).click();
+await page.getByRole('button', { name: /^Удалить ООО|^Удалить АО|^Удалить ИП/ }).first().click();
+await page.getByRole('dialog').getByRole('button', { name: 'Удалить' }).click();
+await page.getByText('Пока никого нет').waitFor();
+log('studio client deleted');
+
 // ---------- 2. Логистика: контрпредложение
 await loginAs(page, 'vector@demo.ru');
 await startScenario(page);

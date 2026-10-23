@@ -1,0 +1,372 @@
+# Встроенные демо-персоны. Единый источник для базы (сид) и имитатора внешних систем.
+# Формат — ClientSpec (synthetic/spec.py). exact — точные параметры ряда оборотов (совпадают с фронтенд-моком).
+# Пользователь с тем же email в нескольких компаниях — один человек, представляющий обе компании.
+# user: null — у компании нет пользователя кабинета (она нужна для очереди аналитика).
+clients:
+- id: d38625fb-37ac-5bda-891e-27fba669438b
+  seed: 11
+  title: 'Кофейня: полный путь до выдачи'
+  company:
+    legal_form: ИП
+    name: ИП Смирнова А. С.
+    full_name: Индивидуальный предприниматель Смирнова Анна Сергеевна
+    okved: '56.10'
+    okved_name: Деятельность ресторанов и кафе
+    region: Москва
+    segment: micro
+    age_months: 64
+    employees: 7
+    director: Смирнова Анна Сергеевна
+    address: г. Москва, ул. Покровка, д. 17
+    inn: '771345678963'
+    ogrn: '321774600123456'
+  account:
+    has_account: true
+    monthly_revenue: 980000
+    balance: 386400
+    exact:
+      base: 980000
+      growth: 0.014
+      months: 12
+      seed: 11
+      noise: 0.06
+  bki:
+    loans:
+    - creditor: АО «Альфа-Банк»
+      type: Оборотный кредит
+      amount: 800000
+      outstanding: 431000
+      monthly_payment: 74200
+      max_overdue_days: 0
+      opened_months_ago: 5
+    inquiries_90d: 0
+    score: 812
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user:
+    id: c08113d1-2814-5a43-b051-582c920962cd
+    email: coffee@demo.ru
+    full_name: Анна Смирнова
+    position: Индивидуальный предприниматель
+- id: 4ea66ea6-8c0a-5673-8d67-fa7a61e6652f
+  seed: 23
+  title: 'Логистика: контрпредложение'
+  company:
+    legal_form: ООО
+    name: ООО «Вектор Логистик»
+    full_name: Общество с ограниченной ответственностью «Вектор Логистик»
+    okved: '49.41'
+    okved_name: Деятельность автомобильного грузового транспорта
+    region: Москва
+    segment: small
+    age_months: 86
+    employees: 38
+    director: Ковалёв Дмитрий Андреевич
+    address: г. Москва, Варшавское ш., д. 125, стр. 1
+    inn: '7705123452'
+    ogrn: '1197746123450'
+  account:
+    has_account: true
+    monthly_revenue: 4500000
+    balance: 2140000
+    exact:
+      base: 4500000
+      growth: 0
+      months: 12
+      seed: 23
+      noise: 0.08
+  bki:
+    loans:
+    - creditor: ООО «Лизинг-Партнёр»
+      type: Лизинг грузовиков
+      amount: 24000000
+      outstanding: 15600000
+      monthly_payment: 910000
+      max_overdue_days: 0
+      opened_months_ago: 22
+    - creditor: ПАО «Банк Север»
+      type: Кредит на пополнение оборотных средств
+      amount: 9000000
+      outstanding: 5100000
+      monthly_payment: 640000
+      max_overdue_days: 0
+      opened_months_ago: 14
+    inquiries_90d: 3
+    score: 701
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user:
+    id: bbd98a67-c690-5754-aa65-f68055b86cd9
+    email: vector@demo.ru
+    full_name: Дмитрий Ковалёв
+    position: Генеральный директор
+- id: 2a97b351-3e2f-571b-8714-57be523c0d62
+  seed: 37
+  title: 'Молодой бизнес: документы и ручная проверка'
+  company:
+    legal_form: ООО
+    name: ООО «Старт Маркет»
+    full_name: Общество с ограниченной ответственностью «Старт Маркет»
+    okved: '47.91'
+    okved_name: Торговля розничная через интернет
+    region: Московская область
+    segment: micro
+    age_months: 5
+    employees: 4
+    director: Белова Мария Игоревна
+    address: Московская обл., г. Дмитров, ул. Загорская, д. 5
+    inn: '5007112231'
+    ogrn: '1265000012345'
+  account:
+    has_account: true
+    monthly_revenue: 560000
+    balance: 214000
+    exact:
+      base: 560000
+      growth: 0.17
+      months: 5
+      seed: 37
+      noise: 0.06
+  bki:
+    loans: []
+    inquiries_90d: 1
+    score: 0
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user:
+    id: 251a26b0-32eb-5b06-a2a7-fd6eddc24f45
+    email: start@demo.ru
+    full_name: Мария Белова
+    position: Финансовый директор
+- id: 58f8451b-0bad-562a-b789-0085b868de3f
+  seed: 41
+  title: 'Пекарня: отказ (просрочка 95 дней)'
+  company:
+    legal_form: ООО
+    name: ООО «Ромашка»
+    full_name: Общество с ограниченной ответственностью «Ромашка»
+    okved: '10.71'
+    okved_name: Производство хлеба и хлебобулочных изделий
+    region: Московская область
+    segment: micro
+    age_months: 101
+    employees: 12
+    director: Петров Олег Викторович
+    address: Московская обл., г. Чехов, ул. Полиграфистов, д. 1
+    inn: '5048129876'
+    ogrn: '1175048001234'
+  account:
+    has_account: true
+    monthly_revenue: 2150000
+    balance: 48300
+    exact:
+      base: 2150000
+      growth: -0.028
+      months: 12
+      seed: 41
+      noise: 0.06
+  bki:
+    loans:
+    - creditor: ПАО «Банк Север»
+      type: Кредит на оборудование
+      amount: 5000000
+      outstanding: 3900000
+      monthly_payment: 298000
+      max_overdue_days: 95
+      opened_months_ago: 19
+    inquiries_90d: 6
+    score: 402
+  fns:
+    tax_arrears: 184000
+    mass_address: true
+    disqualified_director: false
+  user:
+    id: 4c84a299-d11e-5258-bcd9-2d515c71fc55
+    email: romashka@demo.ru
+    full_name: Олег Петров
+    position: Генеральный директор
+- id: 58eb5fc7-3f1c-5e80-9b1f-825afc405d4a
+  seed: 53
+  title: 'Завод: крупная сумма, ручная проверка'
+  company:
+    legal_form: ООО
+    name: ООО «СтанкоПром»
+    full_name: Общество с ограниченной ответственностью «СтанкоПром»
+    okved: '25.62'
+    okved_name: Обработка металлических изделий механическая
+    region: Свердловская область
+    segment: small
+    age_months: 122
+    employees: 96
+    director: Иванов Иван Петрович
+    address: Свердловская обл., г. Нижний Тагил, ул. Индустриальная, д. 30
+    inn: '6623014563'
+    ogrn: '1166623001234'
+  account:
+    has_account: true
+    monthly_revenue: 8900000
+    balance: 11870000
+    exact:
+      base: 8900000
+      growth: 0.004
+      months: 12
+      seed: 53
+      noise: 0.07
+  bki:
+    loans:
+    - creditor: АО «Банк Урал»
+      type: Инвестиционный кредит
+      amount: 40000000
+      outstanding: 21300000
+      monthly_payment: 1360000
+      max_overdue_days: 0
+      opened_months_ago: 31
+    inquiries_90d: 1
+    score: 768
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user:
+    id: 48daae7f-af23-5074-b3c0-ab837a32feb5
+    email: factory@demo.ru
+    full_name: Иван Иванов
+    position: Собственник
+- id: 8c82c2df-1f36-5445-8ebd-d5ad0516b762
+  seed: 59
+  title: Сервисная компания завода (вторая компания пользователя)
+  company:
+    legal_form: ООО
+    name: ООО «СтанкоПром Сервис»
+    full_name: Общество с ограниченной ответственностью «СтанкоПром Сервис»
+    okved: '33.12'
+    okved_name: Ремонт машин и оборудования
+    region: Свердловская область
+    segment: micro
+    age_months: 70
+    employees: 14
+    director: Иванов Иван Петрович
+    address: Свердловская обл., г. Нижний Тагил, ул. Индустриальная, д. 30, оф. 4
+    inn: '6623987650'
+    ogrn: '1206600012345'
+  account:
+    has_account: true
+    monthly_revenue: 2400000
+    balance: 1204000
+    exact:
+      base: 2400000
+      growth: 0.012
+      months: 12
+      seed: 59
+      noise: 0.06
+  bki:
+    loans: []
+    inquiries_90d: 0
+    score: 745
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user:
+    id: 48daae7f-af23-5074-b3c0-ab837a32feb5
+    email: factory@demo.ru
+    full_name: Иван Иванов
+    position: Собственник
+- id: 4fb4d7da-5cb5-590d-a93b-af567ed88f0b
+  seed: 61
+  title: 'Стройка: заявка в работе для очереди аналитика'
+  company:
+    legal_form: ООО
+    name: ООО «ГрадСтрой»
+    full_name: Общество с ограниченной ответственностью «ГрадСтрой»
+    okved: '41.20'
+    okved_name: Строительство жилых и нежилых зданий
+    region: Санкт-Петербург
+    segment: small
+    age_months: 130
+    employees: 54
+    director: Морозов Сергей Николаевич
+    address: г. Санкт-Петербург, Лиговский пр., д. 50
+    inn: '7812345675'
+    ogrn: '1157847012345'
+  account:
+    has_account: true
+    monthly_revenue: 7200000
+    balance: 6420000
+    exact:
+      base: 7200000
+      growth: 0.01
+      months: 12
+      seed: 61
+      noise: 0.15
+  bki:
+    loans:
+    - creditor: ПАО «Невский банк»
+      type: Кредитная линия
+      amount: 15000000
+      outstanding: 9800000
+      monthly_payment: 820000
+      max_overdue_days: 12
+      opened_months_ago: 26
+    inquiries_90d: 2
+    score: 724
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user: null
+- id: e163f745-5449-5349-a7bb-fe8456b3c2a0
+  seed: 67
+  title: 'Автосервис: микрозайм, заявка в работе'
+  company:
+    legal_form: ИП
+    name: ИП Кузнецов Р. А.
+    full_name: Индивидуальный предприниматель Кузнецов Роман Алексеевич
+    okved: '45.20'
+    okved_name: Техническое обслуживание и ремонт автотранспортных средств
+    region: Московская область
+    segment: micro
+    age_months: 44
+    employees: 5
+    director: Кузнецов Роман Алексеевич
+    address: Московская обл., г. Красногорск, ул. Ленина, д. 3
+    inn: '502412345682'
+    ogrn: '318502400012345'
+  account:
+    has_account: true
+    monthly_revenue: 1350000
+    balance: 92000
+    exact:
+      base: 1350000
+      growth: -0.01
+      months: 12
+      seed: 67
+      noise: 0.12
+  bki:
+    loans:
+    - creditor: АО «Быстрые деньги МФК»
+      type: Микрозайм
+      amount: 900000
+      outstanding: 610000
+      monthly_payment: 168000
+      max_overdue_days: 24
+      opened_months_ago: 9
+    inquiries_90d: 4
+    score: 611
+  fns:
+    tax_arrears: 0
+    mass_address: false
+    disqualified_director: false
+  user: null
+staff:
+- id: c33a5ef4-0171-5834-8b31-9d7dca917d60
+  email: analyst@demo.ru
+  full_name: Елена Соколова
+  role: analyst
+  title: Кредитный аналитик, МСБ

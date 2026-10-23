@@ -286,6 +286,25 @@ ASSISTANT_LLM_BASE_URL=http://localhost:11434/v1 uv run uvicorn app.main:app --r
 ### Шаг 28. Нагрузочный прогон
 `uv run python scripts/loadtest.py` — задержки чтения и пропускная способность конвейера. Цели и результаты — `docs/performance.md`.
 
+## Студия синтетических данных
+
+### Шаг 29. Единый формат и генератор (`synthetic/`)
+`spec.py` — формат клиента (компания, счёт, БКИ, ФНС, пользователь), `generate.py` — согласованные данные для базы и
+«внешних систем» (ИНН и ОГРН с контрольными суммами, обороты под заданные среднюю выручку и динамику), `presets.py` — профили,
+`clients/personas.yaml` — встроенные персоны (единый источник для сида и имитатора).
+
+### Шаг 30. Имитатор хранит клиентов студии на диске
+`SIM_STORE_PATH` (в Docker — том `simdata`), методы `/_admin/clients/{inn}`, открытие счёта `POST /core-banking/accounts/{inn}`:
+при выдаче кредита клиенту без счёта счёт открывается автоматически.
+
+### Шаг 31. API студии (миграция `0007`)
+`/api/v1/demo/studio/*`: справочники, профили, предпросмотр решения, клиенты (создать, изменить, удалить), импорт и экспорт YAML.
+Таблица `synthetic_clients`, поле `source` у компаний и пользователей (`demo` / `studio`). Подробно — `docs/studio.md`.
+
+### Шаг 32. Отдельный адрес у каждой внешней системы
+`INTEGRATIONS_EGRUL_URL`, `INTEGRATIONS_BKI_URL`, `INTEGRATIONS_FNS_URL`, `INTEGRATIONS_CORE_URL`, `INTEGRATIONS_OCR_URL` —
+реальные источники подключаются по одному, остальные продолжают работать через имитатор.
+
 ## Режимы фронтенда
 
 Бэкенд реализует весь контракт, поэтому в Docker фронт собирается с `VITE_API_MODE=http`: все запросы идут в FastAPI,
@@ -298,4 +317,6 @@ ASSISTANT_LLM_BASE_URL=http://localhost:11434/v1 uv run uvicorn app.main:app --r
 `INTEGRATIONS_URL` (http://localhost:8100), `INTEGRATIONS_TIMEOUT_S`, `INTEGRATIONS_RETRIES`, `INTEGRATIONS_CACHE_TTL_S`,
 `PIPELINE_STEP_SECONDS` (1.5), `WORKER_POLL_SECONDS`, `EMBEDDED_WORKER`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`,
 `ASSISTANT_LLM_BASE_URL` (пусто — режим правил), `ASSISTANT_LLM_API_KEY`, `ASSISTANT_LLM_MODEL` (qwen2.5:7b), `ASSISTANT_LLM_TIMEOUT_S`, `ASSISTANT_RATE_PER_MINUTE`,
-`CANCELLED_AUTOHIDE_DAYS` (30), `WEB_CONCURRENCY` (число процессов API в Docker, 1).
+`CANCELLED_AUTOHIDE_DAYS` (30), `WEB_CONCURRENCY` (число процессов API в Docker, 1),
+`STUDIO_MAX_CLIENTS` (200), `INTEGRATIONS_<СИСТЕМА>_URL` (свой адрес у системы), `SYNTHETIC_CLIENTS_DIR` (доп. файлы сценариев);
+у имитатора — `SIM_STORE_PATH`.

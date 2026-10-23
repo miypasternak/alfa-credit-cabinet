@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -27,6 +27,9 @@ class Company(TimestampMixin, Base):
     okved_name: Mapped[str] = mapped_column(String(300), nullable=False)
     segment: Mapped[str] = mapped_column(String(10), nullable=False)
     region: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Откуда компания: demo — встроенная персона, studio — создана в студии синтетических данных
+    # (в рабочей системе здесь будет загрузка из клиентской базы банка)
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="demo", server_default=text("'demo'"))
 
     members: Mapped[list["CompanyMember"]] = relationship(back_populates="company", cascade="all, delete-orphan")
 

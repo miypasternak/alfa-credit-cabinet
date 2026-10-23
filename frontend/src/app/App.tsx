@@ -16,6 +16,7 @@ import { LoanPage, LoansPage } from '@/pages/LoansPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
+import { StudioPage } from '@/pages/StudioPage';
 import { AuthProvider } from './auth';
 import { BankShell } from './layouts/BankShell';
 import { ClientShell } from './layouts/ClientShell';
@@ -56,6 +57,7 @@ const router = createBrowserRouter([
     children: [
       { element: <PublicLayout />, children: [{ path: '/', element: <LandingPage /> }] },
       { path: '/login', element: <LoginPage /> },
+      { path: '/studio', element: <StudioPage /> },
       {
         path: '/app',
         element: <RequireAuth role="client"><ClientShell /></RequireAuth>,

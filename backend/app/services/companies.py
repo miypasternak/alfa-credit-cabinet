@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiError
-from app.domain.decision import limit_at, rate_for
+from app.domain.decision import ProductSpec, limit_at, rate_for
 from app.domain.inn import is_valid_inn
 from app.domain.scoring import avg_inflow, score, trend_pct
 from app.integrations.client import SYSTEM_NAMES, IntegrationError, SourcesClient
@@ -14,7 +14,7 @@ from app.repositories.companies import CompanyRepository
 from app.repositories.products import ProductRepository
 from app.schemas.auth import CompanyShortOut
 from app.schemas.company import CompanyOverviewOut, PreApprovedOut, RegistryOut, TurnoverPointOut
-from app.services.sources import age_months, fetch_all, scoring_input
+from app.services.sources import CompanySources, age_months, fetch_all, scoring_input
 
 NOT_FOUND = ApiError(404, "not_found", "Компания не найдена.")
 PRE_APPROVED_TERM = 12
@@ -60,6 +60,32 @@ async def lookup(client: SourcesClient, inn: str) -> RegistryOut:
         raise source_unavailable(e) from e
 
 
+def compute_pre_approved(src: CompanySources, spec: ProductSpec) -> tuple[PreApprovedOut | None, str | None]:
+    """Предодобренная сумма по данным источников или причина, почему её нет (чистая функция — её же
+    использует предпросмотр в студии данных)."""
+    age = age_months(src.registry.registered_at)
+    if src.account is None:
+        return None, "Нет данных об оборотах: у компании нет расчётного счёта в банке"
+    if src.bki.max_overdue_days >= 30:
+        return None, "Предложение появится после погашения просроченной задолженности"
+    if age < 12:
+        return None, "Бизнесу меньше года — оценим индивидуально по заявке и документам"
+    s = score(scoring_input(src, amount=1_000_000))
+    max_pay = max(0.0, 0.4 * s.revenue - src.bki.monthly_payments)
+    amount = min(spec.auto_decision_limit, limit_at(spec, max_pay, PRE_APPROVED_TERM, rate_for(spec, s.grade)))
+    if amount >= spec.min_amount and not s.stop_factors:
+        return (
+            PreApprovedOut(
+                amount=amount,
+                product_code=PRE_APPROVED_PRODUCT,
+                term_months=PRE_APPROVED_TERM,
+                basis="Рассчитано по оборотам на расчётном счёте за 6 месяцев и текущим платежам по кредитам",
+            ),
+            None,
+        )
+    return None, "Текущие платежи по кредитам не оставляют запаса для нового регулярного платежа"
+
+
 async def overview(
     session: AsyncSession, client: SourcesClient, user: User, company_id: uuid.UUID
 ) -> CompanyOverviewOut:
@@ -74,32 +100,9 @@ async def overview(
         raise source_unavailable(e) from e
 
     turnover = src.account.turnover if src.account else []
-    pre_approved: PreApprovedOut | None = None
-    reason: str | None = None
-    age = age_months(src.registry.registered_at)
-
-    if src.account is None:
-        reason = "Нет данных об оборотах: у компании нет расчётного счёта в банке"
-    elif src.bki.max_overdue_days >= 30:
-        reason = "Предложение появится после погашения просроченной задолженности"
-    elif age < 12:
-        reason = "Бизнесу меньше года — оценим индивидуально по заявке и документам"
-    else:
-        product = await ProductRepository(session).get(PRE_APPROVED_PRODUCT)
-        assert product is not None
-        spec = product.spec()
-        s = score(scoring_input(src, amount=1_000_000))
-        max_pay = max(0.0, 0.4 * s.revenue - src.bki.monthly_payments)
-        amount = min(spec.auto_decision_limit, limit_at(spec, max_pay, PRE_APPROVED_TERM, rate_for(spec, s.grade)))
-        if amount >= spec.min_amount and not s.stop_factors:
-            pre_approved = PreApprovedOut(
-                amount=amount,
-                product_code=PRE_APPROVED_PRODUCT,
-                term_months=PRE_APPROVED_TERM,
-                basis="Рассчитано по оборотам на расчётном счёте за 6 месяцев и текущим платежам по кредитам",
-            )
-        else:
-            reason = "Текущие платежи по кредитам не оставляют запаса для нового регулярного платежа"
+    product = await ProductRepository(session).get(PRE_APPROVED_PRODUCT)
+    assert product is not None
+    pre_approved, reason = compute_pre_approved(src, product.spec())
 
     return CompanyOverviewOut(
         company=CompanyShortOut(

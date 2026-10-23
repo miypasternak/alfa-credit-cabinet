@@ -2822,6 +2822,672 @@
         }
       }
     },
+    "/api/v1/demo/studio/catalog": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Справочники студии и профили клиентов",
+        "operationId": "get_catalog_api_v1_demo_studio_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioCatalogOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/presets/{code}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Заготовка клиента по профилю",
+        "operationId": "get_preset_api_v1_demo_studio_presets__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "seed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483648,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seed"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSpec"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/personas": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Встроенные персоны как основа для нового клиента",
+        "operationId": "get_personas_api_v1_demo_studio_personas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonaOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Personas Api V1 Demo Studio Personas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/preview": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Предпросмотр: как система оценит клиента и что решит по заявке (ничего не сохраняет)",
+        "operationId": "preview_api_v1_demo_studio_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/clients": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Клиенты, созданные в студии",
+        "operationId": "list_clients_api_v1_demo_studio_clients_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudioClientOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Clients Api V1 Demo Studio Clients Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Создать клиента: компания, пользователь кабинета и данные во внешних системах",
+        "operationId": "create_client_api_v1_demo_studio_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioCreatedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/clients/{client_id}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Клиент студии",
+        "operationId": "get_client_api_v1_demo_studio_clients__client_id__get",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioClientDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Изменить клиента",
+        "operationId": "update_client_api_v1_demo_studio_clients__client_id__put",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientSpec"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioCreatedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Удалить клиента",
+        "operationId": "delete_client_api_v1_demo_studio_clients__client_id__delete",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/clients/{client_id}/export": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Скачать файл сценария клиента (YAML)",
+        "operationId": "export_client_api_v1_demo_studio_clients__client_id__export_get",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/x-yaml": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/studio/import": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Импорт файла сценария (YAML или JSON, 1–20 клиентов)",
+        "operationId": "import_file_api_v1_demo_studio_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudioCreatedOut"
+                  },
+                  "type": "array",
+                  "title": "Response Import File Api V1 Demo Studio Import Post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -2893,6 +3559,67 @@
         },
         "type": "object",
         "title": "AcceptOffer"
+      },
+      "AccountSpec": {
+        "properties": {
+          "hasAccount": {
+            "type": "boolean",
+            "title": "Hasaccount",
+            "description": "Есть ли расчётный счёт в банке (без счёта нет оборотов)",
+            "default": true
+          },
+          "monthlyRevenue": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Monthlyrevenue",
+            "description": "Средние поступления в месяц за последние полгода, ₽",
+            "default": 1500000
+          },
+          "trendPct": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": -80.0,
+            "title": "Trendpct",
+            "description": "Динамика поступлений: последние 3 мес. к предыдущим 3, %",
+            "default": 0
+          },
+          "volatility": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Volatility",
+            "default": "low"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "exact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnoverExact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AccountSpec"
       },
       "AnalystDecisionIn": {
         "properties": {
@@ -3110,6 +3837,37 @@
           "deletable"
         ],
         "title": "ApplicationCounts"
+      },
+      "ApplicationDraft": {
+        "properties": {
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode",
+            "default": "working_capital"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "default": 1500000
+          },
+          "termMonths": {
+            "type": "integer",
+            "maximum": 120.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Termmonths",
+            "default": 12
+          }
+        },
+        "type": "object",
+        "title": "ApplicationDraft"
       },
       "ApplicationOut": {
         "properties": {
@@ -3772,6 +4530,42 @@
         ],
         "title": "BkiOut"
       },
+      "BkiSpec": {
+        "properties": {
+          "loans": {
+            "items": {
+              "$ref": "#/components/schemas/LoanSpec"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Loans"
+          },
+          "inquiries90d": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Inquiries90D",
+            "description": "Запросов кредитной истории за 90 дней",
+            "default": 0
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Скор бюро; пусто — рассчитаем"
+          }
+        },
+        "type": "object",
+        "title": "BkiSpec"
+      },
       "Body_upload_api_v1_applications__app_id__documents_post": {
         "properties": {
           "code": {
@@ -3862,6 +4656,99 @@
           "state"
         ],
         "title": "CheckItem"
+      },
+      "ClientSpec": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "UUID компании (только у встроенных персон)"
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483648.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "description": "Зерно: одинаковое — одинаковые данные"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Подпись сценария"
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanySpec"
+          },
+          "account": {
+            "$ref": "#/components/schemas/AccountSpec"
+          },
+          "bki": {
+            "$ref": "#/components/schemas/BkiSpec"
+          },
+          "fns": {
+            "$ref": "#/components/schemas/FnsSpec"
+          },
+          "documentRevenue": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentrevenue",
+            "description": "Выручка, которую «распознает» OCR в документах"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ClientSpec",
+        "description": "Синтетический клиент: компания + её данные во «внешних системах» + пользователь кабинета."
+      },
+      "CodeName": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CodeName"
       },
       "CompanyOverviewOut": {
         "properties": {
@@ -3987,6 +4874,161 @@
           "position"
         ],
         "title": "CompanyShortOut"
+      },
+      "CompanySpec": {
+        "properties": {
+          "legalForm": {
+            "type": "string",
+            "enum": [
+              "ООО",
+              "ИП",
+              "АО"
+            ],
+            "title": "Legalform",
+            "default": "ООО"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Пусто — придумаем"
+          },
+          "fullName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fullname"
+          },
+          "okved": {
+            "type": "string",
+            "pattern": "^\\d{2}\\.\\d{2}(\\.\\d{1,2})?$",
+            "title": "Okved",
+            "default": "56.10"
+          },
+          "okvedName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Okvedname"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Region",
+            "default": "Москва"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "micro",
+                  "small",
+                  "medium"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "ageMonths": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Agemonths",
+            "description": "Сколько месяцев бизнесу (с даты регистрации)",
+            "default": 36
+          },
+          "employees": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employees"
+          },
+          "director": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Director"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "liquidating": {
+            "type": "boolean",
+            "title": "Liquidating",
+            "default": false
+          },
+          "inn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inn"
+          },
+          "ogrn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{13}$|^\\d{15}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ogrn"
+          }
+        },
+        "type": "object",
+        "title": "CompanySpec"
       },
       "Contact": {
         "properties": {
@@ -4414,6 +5456,39 @@
         ],
         "title": "EventOut"
       },
+      "FactorOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "value",
+          "points",
+          "source"
+        ],
+        "title": "FactorOut"
+      },
       "FeedItemOut": {
         "properties": {
           "id": {
@@ -4561,6 +5636,108 @@
         ],
         "title": "Financials"
       },
+      "FnsSpec": {
+        "properties": {
+          "taxArrears": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Taxarrears",
+            "default": 0
+          },
+          "massAddress": {
+            "type": "boolean",
+            "title": "Massaddress",
+            "default": false
+          },
+          "disqualifiedDirector": {
+            "type": "boolean",
+            "title": "Disqualifieddirector",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "FnsSpec"
+      },
+      "GeneratedCompanyOut": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "ogrn": {
+            "type": "string",
+            "title": "Ogrn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fullName": {
+            "type": "string",
+            "title": "Fullname"
+          },
+          "legalForm": {
+            "type": "string",
+            "title": "Legalform"
+          },
+          "okved": {
+            "type": "string",
+            "title": "Okved"
+          },
+          "okvedName": {
+            "type": "string",
+            "title": "Okvedname"
+          },
+          "segment": {
+            "type": "string",
+            "enum": [
+              "micro",
+              "small",
+              "medium"
+            ],
+            "title": "Segment"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "director": {
+            "type": "string",
+            "title": "Director"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "employees": {
+            "type": "integer",
+            "title": "Employees"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date",
+            "title": "Registeredat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn",
+          "ogrn",
+          "name",
+          "fullName",
+          "legalForm",
+          "okved",
+          "okvedName",
+          "segment",
+          "region",
+          "director",
+          "address",
+          "employees",
+          "registeredAt"
+        ],
+        "title": "GeneratedCompanyOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4573,6 +5750,22 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportIn": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 200000,
+            "minLength": 2,
+            "title": "Content",
+            "description": "Содержимое файла сценария: YAML или JSON"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "ImportIn"
       },
       "LoanOut": {
         "properties": {
@@ -4685,6 +5878,62 @@
           "schedule"
         ],
         "title": "LoanOut"
+      },
+      "LoanSpec": {
+        "properties": {
+          "creditor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Creditor",
+            "default": "ПАО «Банк Север»"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Type",
+            "default": "Кредит на пополнение оборотных средств"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Amount",
+            "default": 1000000
+          },
+          "outstanding": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Outstanding",
+            "default": 600000
+          },
+          "monthlyPayment": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Monthlypayment",
+            "default": 60000
+          },
+          "maxOverdueDays": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Maxoverduedays",
+            "description": "Максимальная просрочка по этому кредиту, дней",
+            "default": 0
+          },
+          "openedMonthsAgo": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Openedmonthsago",
+            "default": 12
+          }
+        },
+        "type": "object",
+        "title": "LoanSpec"
       },
       "LoginRequest": {
         "properties": {
@@ -5223,6 +6472,162 @@
         ],
         "title": "OfferOut"
       },
+      "OfferPreviewOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "counter"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "minTermMonths": {
+            "type": "integer",
+            "title": "Mintermmonths"
+          },
+          "maxTermMonths": {
+            "type": "integer",
+            "title": "Maxtermmonths"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "monthlyPayment": {
+            "type": "integer",
+            "title": "Monthlypayment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "termMonths",
+          "minTermMonths",
+          "maxTermMonths",
+          "rate",
+          "monthlyPayment"
+        ],
+        "title": "OfferPreviewOut"
+      },
+      "OutcomeOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "COUNTER_OFFER",
+              "REJECTED",
+              "MANUAL_REVIEW"
+            ],
+            "title": "Status"
+          },
+          "needsDocuments": {
+            "type": "boolean",
+            "title": "Needsdocuments",
+            "description": "Перед решением система запросит документы (бизнесу меньше года)"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "reasons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "advice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advice"
+          },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfferPreviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "application": {
+            "$ref": "#/components/schemas/ApplicationDraft"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "needsDocuments",
+          "title",
+          "explanation",
+          "reasons",
+          "advice",
+          "offer",
+          "application",
+          "notes"
+        ],
+        "title": "OutcomeOut"
+      },
+      "PersonaOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ClientSpec"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "name",
+          "email",
+          "spec"
+        ],
+        "title": "PersonaOut"
+      },
       "PreApprovedOut": {
         "properties": {
           "amount": {
@@ -5256,6 +6661,260 @@
           "basis"
         ],
         "title": "PreApprovedOut"
+      },
+      "PresetOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "description",
+          "expected"
+        ],
+        "title": "PresetOut"
+      },
+      "PreviewIn": {
+        "properties": {
+          "spec": {
+            "$ref": "#/components/schemas/ClientSpec"
+          },
+          "application": {
+            "$ref": "#/components/schemas/ApplicationDraft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spec"
+        ],
+        "title": "PreviewIn"
+      },
+      "PreviewOut": {
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/GeneratedCompanyOut"
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "title": "Hasaccount"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "turnover": {
+            "items": {
+              "$ref": "#/components/schemas/TurnoverOut"
+            },
+            "type": "array",
+            "title": "Turnover"
+          },
+          "avgInflow": {
+            "type": "integer",
+            "title": "Avginflow"
+          },
+          "trendPct": {
+            "type": "number",
+            "title": "Trendpct"
+          },
+          "bkiScore": {
+            "type": "integer",
+            "title": "Bkiscore"
+          },
+          "loansMonthlyPayments": {
+            "type": "integer",
+            "title": "Loansmonthlypayments"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "title": "Grade"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/FactorOut"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "stopFactors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stopfactors"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          },
+          "revenueSource": {
+            "type": "string",
+            "title": "Revenuesource"
+          },
+          "dtiPct": {
+            "type": "number",
+            "title": "Dtipct"
+          },
+          "safePayment": {
+            "type": "integer",
+            "title": "Safepayment",
+            "description": "Безопасный платёж: 40% выручки минус текущие платежи"
+          },
+          "preApproved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreApprovedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preApprovedUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preapprovedunavailablereason"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/OutcomeOut"
+          },
+          "userEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Useremail"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "hasAccount",
+          "balance",
+          "turnover",
+          "avgInflow",
+          "trendPct",
+          "bkiScore",
+          "loansMonthlyPayments",
+          "score",
+          "grade",
+          "modelVersion",
+          "factors",
+          "stopFactors",
+          "revenue",
+          "revenueSource",
+          "dtiPct",
+          "safePayment",
+          "preApproved",
+          "preApprovedUnavailableReason",
+          "outcome",
+          "userEmail",
+          "warnings"
+        ],
+        "title": "PreviewOut"
+      },
+      "ProductBoundsOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "minAmount": {
+            "type": "integer",
+            "title": "Minamount"
+          },
+          "maxAmount": {
+            "type": "integer",
+            "title": "Maxamount"
+          },
+          "minTermMonths": {
+            "type": "integer",
+            "title": "Mintermmonths"
+          },
+          "maxTermMonths": {
+            "type": "integer",
+            "title": "Maxtermmonths"
+          },
+          "rateFrom": {
+            "type": "number",
+            "title": "Ratefrom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "minAmount",
+          "maxAmount",
+          "minTermMonths",
+          "maxTermMonths",
+          "rateFrom"
+        ],
+        "title": "ProductBoundsOut"
       },
       "ProductOut": {
         "properties": {
@@ -5980,6 +7639,288 @@
         ],
         "title": "SourcesOut"
       },
+      "StudioCatalogOut": {
+        "properties": {
+          "okved": {
+            "items": {
+              "$ref": "#/components/schemas/CodeName"
+            },
+            "type": "array",
+            "title": "Okved"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "legalForms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Legalforms"
+          },
+          "loanTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loantypes"
+          },
+          "creditors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Creditors"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/PresetOut"
+            },
+            "type": "array",
+            "title": "Presets"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductBoundsOut"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "defaultApplication": {
+            "$ref": "#/components/schemas/ApplicationDraft"
+          },
+          "maxClients": {
+            "type": "integer",
+            "title": "Maxclients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "okved",
+          "regions",
+          "legalForms",
+          "loanTypes",
+          "creditors",
+          "presets",
+          "products",
+          "defaultApplication",
+          "maxClients"
+        ],
+        "title": "StudioCatalogOut"
+      },
+      "StudioClientDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "companyId": {
+            "type": "string",
+            "title": "Companyid"
+          },
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "okvedName": {
+            "type": "string",
+            "title": "Okvedname"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "applications": {
+            "type": "integer",
+            "title": "Applications"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ClientSpec"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "companyId",
+          "inn",
+          "name",
+          "okvedName",
+          "region",
+          "email",
+          "title",
+          "createdAt",
+          "applications",
+          "spec"
+        ],
+        "title": "StudioClientDetailOut"
+      },
+      "StudioClientOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "companyId": {
+            "type": "string",
+            "title": "Companyid"
+          },
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "okvedName": {
+            "type": "string",
+            "title": "Okvedname"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "applications": {
+            "type": "integer",
+            "title": "Applications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "companyId",
+          "inn",
+          "name",
+          "okvedName",
+          "region",
+          "email",
+          "title",
+          "createdAt",
+          "applications"
+        ],
+        "title": "StudioClientOut"
+      },
+      "StudioCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "companyId": {
+            "type": "string",
+            "title": "Companyid"
+          },
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password",
+            "description": "Показывается один раз — в базе только хэш"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "companyId",
+          "inn",
+          "name",
+          "email",
+          "password",
+          "title",
+          "warnings"
+        ],
+        "title": "StudioCreatedOut"
+      },
       "TransparentOut": {
         "properties": {
           "massAddress": {
@@ -6012,6 +7953,71 @@
           "fetchedAt"
         ],
         "title": "TransparentOut"
+      },
+      "TurnoverExact": {
+        "properties": {
+          "base": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Base"
+          },
+          "growth": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": -0.5,
+            "title": "Growth"
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 1.0,
+            "title": "Months",
+            "default": 12
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "noise": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Noise",
+            "default": 0.06
+          }
+        },
+        "type": "object",
+        "required": [
+          "base",
+          "growth",
+          "seed"
+        ],
+        "title": "TurnoverExact",
+        "description": "Точные параметры ряда оборотов (используются встроенными персонами для воспроизводимости)."
+      },
+      "TurnoverOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "inflow": {
+            "type": "integer",
+            "title": "Inflow"
+          },
+          "outflow": {
+            "type": "integer",
+            "title": "Outflow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "inflow",
+          "outflow"
+        ],
+        "title": "TurnoverOut"
       },
       "TurnoverPointOut": {
         "properties": {
@@ -6134,6 +8140,72 @@
           "role"
         ],
         "title": "UserOut"
+      },
+      "UserSpec": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "fullName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fullname"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "UserSpec"
       },
       "ValidationError": {
         "properties": {

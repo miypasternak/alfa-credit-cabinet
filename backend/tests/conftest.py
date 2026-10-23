@@ -8,6 +8,7 @@ os.environ.setdefault("JWT_SECRET", "test-secret-0123456789-0123456789-abcdef")
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 os.environ.setdefault("UPLOAD_DIR", f"{tempfile.gettempdir()}/alfa_uploads_test")
+os.environ["SIM_STORE_PATH"] = f"{tempfile.gettempdir()}/alfa_sim_test/studio.json"
 _db = os.environ.get("TEST_DATABASE_URL") or f"sqlite+aiosqlite:///{tempfile.gettempdir()}/alfa_auth_test.db"
 os.environ["DATABASE_URL"] = _db
 
@@ -60,7 +61,7 @@ async def db():
         await session.commit()
         await seed(session)
         await seed_news(session)
-    await mock_external.reset()
+    await mock_external.reset(studio=True)
     limiter.reset()
     yield
     await dispose_engine()

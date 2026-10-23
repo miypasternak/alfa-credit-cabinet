@@ -23,6 +23,10 @@
     {
       "key": "cancelId",
       "value": ""
+    },
+    {
+      "key": "studioClientId",
+      "value": ""
     }
   ],
   "item": [
@@ -958,6 +962,273 @@
         ],
         "url": "{{baseUrl}}/api/v1/auth/me"
       }
+    },
+    {
+      "name": "Студия данных",
+      "description": "Только демо-режим. Подробно — docs/studio.md",
+      "item": [
+        {
+          "name": "Справочники",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "catalog"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', ()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Профиль «С просрочкой»",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/presets/overdue?seed=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "presets",
+                "overdue"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Предпросмотр",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "preview"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spec\": {\n    \"title\": \"Postman: кафе\",\n    \"seed\": 4242,\n    \"company\": {\n      \"legalForm\": \"ООО\",\n      \"okved\": \"56.10\",\n      \"region\": \"Москва\",\n      \"ageMonths\": 30\n    },\n    \"account\": {\n      \"hasAccount\": true,\n      \"monthlyRevenue\": 1800000,\n      \"trendPct\": 5,\n      \"volatility\": \"low\"\n    },\n    \"bki\": {\n      \"inquiries90d\": 0,\n      \"loans\": []\n    },\n    \"fns\": {\n      \"taxArrears\": 0,\n      \"massAddress\": false,\n      \"disqualifiedDirector\": false\n    }\n  },\n  \"application\": {\n    \"productCode\": \"working_capital\",\n    \"amount\": 1500000,\n    \"termMonths\": 12\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('есть решение', ()=>pm.expect(pm.response.json().outcome).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Создать клиента",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman: кафе\",\n  \"seed\": 4242,\n  \"company\": {\n    \"legalForm\": \"ООО\",\n    \"okved\": \"56.10\",\n    \"region\": \"Москва\",\n    \"ageMonths\": 30\n  },\n  \"account\": {\n    \"hasAccount\": true,\n    \"monthlyRevenue\": 1800000,\n    \"trendPct\": 5,\n    \"volatility\": \"low\"\n  },\n  \"bki\": {\n    \"inquiries90d\": 0,\n    \"loans\": []\n  },\n  \"fns\": {\n    \"taxArrears\": 0,\n    \"massAddress\": false,\n    \"disqualifiedDirector\": false\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', ()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('studioClientId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Экспорт YAML",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients/{{studioClientId}}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients",
+                "{{studioClientId}}",
+                "export"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Импорт",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"title: Импорт из Postman\\nseed: 7\\naccount:\\n  monthly_revenue: 900000\\n\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить клиента",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients/{{studioClientId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients",
+                "{{studioClientId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204', ()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

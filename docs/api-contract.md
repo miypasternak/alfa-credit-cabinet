@@ -58,6 +58,9 @@
 | GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка ✅ |
 | POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`) ✅ |
 | GET / POST | /bank/news, PATCH /bank/news/{id} | analyst | редакция ленты ✅ |
+| GET | /demo/studio/catalog, /demo/studio/presets/{code}, /demo/studio/personas | — | студия данных: справочники и заготовки ✅ |
+| POST | /demo/studio/preview | — | предпросмотр оценки и решения ✅ |
+| GET / POST / PUT / DELETE | /demo/studio/clients[/{id}], GET …/{id}/export, POST /demo/studio/import | — | клиенты студии, импорт и экспорт ✅ (только демо-режим) |
 | GET/PUT | /demo/settings, POST /demo/reset | — | только в демо-режиме ✅ |
 
 ## Где логика

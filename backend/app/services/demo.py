@@ -12,6 +12,7 @@ from app.models import Application, ApplicationEvent, Document, FeedHidden, Loan
 from app.schemas.application import DemoSettingsOut, DemoSettingsPatch
 from app.seed.applications import seed_demo_applications
 from app.seed.news import seed_news
+from app.services import studio
 from app.services.assistant.service import limiter
 from app.services.pipeline import demo_settings
 
@@ -49,11 +50,12 @@ async def reset(session: AsyncSession, sources: SourcesClient) -> None:
     _guard()
     for model in (Loan, Document, ApplicationEvent, Application, NotificationRead, FeedHidden):
         await session.execute(delete(model))
+    await studio.reset_all(session)  # клиенты из студии удаляются, персоны из файлов остаются
     s = await demo_settings(session)
     s.speed, s.bki_down = 1, False
     await session.commit()
     try:
-        await sources.reset_simulator()
+        await sources.reset_simulator(studio=True)
     except Exception:
         log.warning("demo: simulator reset unavailable")
     await seed_demo_applications(session)

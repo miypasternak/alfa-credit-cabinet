@@ -112,6 +112,9 @@ export function DemoPanel({ dark = false }: { dark?: boolean }) {
                 <ExternalLink /> Кабинет аналитика в новой вкладке
               </Button>
               <p className="mt-1.5 text-[11px] text-muted-foreground">У каждой вкладки своя сессия: решение аналитика сразу появится у клиента.</p>
+              <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => window.open('/studio', '_blank', 'noopener')}>
+                <FlaskConical /> Студия данных: создать своего клиента
+              </Button>
             </div>
 
             <Separator />

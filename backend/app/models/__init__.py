@@ -7,6 +7,7 @@ from app.models.feed import FeedHidden, FeedNews
 from app.models.loan import Loan
 from app.models.product import Product
 from app.models.settings import DemoSettings, NotificationRead
+from app.models.synthetic import SyntheticClient
 from app.models.user import User
 
 __all__ = [
@@ -22,5 +23,6 @@ __all__ = [
     "Loan",
     "NotificationRead",
     "Product",
+    "SyntheticClient",
     "User",
 ]

@@ -1,6 +1,6 @@
 # Модель данных
 
-PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0006). Модели SQLAlchemy — `backend/app/models`.
+PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0007). Модели SQLAlchemy — `backend/app/models`.
 Все данные синтетические. Деньги хранятся в рублях целыми числами, ставки — в процентах годовых.
 
 ```mermaid
@@ -17,6 +17,7 @@ erDiagram
     companies ||--o{ loans : ""
     users ||--o| notification_reads : "прочитано до"
     users ||--o{ feed_hidden : "скрытые карточки"
+    companies ||--o| synthetic_clients : "создана в студии"
 ```
 
 ## Таблицы
@@ -24,7 +25,7 @@ erDiagram
 | Таблица | Назначение | Ключевые поля |
 |---|---|---|
 | `users` | Пользователи (клиенты и аналитики). Регистрации нет — клиенты банка заведены заранее | `email` (уникальный), `password_hash` (argon2id), `role` (client / analyst), `failed_login_attempts`, `locked_until`, `token_version` (отзыв всех сессий) |
-| `companies` | Компании-клиенты банка | `inn` (уникальный, с проверкой контрольной суммы), `ogrn`, `legal_form` (ООО / ИП / АО), `okved`, `segment` (micro / small / medium), `region` |
+| `companies` | Компании-клиенты банка | `inn` (уникальный, с проверкой контрольной суммы), `ogrn`, `legal_form` (ООО / ИП / АО), `okved`, `segment` (micro / small / medium), `region`, `source` (demo — персона, studio — создана в студии) |
 | `company_members` | Кто какую компанию представляет (один человек — несколько компаний) | `user_id`, `company_id`, `position` |
 | `auth_events` | Аудит входов и выходов | `event` (login_success, login_failed, locked, logout), `ip`, `user_agent` |
 | `products` | Справочник кредитных продуктов | `code`, лимиты суммы и срока, `rate_from` (ставка «от», выше ключевой), `auto_decision_limit` (до этой суммы решает автомат), `purposes` |
@@ -36,6 +37,7 @@ erDiagram
 | `demo_settings` | Демо-режим (одна строка) | `speed`, `bki_down` |
 | `feed_news` | Материалы ленты с таргетингом | `category`, `okved` / `segments` / `regions` / `products` / `purposes` (пусто — для всех), `is_active` |
 | `feed_hidden` | Скрытые пользователем карточки ленты | `user_id`, `item_id` |
+| `synthetic_clients` | Клиенты, созданные в студии данных | `company_id`, `user_id`, `inn`, `spec` (исходная спецификация для изменения и экспорта) |
 
 ## Заявка (`applications`)
 

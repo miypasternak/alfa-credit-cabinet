@@ -6,16 +6,39 @@
 """
 
 import asyncio
+import json
+import os
 import random
 import re
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from mock_services.data import build, generated_egrul
 
-app = FastAPI(title="Имитатор внешних систем", version="0.1.0")
-DATA = build()
+app = FastAPI(title="Имитатор внешних систем", version="0.2.0")
+
+# Клиенты, созданные в студии данных, хранятся в файле (том Docker) — переживают перезапуск.
+STORE_PATH = Path(os.environ.get("SIM_STORE_PATH", "./data/sim/studio.json"))
+
+
+def _load_store() -> dict[str, dict]:
+    try:
+        return json.loads(STORE_PATH.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def _save_store() -> None:
+    STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STORE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(STUDIO, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(STORE_PATH)  # атомарная запись
+
+
+STUDIO: dict[str, dict] = _load_store()
+DATA: dict[str, dict] = {**build(), **STUDIO}
 
 
 class Control(BaseModel):
@@ -75,7 +98,7 @@ async def transparent(inn: str) -> dict:
 async def core_banking(inn: str) -> dict:
     _valid_inn(inn)
     await _chaos("core")
-    if inn not in DATA:
+    if inn not in DATA or DATA[inn].get("core") is None:
         raise HTTPException(404, "Клиент не обслуживается в банке")
     return DATA[inn]["core"]
 
@@ -96,7 +119,7 @@ async def ocr(req: OcrRequest) -> dict:
     _valid_inn(req.inn)
     await _chaos("ocr")
     d = DATA.get(req.inn)
-    turnover = d["core"]["turnover"] if d else []
+    turnover = d["core"]["turnover"] if d and d.get("core") else []
     avg = sum(t["inflow"] for t in turnover[-6:]) / max(1, len(turnover[-6:])) if turnover else 0
     doc_rev = d.get("document_revenue") if d else None
     rev = doc_rev or avg
@@ -140,22 +163,86 @@ _credited: set[str] = set()
 async def credit(inn: str, req: CreditRequest) -> dict:
     _valid_inn(inn)
     await _chaos("core")
-    if inn not in DATA:
+    if inn not in DATA or DATA[inn].get("core") is None:
         raise HTTPException(404, "Клиент не обслуживается в банке")
     if req.reference not in _credited:
         _credited.add(req.reference)
         DATA[inn]["core"]["balance"] += req.amount
+        if inn in STUDIO:
+            _save_store()
     return {"balance": DATA[inn]["core"]["balance"], "reference": req.reference}
 
 
+@app.post("/core-banking/accounts/{inn}", status_code=201)
+async def open_account(inn: str) -> dict:
+    """Открыть расчётный счёт (для зачисления кредита клиенту, у которого счёта в банке ещё нет). Идемпотентно."""
+    _valid_inn(inn)
+    await _chaos("core")
+    if inn not in DATA:
+        DATA[inn] = {
+            "egrul": generated_egrul(inn),
+            "bki": {"score": 0, "inquiries_90d": 0, "max_overdue_days": 0, "loans": []},
+            "fns": {"mass_address": False, "tax_arrears": 0, "employees": 0, "disqualified_director": False},
+            "core": None,
+            "document_revenue": None,
+        }
+    if DATA[inn].get("core") is None:
+        DATA[inn]["core"] = {"balance": 0, "turnover": []}
+        if inn in STUDIO:
+            _save_store()
+    return DATA[inn]["core"]
+
+
 @app.post("/_reset")
-async def reset() -> dict:
-    """Сброс демо-данных имитатора (остатки на счетах) и режима сбоев."""
+async def reset(studio: bool = False) -> dict:
+    """Сброс демо-данных имитатора (остатки на счетах) и режима сбоев. studio=true — удалить и клиентов студии."""
     global DATA, control
-    DATA = build()
+    if studio:
+        STUDIO.clear()
+        _save_store()
+    DATA = {**build(), **STUDIO}
     _credited.clear()
     control = Control()
-    return {"status": "reset"}
+    return {"status": "reset", "studio_clients": len(STUDIO)}
+
+
+# ------------------------------------------------------------------ студия данных (только демо-стенд)
+
+
+class WorldRecord(BaseModel):
+    """Данные клиента во всех внешних системах — формат, который строит synthetic.generate."""
+
+    egrul: dict
+    bki: dict
+    fns: dict
+    core: dict | None = None
+    document_revenue: int | None = None
+
+
+@app.put("/_admin/clients/{inn}")
+async def upsert_client(inn: str, rec: WorldRecord) -> dict:
+    _valid_inn(inn)
+    STUDIO[inn] = rec.model_dump()
+    DATA[inn] = STUDIO[inn]
+    _save_store()
+    return {"inn": inn, "studio_clients": len(STUDIO)}
+
+
+@app.delete("/_admin/clients/{inn}", status_code=204)
+async def delete_client(inn: str) -> None:
+    _valid_inn(inn)
+    STUDIO.pop(inn, None)
+    builtin = build()
+    if inn in builtin:
+        DATA[inn] = builtin[inn]
+    else:
+        DATA.pop(inn, None)
+    _save_store()
+
+
+@app.get("/_admin/clients")
+async def list_clients() -> dict:
+    return {"inns": sorted(STUDIO)}
 
 
 @app.get("/_control")

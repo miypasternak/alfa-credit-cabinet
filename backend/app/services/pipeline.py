@@ -450,7 +450,23 @@ async def run_step(session: AsyncSession, sources: SourcesClient, app: Applicati
     if stage == "disburse":
         o = app.offer
         try:
-            await sources.credit_account(inn, o["amount"], reference=f"loan-{app.id}")
+            try:
+                await sources.credit_account(inn, o["amount"], reference=f"loan-{app.id}")
+            except IntegrationError as e:
+                if e.reason != "HTTP 404":
+                    raise
+                # У клиента нет расчётного счёта в банке — открываем его и зачисляем (повтор безопасен)
+                await sources.open_account(inn)
+                push_event(
+                    session,
+                    app,
+                    actor="system",
+                    title="Открыт расчётный счёт для зачисления кредита",
+                    description="У компании не было счёта в банке — он открыт автоматически.",
+                    tone="neutral",
+                    at=at,
+                )
+                await sources.credit_account(inn, o["amount"], reference=f"loan-{app.id}")
         except IntegrationError as e:
             app.attempts += 1
             app.processing_note = "Банковская система временно недоступна — зачисление повторится автоматически."
