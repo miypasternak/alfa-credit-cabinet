@@ -24,6 +24,8 @@ from app.integrations.client import SourcesClient, get_sources  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Product  # noqa: E402
 from app.seed.__main__ import seed  # noqa: E402
+from app.seed.news import seed_news  # noqa: E402
+from app.services.assistant.service import limiter  # noqa: E402
 from mock_services import main as mock_external  # noqa: E402
 
 get_settings.cache_clear()
@@ -52,7 +54,9 @@ async def db():
         session.add_all(Product(**p) for p in PRODUCTS)
         await session.commit()
         await seed(session)
+        await seed_news(session)
     await mock_external.reset()
+    limiter.reset()
     yield
     await dispose_engine()
 

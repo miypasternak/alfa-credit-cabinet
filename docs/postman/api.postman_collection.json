@@ -529,6 +529,211 @@
       ]
     },
     {
+      "name": "Модуль 4: лента и помощник",
+      "item": [
+        {
+          "name": "Вход: coffee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Персональная лента (coffee)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Скрыть карточку «Ключевая ставка»",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed/n-key-rate/hide"
+          }
+        },
+        {
+          "name": "Помощник: подбор продукта",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Нужно 2 млн на оборудование, верну за 2 года\"}"
+            }
+          }
+        },
+        {
+          "name": "Помощник: термин",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Что такое кредитная линия?\"}"
+            }
+          }
+        },
+        {
+          "name": "Помощник: статус заявки",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Что с заявкой?\"}"
+            }
+          }
+        },
+        {
+          "name": "Вход: analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"analyst@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('analystToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Редакция: все материалы",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/news"
+          }
+        },
+        {
+          "name": "Редакция: новый материал для общепита",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/news",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"n-cafe-winter-menu\", \"category\": \"Отрасль\", \"title\": \"Зимнее меню: как планировать закупки\", \"body\": \"Советы владельцам кофеен по закупкам к сезону.\", \"okved\": [\"56\"], \"okvedLabel\": \"общепит\", \"products\": [\"working_capital\"], \"link\": {\"label\": \"Подобрать финансирование\", \"to\": \"/app/financing\"}}"
+            }
+          }
+        },
+        {
+          "name": "Редакция: снять материал",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/news/n-cafe-winter-menu",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"isActive\": false}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Выход на всех устройствах",
       "request": {
         "method": "POST",

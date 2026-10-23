@@ -5,8 +5,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 # mock — мок-бэкенд (MSW); hybrid — VITE_REAL_API в FastAPI, остальное мок; http — всё в FastAPI
-ARG VITE_API_MODE=mock
-ARG VITE_REAL_API=/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo
+ARG VITE_API_MODE=http
+ARG VITE_REAL_API=/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo,/feed,/assistant
 ARG VITE_DEMO_MODE=true
 ENV VITE_API_MODE=$VITE_API_MODE VITE_REAL_API=$VITE_REAL_API VITE_DEMO_MODE=$VITE_DEMO_MODE
 RUN npm run build

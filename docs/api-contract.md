@@ -1,6 +1,6 @@
 # Контракт API v1 (для бэкенда на FastAPI)
 
-**Статус:** в `backend/` реализовано всё, отмеченное ✅. В моке фронтенда остались лента (`/feed`) и помощник (`/assistant`).
+**Статус:** весь контракт реализован в `backend/` (✅). Мок фронтенда (`src/mocks`) повторяет его для режима без сервера.
 
 Типы — в `frontend/src/api/types.ts` (это и есть контракт; в Pydantic используйте `alias_generator=to_camel`).
 Эталонная реализация — мок в `frontend/src/mocks/handlers.ts`: бэкенд должен вести себя так же.
@@ -46,13 +46,14 @@
 | POST | /applications/{id}/sign | client | `{agree:true,password}` — симуляция ПЭП ✅ |
 | POST | /applications/{id}/cancel | client | отмена ✅ |
 | GET | /loans?companyId=, /loans/{id} | client | кредиты и график ✅ |
-| GET | /feed?companyId= | client | персональная лента `FeedItem[]` |
-| POST | /feed/{id}/hide | client | скрыть карточку |
+| GET | /feed?companyId= | client | персональная лента `FeedItem[]` ✅ |
+| POST | /feed/{id}/hide | client | скрыть карточку ✅ |
 | GET | /notifications, POST /notifications/read-all | любой | уведомления внутри продукта ✅ |
-| POST | /assistant/chat | client | `AssistantRequest` → `AssistantReply` (LLM или правила) |
+| POST | /assistant/chat | client | `AssistantRequest` → `AssistantReply` (LLM или правила) ✅ (429 `too_many_requests`) |
 | GET | /bank/queue?filter=manual\|active\|decided\|all | analyst | очередь ✅ |
 | GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка ✅ |
 | POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`) ✅ |
+| GET / POST | /bank/news, PATCH /bank/news/{id} | analyst | редакция ленты ✅ |
 | GET/PUT | /demo/settings, POST /demo/reset | — | только в демо-режиме ✅ |
 
 ## Логика, которую нужно перенести 1:1

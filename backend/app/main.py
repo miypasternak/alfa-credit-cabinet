@@ -11,6 +11,7 @@ from app.core.errors import ApiError, register_error_handlers
 from app.core.logging import RequestContextMiddleware, setup_logging
 from app.db.session import dispose_engine, get_sessionmaker
 from app.integrations.client import close_sources
+from app.services.assistant.llm import close_llm
 
 
 @asynccontextmanager
@@ -26,6 +27,7 @@ async def lifespan(_: FastAPI):
     if task:
         await task
     await close_sources()
+    await close_llm()
     await dispose_engine()
 
 

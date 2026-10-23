@@ -128,6 +128,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                     </div>
                   )}
                   {m.mode === 'rules' && <Badge variant="outline" className="mt-2 bg-background/60 text-[10px]">базовый режим</Badge>}
+                  {m.mode === 'llm' && (
+                    <Badge variant="outline" className="mt-2 bg-background/60 text-[10px]" title="Текст сформулировала языковая модель по проверенным данным. Цифры и решение — из системы банка.">
+                      ответ ИИ · цифры из системы банка
+                    </Badge>
+                  )}
                 </div>
               </div>
             ))}

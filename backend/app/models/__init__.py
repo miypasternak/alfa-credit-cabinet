@@ -3,6 +3,7 @@
 from app.models.application import Application, ApplicationEvent, Document
 from app.models.auth_event import AuthEvent
 from app.models.company import Company, CompanyMember
+from app.models.feed import FeedHidden, FeedNews
 from app.models.loan import Loan
 from app.models.product import Product
 from app.models.settings import DemoSettings, NotificationRead
@@ -16,6 +17,8 @@ __all__ = [
     "CompanyMember",
     "DemoSettings",
     "Document",
+    "FeedHidden",
+    "FeedNews",
     "Loan",
     "NotificationRead",
     "Product",

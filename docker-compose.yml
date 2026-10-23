@@ -3,7 +3,8 @@
 #   integrations — имитатор внешних систем (ЕГРЮЛ, БКИ, ФНС, АБС); http://localhost:8100/docs
 #   backend  — FastAPI: при старте миграции + демо-данные; Swagger: http://localhost:8000/docs
 #   worker   — фоновый обработчик конвейера заявок (проверки, скоринг, решение, выдача)
-#   frontend — React + nginx. По умолчанию VITE_API_MODE=hybrid: модули из VITE_REAL_API — FastAPI, остальное — мок
+#   frontend — React + nginx. По умолчанию VITE_API_MODE=http: всё через FastAPI (мок в браузере отключён)
+#   ollama   — (необязательно) LLM с открытыми весами для помощника: docker compose --profile llm up --build
 services:
   db:
     image: postgres:16.4-alpine
@@ -45,6 +46,9 @@ services:
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo}
       INTEGRATIONS_URL: http://integrations:8100
       UPLOAD_DIR: /data/uploads
+      # Помощник: пусто — режим правил; с профилем llm — http://ollama:11434
+      ASSISTANT_LLM_URL: ${ASSISTANT_LLM_URL:-}
+      ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:7b}
     volumes:
       - uploads:/data/uploads
     depends_on:
@@ -78,8 +82,8 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_MODE: ${VITE_API_MODE:-hybrid}
-        VITE_REAL_API: ${VITE_REAL_API:-/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo}
+        VITE_API_MODE: ${VITE_API_MODE:-http}
+        VITE_REAL_API: ${VITE_REAL_API:-/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo,/feed,/assistant}
         VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
     depends_on:
       backend:
@@ -88,6 +92,27 @@ services:
       - "8080:80"
     restart: unless-stopped
 
+  # --- Необязательно: LLM для помощника (модель с открытыми весами) ---
+  # 1) в .env:  ASSISTANT_LLM_URL=http://ollama:11434
+  # 2) docker compose --profile llm up --build   (первый запуск скачивает модель ~4,7 ГБ)
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
+    profiles: ["llm"]
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  ollama-pull:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
+    profiles: ["llm"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "sleep 3 && ollama pull ${ASSISTANT_LLM_MODEL:-qwen2.5:7b}"]
+    depends_on:
+      - ollama
+    restart: "no"
+
 volumes:
   pgdata:
   uploads:
+  ollama:

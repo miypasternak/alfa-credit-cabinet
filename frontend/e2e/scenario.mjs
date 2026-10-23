@@ -124,6 +124,16 @@ await page.waitForSelector('text=Почему вы это видите');
 await page.screenshot({ path: OUT + '13-feed-coffee.png' });
 const coffeeFeed = await page.locator('article h3').allTextContents();
 
+// помощник: подбор продукта по свободному тексту
+await page.getByRole('banner').getByRole('button', { name: 'Финансовый помощник' }).click();
+await page.getByLabel('Сообщение помощнику').fill('Нужно 2 млн на оборудование, верну за 2 года');
+await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+await page.waitForSelector('text=Понял задачу', { timeout: 15000 });
+await page.waitForSelector('text=В калькулятор');
+log('assistant recommends');
+await page.screenshot({ path: OUT + '13b-assistant.png' });
+await page.keyboard.press('Escape');
+
 // ---------- 2. Логистика: контрпредложение
 await loginAs(page, 'vector@demo.ru');
 await startScenario(page);
@@ -172,6 +182,7 @@ log('start manual review');
 // ---------- 5. Завод: две компании, расхождение выручки → ручная проверка
 await loginAs(page, 'factory@demo.ru');
 await page.waitForSelector('text=Лента для вас');
+await page.waitForSelector('aside article h3');
 const factoryFeed = await page.locator('aside article h3').allTextContents();
 await startScenario(page);
 await passWizard(page, { revenue: 12000000 });

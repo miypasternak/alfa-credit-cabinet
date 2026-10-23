@@ -32,7 +32,19 @@ class JsonFormatter(logging.Formatter):
             "msg": mask_pii(record.getMessage()),
             "request_id": request_id_var.get(),
         }
-        for key in ("method", "path", "status", "duration_ms", "user_id", "event"):
+        for key in (
+            "method",
+            "path",
+            "status",
+            "duration_ms",
+            "user_id",
+            "event",
+            "intent",
+            "mode",
+            "latency_ms",
+            "source",
+            "error",
+        ):
             if hasattr(record, key):
                 payload[key] = getattr(record, key)
         if record.exc_info:

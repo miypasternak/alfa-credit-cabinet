@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     upload_dir: str = "./data/uploads"
     max_upload_mb: int = 15
 
+    # Помощник: LLM с открытыми весами через Ollama. Пусто — только режим правил.
+    assistant_llm_url: str = ""  # например, http://ollama:11434
+    assistant_llm_model: str = "qwen2.5:7b"
+    assistant_llm_timeout_s: float = 25.0
+    assistant_rate_per_minute: int = 20
+
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
     @field_validator("jwt_secret")
