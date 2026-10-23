@@ -175,17 +175,64 @@ curl -X PUT localhost:8100/_control -H 'Content-Type: application/json' -d '{"bk
 # обзор компании (вне кэша) вернёт 503 source_unavailable, на главной — «Данные по счёту временно недоступны»
 ```
 
+## Модуль 3. Заявки, кредитный конвейер, кабинет аналитика
+
+### Шаг 16. Модель данных (миграция `0003`)
+`applications` (статус, `pipeline_stage`, `next_run_at`, попытки, `version` для оптимистичной блокировки, снимки источников,
+скоринг, решение, оффер, подпись), `application_events` (журнал; флаг `notify` — событие становится уведомлением),
+`documents` (файл, sha256, результат распознавания), `loans` (договор, график), `notification_reads`, `demo_settings`.
+
+### Шаг 17. Конвейер как машина состояний в БД (`app/services/pipeline.py`)
+Стадии: `start → egrul → transparent → turnover → bki → completeness → decide`, после подписи — `disburse`.
+Каждый шаг идемпотентен: читает заявку, делает одно обращение к источнику, пишет результат и ставит `next_run_at`.
+Если БКИ не отвечает — заявка не падает: событие «повторная попытка N» и повтор с паузой.
+Решение: скоринг (`scorecard-v1.2`) + кредитная политика → одобрение / контрпредложение / отказ с причинами / запрос документов / ручная проверка.
+
+### Шаг 18. Воркер (`app/worker.py`)
+Отдельный процесс берёт «созревшие» заявки `SELECT … FOR UPDATE SKIP LOCKED` — можно запустить несколько воркеров, заявка не обработается дважды.
+После простоя воркер догоняет все пропущенные шаги.
+```bash
+uv run python -m app.worker          # отдельный терминал
+# или без отдельного процесса: EMBEDDED_WORKER=true uv run uvicorn app.main:app --reload
+```
+В Docker это контейнер `worker`.
+
+### Шаг 19. API модуля
+| Метод | Путь | Доступ | Что делает |
+|---|---|---|---|
+| GET / POST | `/api/v1/applications?companyId=` | клиент | список заявок компании / создать черновик (предзаполнен из ЕГРЮЛ, счёта, БКИ) |
+| GET / PATCH | `/api/v1/applications/{id}` | клиент, свои | заявка / автосохранение черновика (только `DRAFT`, иначе `409`) |
+| GET | `/api/v1/applications/{id}/events` | клиент, свои | журнал для таймлайна |
+| POST | `/api/v1/applications/{id}/submit` | клиент | отправка; заголовок `Idempotency-Key` защищает от двойного клика |
+| POST | `/api/v1/applications/{id}/documents` | клиент | загрузка файла (pdf/jpg/png/xlsx, до 15 МБ) + распознавание |
+| POST | `/api/v1/applications/{id}/provide-info` | клиент | отправить документы на проверку |
+| POST | `/api/v1/applications/{id}/offer/accept`, `/offer/decline` | клиент | принять (можно сменить срок контрпредложения) / отказаться |
+| POST | `/api/v1/applications/{id}/sign` | клиент | ПЭП: пароль + согласие, хеш договора; затем выдача |
+| POST | `/api/v1/applications/{id}/cancel` | клиент | отмена |
+| GET | `/api/v1/loans?companyId=`, `/loans/{id}` | клиент | кредиты с остатком и графиком |
+| GET / POST | `/api/v1/notifications`, `/notifications/read-all` | все | уведомления из событий |
+| GET | `/api/v1/bank/queue?filter=` | аналитик | очередь: грейд, флаги, SLA |
+| GET | `/api/v1/bank/applications/{id}` | аналитик | карточка: источники, факторы скоринга, расхождения, сводка |
+| POST | `/api/v1/bank/applications/{id}/decision` | аналитик | решение; передаёт `version`, при гонке — `409 version_conflict` |
+| GET / PUT / POST | `/api/v1/demo/settings`, `/demo/reset` | dev | сбой БКИ, ускорение, сброс (в `APP_ENV=prod` — 404) |
+
+Недопустимый переход статуса → `409 invalid_transition`. Чужая заявка → `404`.
+
+### Шаг 20. Демо-данные
+Сид создаёт кредит кофейни (договор КД-2026-000817) и две заявки в работе (стройка и кузница) — очередь аналитика не пустая с первого запуска.
+
 ## Гибридный режим фронтенда
 
 Пока бэкенд реализует не всё, фронт можно собрать так:
 ```
 VITE_API_MODE=hybrid
-VITE_REAL_API=/auth,/products,/companies   # префиксы, которые обслуживает FastAPI
+VITE_REAL_API=/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo
 ```
 Запросы `/api/v1/auth/*` идут в FastAPI, остальные — в мок в браузере (мок понимает настоящий JWT).
-Реализовали следующий модуль — добавьте его префикс, например `VITE_REAL_API=/auth,/products,/companies,/applications`. Когда готово всё — `VITE_API_MODE=http`.
+Сейчас в моке остались только лента (`/feed`) и помощник (`/assistant`). Когда они переедут — `VITE_API_MODE=http`.
 
 ## Переменные окружения
 См. `.env.example`. Главное: `DATABASE_URL`, `JWT_SECRET` (обязательно, ≥ 32 символов), `ACCESS_TOKEN_TTL_MINUTES` (480),
 `MAX_FAILED_LOGINS` (5), `LOCKOUT_MINUTES` (15), `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD`, `CORS_ORIGINS`,
-`INTEGRATIONS_URL` (http://localhost:8100), `INTEGRATIONS_TIMEOUT_S`, `INTEGRATIONS_RETRIES`, `INTEGRATIONS_CACHE_TTL_S`.
+`INTEGRATIONS_URL` (http://localhost:8100), `INTEGRATIONS_TIMEOUT_S`, `INTEGRATIONS_RETRIES`, `INTEGRATIONS_CACHE_TTL_S`,
+`PIPELINE_STEP_SECONDS` (1.5), `WORKER_POLL_SECONDS`, `EMBEDDED_WORKER`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`.

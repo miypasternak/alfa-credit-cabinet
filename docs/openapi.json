@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Кредитный кабинет МСБ — API",
-    "description": "API кредитного конвейера: авторизация, каталог продуктов, данные компании, интеграции.",
+    "description": "Кредитный конвейер МСБ: вход, продукты, компании, заявки, кредиты, кабинет банка.",
     "version": "0.1.0"
   },
   "paths": {
@@ -361,6 +361,1529 @@
         }
       }
     },
+    "/api/v1/applications": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Заявки компании",
+        "operationId": "list_applications_api_v1_applications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationOut"
+                  },
+                  "title": "Response List Applications Api V1 Applications Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Создать черновик (данные компании и выручка подставляются из источников)",
+        "operationId": "create_api_v1_applications_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApplication"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Заявка",
+        "operationId": "get_api_v1_applications__app_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Автосохранение черновика",
+        "operationId": "patch_api_v1_applications__app_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/events": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Журнал событий заявки",
+        "operationId": "events_api_v1_applications__app_id__events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response Events Api V1 Applications  App Id  Events Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/submit": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Отправить заявку (обязателен заголовок Idempotency-Key)",
+        "operationId": "submit_api_v1_applications__app_id__submit_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/documents": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Загрузить документ (multipart)",
+        "operationId": "upload_api_v1_applications__app_id__documents_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_v1_applications__app_id__documents_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/provide-info": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Вернуть на проверку после загрузки документов",
+        "operationId": "provide_info_api_v1_applications__app_id__provide_info_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/offer/accept": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Принять условия (для контрпредложения — с выбранным сроком)",
+        "operationId": "accept_api_v1_applications__app_id__offer_accept_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcceptOffer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/offer/decline": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Отказаться от предложения",
+        "operationId": "decline_api_v1_applications__app_id__offer_decline_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/sign": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Подписать договор (ПЭП: подтверждение паролем)",
+        "operationId": "sign_api_v1_applications__app_id__sign_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{app_id}/cancel": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Отменить заявку",
+        "operationId": "cancel_api_v1_applications__app_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/loans": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Кредиты компании",
+        "operationId": "list_loans_api_v1_loans_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanOut"
+                  },
+                  "title": "Response List Loans Api V1 Loans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{loan_id}": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Кредит с графиком платежей",
+        "operationId": "get_loan_api_v1_loans__loan_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Уведомления внутри продукта",
+        "operationId": "list_notifications_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Notifications Api V1 Notifications Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Отметить всё прочитанным",
+        "operationId": "read_all_api_v1_notifications_read_all_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/bank/queue": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Очередь заявок",
+        "operationId": "queue_api_v1_bank_queue_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "manual",
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QueueItemOut"
+                  },
+                  "title": "Response Queue Api V1 Bank Queue Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/bank/applications/{app_id}": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Карточка заявки: источники, скоринг, расхождения, сводка",
+        "operationId": "view_api_v1_bank_applications__app_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalystViewOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/bank/applications/{app_id}/decision": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Решение специалиста (обязательна текущая version — защита от гонки)",
+        "operationId": "decision_api_v1_bank_applications__app_id__decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalystDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalystViewOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/settings": {
+      "get": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Демо: скорость конвейера и сбой БКИ",
+        "operationId": "get_demo_api_v1_demo_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSettingsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Демо: изменить настройки",
+        "operationId": "put_demo_api_v1_demo_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoSettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/reset": {
+      "post": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Демо: сбросить заявки и кредиты",
+        "operationId": "reset_demo_api_v1_demo_reset_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -414,6 +1937,787 @@
   },
   "components": {
     "schemas": {
+      "AcceptOffer": {
+        "properties": {
+          "termMonths": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termmonths"
+          }
+        },
+        "type": "object",
+        "title": "AcceptOffer"
+      },
+      "AnalystDecisionIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "counter",
+              "request_info",
+              "reject"
+            ],
+            "title": "Action"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Comment",
+            "default": ""
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "termMonths": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termmonths"
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "financial_statements",
+                    "bank_statement",
+                    "lease_contract",
+                    "equipment_invoice"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "version"
+        ],
+        "title": "AnalystDecisionIn"
+      },
+      "AnalystViewOut": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/ApplicationOut"
+          },
+          "scoring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoringOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discrepancies": {
+            "items": {
+              "$ref": "#/components/schemas/DiscrepancyOut"
+            },
+            "type": "array",
+            "title": "Discrepancies"
+          },
+          "aiSummary": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aisummary"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "application",
+          "scoring",
+          "sources",
+          "discrepancies",
+          "aiSummary",
+          "events"
+        ],
+        "title": "AnalystViewOut"
+      },
+      "ApplicationCompanyData": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "ogrn": {
+            "type": "string",
+            "title": "Ogrn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "director": {
+            "type": "string",
+            "title": "Director"
+          },
+          "okved": {
+            "type": "string",
+            "title": "Okved"
+          },
+          "okvedName": {
+            "type": "string",
+            "title": "Okvedname"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "registeredAt": {
+            "type": "string",
+            "title": "Registeredat"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "egrul",
+              "bank",
+              "client",
+              "document"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn",
+          "ogrn",
+          "name",
+          "director",
+          "okved",
+          "okvedName",
+          "address",
+          "registeredAt",
+          "source"
+        ],
+        "title": "ApplicationCompanyData"
+      },
+      "ApplicationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname"
+          },
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode"
+          },
+          "productTitle": {
+            "type": "string",
+            "title": "Producttitle"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "CHECKING",
+              "NEEDS_INFO",
+              "SCORING",
+              "MANUAL_REVIEW",
+              "APPROVED",
+              "COUNTER_OFFER",
+              "REJECTED",
+              "SIGNING",
+              "DISBURSING",
+              "ISSUED",
+              "CANCELLED",
+              "CLOSED"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stock",
+                  "cash_gap",
+                  "payroll_taxes",
+                  "equipment",
+                  "contracts",
+                  "expansion",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "purposeText": {
+            "type": "string",
+            "title": "Purposetext"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationCompanyData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "companyConfirmed": {
+            "type": "boolean",
+            "title": "Companyconfirmed"
+          },
+          "financials": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Financials"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consentBki": {
+            "type": "boolean",
+            "title": "Consentbki"
+          },
+          "consentPersonalData": {
+            "type": "boolean",
+            "title": "Consentpersonaldata"
+          },
+          "draftStep": {
+            "type": "integer",
+            "title": "Draftstep"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submittedat"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckItem"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requiredDocuments": {
+            "items": {
+              "$ref": "#/components/schemas/RequiredDocument"
+            },
+            "type": "array",
+            "title": "Requireddocuments"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/UploadedDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "loanId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loanid"
+          },
+          "processingNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processingnote"
+          },
+          "allowedActions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "edit",
+                "submit",
+                "cancel",
+                "upload_docs",
+                "provide_info",
+                "accept_offer",
+                "decline_offer",
+                "sign"
+              ]
+            },
+            "type": "array",
+            "title": "Allowedactions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "companyId",
+          "companyName",
+          "productCode",
+          "productTitle",
+          "status",
+          "version",
+          "amount",
+          "termMonths",
+          "purpose",
+          "purposeText",
+          "company",
+          "companyConfirmed",
+          "financials",
+          "contact",
+          "consentBki",
+          "consentPersonalData",
+          "draftStep",
+          "createdAt",
+          "updatedAt",
+          "submittedAt",
+          "checks",
+          "decision",
+          "offer",
+          "requiredDocuments",
+          "documents",
+          "loanId",
+          "processingNote",
+          "allowedActions"
+        ],
+        "title": "ApplicationOut"
+      },
+      "ApplicationPatch": {
+        "properties": {
+          "productCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "working_capital",
+                  "overdraft",
+                  "credit_line",
+                  "investment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Productcode"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "termMonths": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termmonths"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stock",
+                  "cash_gap",
+                  "payroll_taxes",
+                  "equipment",
+                  "contracts",
+                  "expansion",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "purposeText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purposetext"
+          },
+          "companyConfirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companyconfirmed"
+          },
+          "financials": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Financials"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consentBki": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consentbki"
+          },
+          "consentPersonalData": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consentpersonaldata"
+          },
+          "draftStep": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draftstep"
+          }
+        },
+        "type": "object",
+        "title": "ApplicationPatch"
+      },
+      "BkiLoanOut": {
+        "properties": {
+          "creditor": {
+            "type": "string",
+            "title": "Creditor"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "outstanding": {
+            "type": "integer",
+            "title": "Outstanding"
+          },
+          "monthlyPayment": {
+            "type": "integer",
+            "title": "Monthlypayment"
+          },
+          "maxOverdueDays": {
+            "type": "integer",
+            "title": "Maxoverduedays"
+          },
+          "openedAt": {
+            "type": "string",
+            "title": "Openedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "creditor",
+          "type",
+          "amount",
+          "outstanding",
+          "monthlyPayment",
+          "maxOverdueDays",
+          "openedAt"
+        ],
+        "title": "BkiLoanOut"
+      },
+      "BkiOut": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "inquiries90d": {
+            "type": "integer",
+            "title": "Inquiries90D"
+          },
+          "maxOverdueDays": {
+            "type": "integer",
+            "title": "Maxoverduedays"
+          },
+          "loans": {
+            "items": {
+              "$ref": "#/components/schemas/BkiLoanOut"
+            },
+            "type": "array",
+            "title": "Loans"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "title": "Fetchedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "inquiries90d",
+          "maxOverdueDays",
+          "loans",
+          "fetchedAt"
+        ],
+        "title": "BkiOut"
+      },
+      "Body_upload_api_v1_applications__app_id__documents_post": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "file"
+        ],
+        "title": "Body_upload_api_v1_applications__app_id__documents_post"
+      },
+      "CheckItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "egrul",
+              "transparent",
+              "turnover",
+              "bki",
+              "completeness",
+              "scoring"
+            ],
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "retrying",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "state"
+        ],
+        "title": "CheckItem"
+      },
       "CompanyOverviewOut": {
         "properties": {
           "company": {
@@ -539,6 +2843,272 @@
         ],
         "title": "CompanyShortOut"
       },
+      "Contact": {
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Fullname"
+          },
+          "position": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fullName",
+          "position"
+        ],
+        "title": "Contact"
+      },
+      "CreateApplication": {
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "maximum": 120.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Termmonths"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stock",
+                  "cash_gap",
+                  "payroll_taxes",
+                  "equipment",
+                  "contracts",
+                  "expansion",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "purposeText": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Purposetext",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "companyId",
+          "productCode",
+          "amount",
+          "termMonths"
+        ],
+        "title": "CreateApplication"
+      },
+      "DecisionOut": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "COUNTER_OFFER",
+              "MANUAL_REVIEW",
+              "REJECTED",
+              "NEEDS_INFO"
+            ],
+            "title": "Outcome"
+          },
+          "decidedBy": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "analyst"
+            ],
+            "title": "Decidedby"
+          },
+          "decidedAt": {
+            "type": "string",
+            "title": "Decidedat"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "advice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advice"
+          },
+          "alternativeProduct": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "working_capital",
+                  "overdraft",
+                  "credit_line",
+                  "investment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternativeproduct"
+          },
+          "analystComment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analystcomment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "decidedBy",
+          "decidedAt",
+          "explanation",
+          "reasons",
+          "advice"
+        ],
+        "title": "DecisionOut"
+      },
+      "DemoSettingsOut": {
+        "properties": {
+          "bkiDown": {
+            "type": "boolean",
+            "title": "Bkidown"
+          },
+          "speed": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              10
+            ],
+            "title": "Speed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bkiDown",
+          "speed"
+        ],
+        "title": "DemoSettingsOut"
+      },
+      "DemoSettingsPatch": {
+        "properties": {
+          "bkiDown": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bkidown"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  3,
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          }
+        },
+        "type": "object",
+        "title": "DemoSettingsPatch"
+      },
+      "DiscrepancyOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "declared": {
+            "type": "string",
+            "title": "Declared"
+          },
+          "actual": {
+            "type": "string",
+            "title": "Actual"
+          },
+          "deltaPct": {
+            "type": "integer",
+            "title": "Deltapct"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "high"
+            ],
+            "title": "Severity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "declared",
+          "actual",
+          "deltaPct",
+          "severity"
+        ],
+        "title": "DiscrepancyOut"
+      },
       "ErrorOut": {
         "properties": {
           "code": {
@@ -571,6 +3141,180 @@
         ],
         "title": "ErrorOut"
       },
+      "EventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Applicationid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "client",
+              "system",
+              "analyst"
+            ],
+            "title": "Actor"
+          },
+          "actorName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorname"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "fromStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DRAFT",
+                  "SUBMITTED",
+                  "CHECKING",
+                  "NEEDS_INFO",
+                  "SCORING",
+                  "MANUAL_REVIEW",
+                  "APPROVED",
+                  "COUNTER_OFFER",
+                  "REJECTED",
+                  "SIGNING",
+                  "DISBURSING",
+                  "ISSUED",
+                  "CANCELLED",
+                  "CLOSED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromstatus"
+          },
+          "toStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DRAFT",
+                  "SUBMITTED",
+                  "CHECKING",
+                  "NEEDS_INFO",
+                  "SCORING",
+                  "MANUAL_REVIEW",
+                  "APPROVED",
+                  "COUNTER_OFFER",
+                  "REJECTED",
+                  "SIGNING",
+                  "DISBURSING",
+                  "ISSUED",
+                  "CANCELLED",
+                  "CLOSED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tostatus"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "progress",
+              "action",
+              "success",
+              "negative",
+              "neutral"
+            ],
+            "title": "Tone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "applicationId",
+          "at",
+          "actor",
+          "title",
+          "tone"
+        ],
+        "title": "EventOut"
+      },
+      "Financials": {
+        "properties": {
+          "monthlyRevenue": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Monthlyrevenue"
+          },
+          "monthlyRevenueSource": {
+            "type": "string",
+            "enum": [
+              "egrul",
+              "bank",
+              "client",
+              "document"
+            ],
+            "title": "Monthlyrevenuesource"
+          },
+          "currentDebtPayment": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Currentdebtpayment"
+          },
+          "employees": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employees"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monthlyRevenue",
+          "monthlyRevenueSource",
+          "currentDebtPayment"
+        ],
+        "title": "Financials"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -583,6 +3327,118 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LoanOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Applicationid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "contractNumber": {
+            "type": "string",
+            "title": "Contractnumber"
+          },
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode"
+          },
+          "productTitle": {
+            "type": "string",
+            "title": "Producttitle"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "monthlyPayment": {
+            "type": "integer",
+            "title": "Monthlypayment"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signedat"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issuedat"
+          },
+          "signatureId": {
+            "type": "string",
+            "title": "Signatureid"
+          },
+          "documentHash": {
+            "type": "string",
+            "title": "Documenthash"
+          },
+          "outstanding": {
+            "type": "integer",
+            "title": "Outstanding"
+          },
+          "nextPaymentDate": {
+            "type": "string",
+            "title": "Nextpaymentdate"
+          },
+          "nextPaymentAmount": {
+            "type": "integer",
+            "title": "Nextpaymentamount"
+          },
+          "schedule": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleRow"
+            },
+            "type": "array",
+            "title": "Schedule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "applicationId",
+          "companyId",
+          "contractNumber",
+          "productCode",
+          "productTitle",
+          "amount",
+          "termMonths",
+          "rate",
+          "monthlyPayment",
+          "signedAt",
+          "issuedAt",
+          "signatureId",
+          "documentHash",
+          "outstanding",
+          "nextPaymentDate",
+          "nextPaymentAmount",
+          "schedule"
+        ],
+        "title": "LoanOut"
       },
       "LoginRequest": {
         "properties": {
@@ -604,6 +3460,152 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "NotificationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "progress",
+              "action",
+              "success",
+              "negative",
+              "neutral"
+            ],
+            "title": "Tone"
+          },
+          "applicationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicationid"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "title",
+          "body",
+          "tone",
+          "read"
+        ],
+        "title": "NotificationOut"
+      },
+      "OfferOut": {
+        "properties": {
+          "productCode": {
+            "type": "string",
+            "enum": [
+              "working_capital",
+              "overdraft",
+              "credit_line",
+              "investment"
+            ],
+            "title": "Productcode"
+          },
+          "productTitle": {
+            "type": "string",
+            "title": "Producttitle"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "counter"
+            ],
+            "title": "Kind"
+          },
+          "requestedAmount": {
+            "type": "integer",
+            "title": "Requestedamount"
+          },
+          "requestedTermMonths": {
+            "type": "integer",
+            "title": "Requestedtermmonths"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "minTermMonths": {
+            "type": "integer",
+            "title": "Mintermmonths"
+          },
+          "maxTermMonths": {
+            "type": "integer",
+            "title": "Maxtermmonths"
+          },
+          "maxMonthlyPayment": {
+            "type": "integer",
+            "title": "Maxmonthlypayment"
+          },
+          "maxAmount": {
+            "type": "integer",
+            "title": "Maxamount"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "monthlyPayment": {
+            "type": "integer",
+            "title": "Monthlypayment"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "productCode",
+          "productTitle",
+          "kind",
+          "requestedAmount",
+          "requestedTermMonths",
+          "amount",
+          "termMonths",
+          "minTermMonths",
+          "maxTermMonths",
+          "maxMonthlyPayment",
+          "maxAmount",
+          "rate",
+          "monthlyPayment",
+          "expiresAt"
+        ],
+        "title": "OfferOut"
       },
       "PreApprovedOut": {
         "properties": {
@@ -749,6 +3751,154 @@
         ],
         "title": "ProductOut",
         "description": "Совпадает с типом Product во frontend/src/api/types.ts."
+      },
+      "QueueItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname"
+          },
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "productTitle": {
+            "type": "string",
+            "title": "Producttitle"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "termMonths": {
+            "type": "integer",
+            "title": "Termmonths"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "CHECKING",
+              "NEEDS_INFO",
+              "SCORING",
+              "MANUAL_REVIEW",
+              "APPROVED",
+              "COUNTER_OFFER",
+              "REJECTED",
+              "SIGNING",
+              "DISBURSING",
+              "ISSUED",
+              "CANCELLED",
+              "CLOSED"
+            ],
+            "title": "Status"
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submittedat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          },
+          "waitingMinutes": {
+            "type": "integer",
+            "title": "Waitingminutes"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "companyName",
+          "inn",
+          "productTitle",
+          "amount",
+          "termMonths",
+          "status",
+          "submittedAt",
+          "updatedAt",
+          "waitingMinutes",
+          "flags"
+        ],
+        "title": "QueueItemOut"
+      },
+      "Reason": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "neutral"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Reason"
       },
       "RecommendRequest": {
         "properties": {
@@ -965,6 +4115,171 @@
         "title": "RegistryOut",
         "description": "CompanyRegistryData во frontend/src/api/types.ts."
       },
+      "RequiredDocument": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "financial_statements",
+              "bank_statement",
+              "lease_contract",
+              "equipment_invoice"
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "uploaded": {
+            "type": "boolean",
+            "title": "Uploaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "why",
+          "uploaded"
+        ],
+        "title": "RequiredDocument"
+      },
+      "ScheduleRow": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "payment": {
+            "type": "integer",
+            "title": "Payment"
+          },
+          "principal": {
+            "type": "integer",
+            "title": "Principal"
+          },
+          "interest": {
+            "type": "integer",
+            "title": "Interest"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "date",
+          "payment",
+          "principal",
+          "interest",
+          "balance"
+        ],
+        "title": "ScheduleRow"
+      },
+      "ScoringFactorOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "value",
+          "points",
+          "source"
+        ],
+        "title": "ScoringFactorOut"
+      },
+      "ScoringOut": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "title": "Grade"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/ScoringFactorOut"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "stopFactors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stopfactors"
+          },
+          "maxMonthlyPayment": {
+            "type": "integer",
+            "title": "Maxmonthlypayment"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "grade",
+          "modelVersion",
+          "factors",
+          "stopFactors",
+          "maxMonthlyPayment",
+          "limit",
+          "rate"
+        ],
+        "title": "ScoringOut"
+      },
       "SessionOut": {
         "properties": {
           "token": {
@@ -997,6 +4312,91 @@
         "title": "SessionOut",
         "description": "Совпадает с типом Session во frontend/src/api/types.ts."
       },
+      "SignRequest": {
+        "properties": {
+          "agree": {
+            "type": "boolean",
+            "title": "Agree",
+            "default": false
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Password",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SignRequest"
+      },
+      "SourcesOut": {
+        "properties": {
+          "egrul": {
+            "$ref": "#/components/schemas/RegistryOut"
+          },
+          "bki": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BkiOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transparent": {
+            "$ref": "#/components/schemas/TransparentOut"
+          },
+          "turnover": {
+            "items": {
+              "$ref": "#/components/schemas/TurnoverPointOut"
+            },
+            "type": "array",
+            "title": "Turnover"
+          }
+        },
+        "type": "object",
+        "required": [
+          "egrul",
+          "bki",
+          "transparent",
+          "turnover"
+        ],
+        "title": "SourcesOut"
+      },
+      "TransparentOut": {
+        "properties": {
+          "massAddress": {
+            "type": "boolean",
+            "title": "Massaddress"
+          },
+          "taxArrears": {
+            "type": "integer",
+            "title": "Taxarrears"
+          },
+          "employees": {
+            "type": "integer",
+            "title": "Employees"
+          },
+          "disqualifiedDirector": {
+            "type": "boolean",
+            "title": "Disqualifieddirector"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "title": "Fetchedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "massAddress",
+          "taxArrears",
+          "employees",
+          "disqualifiedDirector",
+          "fetchedAt"
+        ],
+        "title": "TransparentOut"
+      },
       "TurnoverPointOut": {
         "properties": {
           "month": {
@@ -1019,6 +4419,61 @@
           "outflow"
         ],
         "title": "TurnoverPointOut"
+      },
+      "UploadedDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "financial_statements",
+              "bank_statement",
+              "lease_contract",
+              "equipment_invoice"
+            ],
+            "title": "Code"
+          },
+          "fileName": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploadedat"
+          },
+          "extracted": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "fileName",
+          "size",
+          "uploadedAt"
+        ],
+        "title": "UploadedDocument"
       },
       "UserOut": {
         "properties": {

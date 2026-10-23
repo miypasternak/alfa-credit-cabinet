@@ -34,3 +34,34 @@ def floor_to(value: float, step: int = 100_000) -> int:
 
 def clamp(value: float, lo: float, hi: float) -> float:
     return min(max(value, lo), hi)
+
+
+def add_months(dt, months: int):
+    """Как Date.setMonth(getMonth() + n) в JS — с переносом дня (31 января + 1 мес. → 3 марта)."""
+    from datetime import timedelta
+
+    y, m = divmod(dt.month - 1 + months, 12)
+    return dt.replace(year=dt.year + y, month=m + 1, day=1) + timedelta(days=dt.day - 1)
+
+
+def build_schedule(amount: int, term_months: int, rate_yearly: float, issued_at) -> list[dict]:
+    """График аннуитетных платежей (порт buildSchedule из frontend/src/shared/lib/finance.ts)."""
+    monthly = monthly_payment(amount, term_months, rate_yearly)
+    r = rate_yearly / 12 / 100
+    rows: list[dict] = []
+    balance = amount
+    for n in range(1, term_months + 1):
+        interest = js_round(balance * r)
+        principal = balance if n == term_months else monthly - interest
+        balance = max(0, balance - principal)
+        rows.append(
+            {
+                "n": n,
+                "date": add_months(issued_at, n).isoformat(),
+                "payment": principal + interest,
+                "principal": principal,
+                "interest": interest,
+                "balance": balance,
+            }
+        )
+    return rows

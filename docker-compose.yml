@@ -1,7 +1,8 @@
 # Единая точка запуска: docker compose up --build  →  http://localhost:8080
 #   db       — PostgreSQL 16
 #   integrations — имитатор внешних систем (ЕГРЮЛ, БКИ, ФНС, АБС); http://localhost:8100/docs
-#   backend  — FastAPI: при старте миграции + демо-пользователи; Swagger: http://localhost:8000/docs
+#   backend  — FastAPI: при старте миграции + демо-данные; Swagger: http://localhost:8000/docs
+#   worker   — фоновый обработчик конвейера заявок (проверки, скоринг, решение, выдача)
 #   frontend — React + nginx. По умолчанию VITE_API_MODE=hybrid: модули из VITE_REAL_API — FastAPI, остальное — мок
 services:
   db:
@@ -43,6 +44,9 @@ services:
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo}
       INTEGRATIONS_URL: http://integrations:8100
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -52,12 +56,30 @@ services:
       - "8000:8000"
     restart: unless-stopped
 
+  worker:
+    build: ./backend
+    entrypoint: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      DATABASE_URL: postgresql+asyncpg://app:${DB_PASSWORD:-app}@db:5432/credit
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-change-0123456789abcdef}
+      INTEGRATIONS_URL: http://integrations:8100
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      backend:
+        condition: service_healthy   # миграции уже применены бэкендом
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./frontend
       args:
         VITE_API_MODE: ${VITE_API_MODE:-hybrid}
-        VITE_REAL_API: ${VITE_REAL_API:-/auth,/products,/companies}
+        VITE_REAL_API: ${VITE_REAL_API:-/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo}
         VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
     depends_on:
       backend:
@@ -68,3 +90,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

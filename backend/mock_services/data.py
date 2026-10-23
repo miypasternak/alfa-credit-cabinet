@@ -247,6 +247,8 @@ def build() -> dict[str, dict]:
                 "disqualified_director": c["fns"]["disq"],
             },
             "core": {"balance": c["balance"], "turnover": gen_turnover(base, growth, months, seed, noise)},
+            # выручка, которую «распознаёт» OCR из отчётности (только для молодого бизнеса — как во фронтенд-моке)
+            "document_revenue": c.get("document_revenue"),
         }
     return out
 

@@ -102,6 +102,8 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
   const patch = usePatchApplication(app.id);
   const action = useApplicationAction(app.id);
   const dirty = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const submitting = useRef(false);
   const idemKey = useRef<string>(sessionStorageKey(app.id));
   const product = products.find((p) => p.code === form.productCode) ?? products[0];
   const bankRevenue = useRef(app.financials?.monthlyRevenueSource === 'bank' ? app.financials.monthlyRevenue : null).current;
@@ -121,16 +123,19 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
 
   // Автосохранение черновика (debounce)
   useEffect(() => {
-    if (!dirty.current) return;
+    if (!dirty.current || submitting.current) return;
     setSaveState('saving');
-    const t = setTimeout(() => {
+    saveTimer.current = setTimeout(() => {
+      if (submitting.current) return; // после отправки черновик менять нельзя (сервер ответит 409)
       patch.mutate(form as ApplicationPatch, { onSuccess: () => setSaveState('saved'), onError: () => setSaveState('error') });
     }, 650);
-    return () => clearTimeout(t);
+    return () => clearTimeout(saveTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form]);
 
+  /** Явное сохранение (переход по шагам, отправка): отменяет отложенное, чтобы не было лишнего запроса */
   const flush = async (extra?: ApplicationPatch) => {
+    clearTimeout(saveTimer.current);
     setSaveState('saving');
     try {
       await patch.mutateAsync({ ...form, ...extra });
@@ -158,6 +163,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
 
   const submit = async () => {
     await flush();
+    submitting.current = true;
     try {
       await action.mutateAsync({ path: 'submit', idempotencyKey: idemKey.current });
       toast.success('Заявка отправлена', { description: 'Следите за проверкой — статус обновляется сам.' });
@@ -169,6 +175,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
         const first = Math.min(...Object.keys(d).map((k) => FIELD_STEP[k] ?? 4));
         setParams({ step: String(first) });
       }
+      submitting.current = false;
       toast.error((e as Error).message);
     }
   };

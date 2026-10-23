@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,7 +15,16 @@ from app.integrations.client import close_sources
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    stop = asyncio.Event()
+    task = None
+    if get_settings().embedded_worker:  # для локального запуска без отдельного процесса воркера
+        from app.worker import run_forever
+
+        task = asyncio.create_task(run_forever(stop))
     yield
+    stop.set()
+    if task:
+        await task
     await close_sources()
     await dispose_engine()
 
@@ -25,7 +35,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Кредитный кабинет МСБ — API",
         version="0.1.0",
-        description="API кредитного конвейера: авторизация, каталог продуктов, данные компании, интеграции.",
+        description="Кредитный конвейер МСБ: вход, продукты, компании, заявки, кредиты, кабинет банка.",
         lifespan=lifespan,
         docs_url="/docs",
         openapi_url="/openapi.json",

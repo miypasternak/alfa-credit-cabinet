@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     integrations_retries: int = 2
     integrations_cache_ttl_s: int = 30
 
+    # Конвейер заявок
+    pipeline_step_seconds: float = 1.5  # базовая пауза между шагами (делится на скорость демо)
+    worker_poll_seconds: float = 0.5
+    embedded_worker: bool = False  # true — воркер внутри API (удобно для локального запуска без compose)
+
+    # Документы
+    upload_dir: str = "./data/uploads"
+    max_upload_mb: int = 15
+
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
     @field_validator("jwt_secret")

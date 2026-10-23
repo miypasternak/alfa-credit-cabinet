@@ -18,7 +18,8 @@ COPY app ./app
 COPY mock_services ./mock_services
 
 # убираем CRLF, если файл пришёл из Windows
-RUN sed -i "s/\r$//" docker-entrypoint.sh && useradd --uid 10001 --no-create-home app && chmod +x docker-entrypoint.sh
+RUN sed -i "s/\r$//" docker-entrypoint.sh && useradd --uid 10001 --no-create-home app && chmod +x docker-entrypoint.sh \
+    && mkdir -p /data/uploads && chown -R app:app /data
 USER app
 ENV PATH="/opt/venv/bin:$PATH"
 EXPOSE 8000

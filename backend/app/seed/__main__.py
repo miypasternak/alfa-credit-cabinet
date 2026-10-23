@@ -17,6 +17,7 @@ from app.core.logging import setup_logging
 from app.core.security import hash_password
 from app.db.session import dispose_engine, get_sessionmaker
 from app.models import Company, CompanyMember, User
+from app.seed.applications import seed_demo_applications
 from app.seed.data import COMPANIES, USERS, as_uuid
 
 log = logging.getLogger("seed")
@@ -89,7 +90,8 @@ async def main() -> None:
         return
     async with get_sessionmaker()() as session:
         result = await seed(session, reset_passwords=args.reset_passwords)
-    log.info(f"seed done: создано компаний {result['companies']}, пользователей {result['users']}")
+        apps = await seed_demo_applications(session)
+    log.info(f"seed done: создано компаний {result['companies']}, пользователей {result['users']}, демо-заявок {apps}")
     await dispose_engine()
 
 

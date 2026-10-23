@@ -24,6 +24,7 @@ SYSTEM_NAMES = {
     "bki": "бюро кредитных историй",
     "fns": "ФНС «Прозрачный бизнес»",
     "core": "автоматизированная банковская система",
+    "ocr": "сервис распознавания документов",
 }
 
 
@@ -43,14 +44,24 @@ class SourcesClient:
         self.cache_ttl_s = cache_ttl_s
         self._cache: dict[str, tuple[float, Any]] = {}
 
-    async def _get(self, system: str, path: str, *, allow_404: bool = False) -> Any:
+    def invalidate(self, prefix: str) -> None:
+        for key in [k for k in self._cache if k.startswith(prefix)]:
+            del self._cache[key]
+
+    async def _get(self, system: str, path: str, *, allow_404: bool = False, fresh: bool = False) -> Any:
+        return await self._request("GET", system, path, allow_404=allow_404, fresh=fresh)
+
+    async def _request(
+        self, method: str, system: str, path: str, *, json: Any = None, allow_404: bool = False, fresh: bool = False
+    ) -> Any:
         key = f"{system}:{path}"
-        if self.cache_ttl_s and (hit := self._cache.get(key)) and hit[0] > time.monotonic():
+        cacheable = method == "GET" and self.cache_ttl_s > 0
+        if cacheable and not fresh and (hit := self._cache.get(key)) and hit[0] > time.monotonic():
             return hit[1]
         last = "unknown"
         for attempt in range(self.retries + 1):
             try:
-                r = await self.http.get(path)
+                r = await self.http.request(method, path, json=json)
                 if r.status_code == 404 and allow_404:
                     data = None
                 elif r.status_code >= 500:
@@ -59,7 +70,7 @@ class SourcesClient:
                 else:
                     r.raise_for_status()
                     data = r.json()
-                if self.cache_ttl_s:
+                if cacheable:
                     self._cache[key] = (time.monotonic() + self.cache_ttl_s, data)
                 return data
             except httpx.HTTPStatusError as e:
@@ -79,8 +90,8 @@ class SourcesClient:
 
     # ------------------------------------------------------------------ адаптеры
 
-    async def registry(self, inn: str) -> Registry:
-        d = await self._get("egrul", f"/egrul/{inn}")
+    async def registry(self, inn: str, *, fresh: bool = False) -> Registry:
+        d = await self._get("egrul", f"/egrul/{inn}", fresh=fresh)
         name: str = d["name_short"]
         legal_form = "ИП" if len(inn) == 12 else "АО" if name.startswith(("АО", "ПАО")) else "ООО"
         return Registry(
@@ -97,8 +108,8 @@ class SourcesClient:
             status="active" if d["status"] == "ДЕЙСТВУЮЩЕЕ" else "liquidating",
         )
 
-    async def bki(self, inn: str) -> BkiReport:
-        d = await self._get("bki", f"/bki/{inn}")
+    async def bki(self, inn: str, *, fresh: bool = False) -> BkiReport:
+        d = await self._get("bki", f"/bki/{inn}", fresh=fresh)
         loans = [
             BkiLoan(
                 creditor=x["creditor"],
@@ -115,8 +126,8 @@ class SourcesClient:
             score=d["score"], inquiries_90d=d["inquiries_90d"], max_overdue_days=d["max_overdue_days"], loans=loans
         )
 
-    async def transparent(self, inn: str) -> TransparentBusiness:
-        d = await self._get("fns", f"/fns/transparent/{inn}")
+    async def transparent(self, inn: str, *, fresh: bool = False) -> TransparentBusiness:
+        d = await self._get("fns", f"/fns/transparent/{inn}", fresh=fresh)
         return TransparentBusiness(
             mass_address=d["mass_address"],
             tax_arrears=d["tax_arrears"],
@@ -124,14 +135,40 @@ class SourcesClient:
             disqualified_director=d["disqualified_director"],
         )
 
-    async def account(self, inn: str) -> Account | None:
+    async def account(self, inn: str, *, fresh: bool = False) -> Account | None:
         """None — компания не обслуживается в банке (нет счёта)."""
-        d = await self._get("core", f"/core-banking/accounts/{inn}", allow_404=True)
+        d = await self._get("core", f"/core-banking/accounts/{inn}", allow_404=True, fresh=fresh)
         if d is None:
             return None
         return Account(
             balance=d["balance"], turnover=[TurnoverPoint(t["month"], t["inflow"], t["outflow"]) for t in d["turnover"]]
         )
+
+    async def recognize_document(self, inn: str, code: str, file_name: str) -> tuple[dict[str, str], int | None]:
+        """OCR: ключевые поля для показа + выручка в месяц, если документ её содержит."""
+        d = await self._request(
+            "POST", "ocr", "/ocr/recognize", json={"inn": inn, "code": code, "file_name": file_name}
+        )
+        return d["fields"], d.get("revenue_monthly")
+
+    async def credit_account(self, inn: str, amount: int, reference: str) -> int:
+        """Зачисление на расчётный счёт. Повтор с тем же reference безопасен — деньги не задвоятся."""
+        d = await self._request(
+            "POST", "core", f"/core-banking/accounts/{inn}/credit", json={"amount": amount, "reference": reference}
+        )
+        self.invalidate(f"core:/core-banking/accounts/{inn}")
+        return d["balance"]
+
+    # --- управление имитатором (только демо-режим)
+    async def set_control(self, **control: Any) -> dict:
+        current = (await self.http.get("/_control")).json()
+        r = await self.http.put("/_control", json={**current, **control})
+        self._cache.clear()
+        return r.json()
+
+    async def reset_simulator(self) -> None:
+        await self.http.post("/_reset")
+        self._cache.clear()
 
 
 _client: SourcesClient | None = None

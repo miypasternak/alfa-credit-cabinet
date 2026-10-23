@@ -284,3 +284,10 @@ def decide(
         alternative_product=None if product.code == "overdraft" else "overdraft",
     )
     return DecisionOutput("REJECTED", d, None, max_pay, 0, rate)
+
+
+def counter_amount_at(
+    offer_max_pay: float, offer_rate: float, requested: int, max_amount: int, product: ProductSpec, term: int
+) -> int:
+    """Сумма контрпредложения при выбранном клиентом сроке — та же формула, что на фронте."""
+    return min(requested, max_amount, limit_at(product, offer_max_pay, term, offer_rate))

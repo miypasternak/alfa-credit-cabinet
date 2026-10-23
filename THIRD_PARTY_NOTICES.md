@@ -33,6 +33,7 @@
 | email-validator | Unlicense | проверка email |
 | Uvicorn | BSD-3-Clause | ASGI-сервер |
 | HTTPX | BSD-3-Clause | HTTP-клиент к внешним системам |
+| python-multipart | Apache-2.0 | загрузка документов (multipart/form-data) |
 | pytest, pytest-asyncio, aiosqlite, Ruff (dev) | MIT / Apache-2.0 / MIT / MIT | тесты и линтер |
 | uv | MIT / Apache-2.0 | менеджер зависимостей |
 | PostgreSQL (Docker-образ) | PostgreSQL License | СУБД |

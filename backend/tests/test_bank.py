@@ -1,0 +1,113 @@
+from app.db.session import get_sessionmaker
+from app.seed.applications import seed_demo_applications
+from tests.helpers import auth, drain, get_app, scenario
+
+BANK = "/api/v1/bank"
+
+
+async def test_factory_manual_review_and_analyst_counter(client, sources):
+    h, app = await scenario(
+        client, sources, "factory", "investment", 25_000_000, 60, purpose="equipment", revenue=12_000_000
+    )
+    assert app["status"] == "MANUAL_REVIEW"
+    a = await auth(client, "analyst")
+
+    queue = (await client.get(f"{BANK}/queue", headers=a)).json()
+    item = next(q for q in queue if q["id"] == app["id"])
+    assert "Расхождение данных" in item["flags"] and "Выше лимита автомата" in item["flags"] and item["grade"] in "AB"
+
+    view = (await client.get(f"{BANK}/applications/{app['id']}", headers=a)).json()
+    assert view["scoring"]["modelVersion"] == "scorecard-v1.2"
+    disc = {d["field"]: d for d in view["discrepancies"]}
+    assert 25 <= disc["monthlyRevenue"]["deltaPct"] <= 40
+    assert view["sources"]["egrul"]["inn"] == "6623014563" and len(view["sources"]["turnover"]) == 12
+    assert any(x.startswith("⚠ Выручка") for x in view["aiSummary"])
+
+    base = {"action": "counter", "amount": 20_000_000, "termMonths": 60, "comment": "Сумма снижена с учётом оборотов"}
+    stale = await client.post(
+        f"{BANK}/applications/{app['id']}/decision",
+        headers=a,
+        json={**base, "version": view["application"]["version"] - 1},
+    )
+    assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
+    no_comment = await client.post(
+        f"{BANK}/applications/{app['id']}/decision",
+        headers=a,
+        json={**base, "comment": " ", "version": view["application"]["version"]},
+    )
+    assert no_comment.status_code == 422
+    r = await client.post(
+        f"{BANK}/applications/{app['id']}/decision", headers=a, json={**base, "version": view["application"]["version"]}
+    )
+    assert r.status_code == 200 and r.json()["application"]["status"] == "COUNTER_OFFER"
+
+    mine = await get_app(client, h, app["id"])
+    assert mine["status"] == "COUNTER_OFFER" and mine["offer"]["amount"] == 20_000_000
+    assert (
+        mine["decision"]["decidedBy"] == "analyst"
+        and mine["decision"]["analystComment"] == "Сумма снижена с учётом оборотов"
+    )
+
+    notes = (await client.get("/api/v1/notifications", headers=h)).json()
+    assert any("специалист предложил" in n["title"] for n in notes)
+    analyst_notes = (await client.get("/api/v1/notifications", headers=a)).json()
+    assert any("передана кредитному специалисту" in n["title"] for n in analyst_notes)
+
+
+async def test_analyst_requests_documents(client, sources):
+    h, app = await scenario(client, sources, "factory", "investment", 25_000_000, 60, purpose="equipment")
+    a = await auth(client, "analyst")
+    version = (await client.get(f"{BANK}/applications/{app['id']}", headers=a)).json()["application"]["version"]
+    r = await client.post(
+        f"{BANK}/applications/{app['id']}/decision",
+        headers=a,
+        json={
+            "action": "request_info",
+            "documents": ["equipment_invoice"],
+            "comment": "Нужен счёт",
+            "version": version,
+        },
+    )
+    assert r.json()["application"]["status"] == "NEEDS_INFO"
+    mine = await get_app(client, h, app["id"])
+    assert [d["code"] for d in mine["requiredDocuments"]] == ["equipment_invoice"]
+
+
+async def test_decision_only_in_manual_review(client, sources):
+    _, app = await scenario(client, sources, "coffee", "working_capital", 1_500_000, 12)
+    a = await auth(client, "analyst")
+    r = await client.post(
+        f"{BANK}/applications/{app['id']}/decision",
+        headers=a,
+        json={"action": "reject", "comment": "x", "version": app["version"]},
+    )
+    assert r.status_code == 409
+
+
+async def test_seeded_queue_and_loan(client, sources):
+    async with get_sessionmaker()() as s:
+        assert await seed_demo_applications(s) == 3
+        assert await seed_demo_applications(s) == 0  # идемпотентно
+    await drain(sources)
+    a = await auth(client, "analyst")
+    queue = {q["companyName"]: q for q in (await client.get(f"{BANK}/queue", headers=a)).json()}
+    assert queue["ООО «ГрадСтрой»"]["status"] == "MANUAL_REVIEW"
+    assert queue["ИП Кузнецов Р. А."]["status"] == "MANUAL_REVIEW"
+    h = await auth(client, "coffee")
+    loans = (
+        await client.get("/api/v1/loans", headers=h, params={"companyId": "d38625fb-37ac-5bda-891e-27fba669438b"})
+    ).json()
+    assert len(loans) == 1 and loans[0]["contractNumber"] == "КД-2026-000817" and loans[0]["outstanding"] < 800_000
+
+
+async def test_demo_reset(client, sources):
+    await scenario(client, sources, "coffee", "working_capital", 1_500_000, 12)
+    assert (await client.post("/api/v1/demo/reset")).status_code == 204
+    h = await auth(client, "coffee")
+    apps = (
+        await client.get(
+            "/api/v1/applications", headers=h, params={"companyId": "d38625fb-37ac-5bda-891e-27fba669438b"}
+        )
+    ).json()
+    assert [x["number"] for x in apps] == ["1041"]  # осталась только демо-заявка с выданным кредитом
+    assert (await client.get("/api/v1/demo/settings")).json() == {"bkiDown": False, "speed": 1}

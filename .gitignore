@@ -31,3 +31,6 @@ data_science/models/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Загруженные документы (локальный запуск)
+backend/data/

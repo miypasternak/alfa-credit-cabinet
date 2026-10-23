@@ -11,6 +11,14 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "appId",
+      "value": ""
+    },
+    {
+      "key": "analystToken",
+      "value": ""
     }
   ],
   "item": [
@@ -213,6 +221,312 @@
         ],
         "url": "{{baseUrl}}/api/v1/companies/4ea66ea6-8c0a-5673-8d67-fa7a61e6652f/overview"
       }
+    },
+    {
+      "name": "Модуль 3: заявка от черновика до выдачи",
+      "item": [
+        {
+          "name": "Вход: coffee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Заявки компании",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Создать черновик (оборотные, 1 млн / 12 мес)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"productCode\": \"working_capital\", \"amount\": 1000000, \"termMonths\": 12, \"purpose\": \"stock\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('appId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Автосохранение: подтвердить данные и согласия",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyConfirmed\": true, \"consentBki\": true, \"consentPersonalData\": true}"
+            }
+          }
+        },
+        {
+          "name": "Отправить (Idempotency-Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/submit"
+          }
+        },
+        {
+          "name": "Журнал событий (повторите через 10–15 с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/events"
+          }
+        },
+        {
+          "name": "Заявка: статус и оффер",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}"
+          }
+        },
+        {
+          "name": "Принять условия",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/offer/accept",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Подписать (ПЭП)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/sign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"agree\": true, \"password\": \"demo\"}"
+            }
+          }
+        },
+        {
+          "name": "Кредиты и график",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/loans?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Уведомления",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications"
+          }
+        },
+        {
+          "name": "Вход: analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"analyst@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('analystToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Очередь аналитика",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/queue?filter=all"
+          }
+        },
+        {
+          "name": "Карточка заявки для аналитика",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/applications/{{appId}}"
+          }
+        },
+        {
+          "name": "Демо: включить сбой БКИ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/demo/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bkiDown\": true}"
+            }
+          }
+        },
+        {
+          "name": "Демо: выключить сбой БКИ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/demo/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bkiDown\": false}"
+            }
+          }
+        }
+      ]
     },
     {
       "name": "Выход на всех устройствах",

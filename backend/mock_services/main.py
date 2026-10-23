@@ -80,6 +80,84 @@ async def core_banking(inn: str) -> dict:
     return DATA[inn]["core"]
 
 
+def _fmt(n: float) -> str:
+    return f"{round(n):,}".replace(",", "\u00a0") + "\u00a0₽"
+
+
+class OcrRequest(BaseModel):
+    inn: str
+    code: str
+    file_name: str
+
+
+@app.post("/ocr/recognize")
+async def ocr(req: OcrRequest) -> dict:
+    """Сервис распознавания документов: ключевые поля + выручка (если документ её содержит)."""
+    _valid_inn(req.inn)
+    await _chaos("ocr")
+    d = DATA.get(req.inn)
+    turnover = d["core"]["turnover"] if d else []
+    avg = sum(t["inflow"] for t in turnover[-6:]) / max(1, len(turnover[-6:])) if turnover else 0
+    doc_rev = d.get("document_revenue") if d else None
+    rev = doc_rev or avg
+    match req.code:
+        case "financial_statements":
+            fields = {
+                "Период": "с даты регистрации по последний квартал",
+                "Выручка": _fmt(rev * 5),
+                "Чистая прибыль": _fmt(rev * 5 * 0.09),
+                "Кредиторская задолженность": _fmt(rev * 0.4),
+            }
+        case "bank_statement":
+            fields = {
+                "Банк": "ПАО «Пример Банк»",
+                "Период": "6 месяцев",
+                "Средние поступления в месяц": _fmt(rev - avg if rev - avg > 0 else rev * 0.3),
+            }
+        case "equipment_invoice":
+            fields = {
+                "Поставщик": "ООО «СтанкоИмпорт»",
+                "Предмет": "Токарный обрабатывающий центр с ЧПУ",
+                "Стоимость": _fmt(25_000_000),
+            }
+        case "lease_contract":
+            fields = {"Арендодатель": "ООО «Бизнес-Парк»", "Срок аренды": "до 31.12.2028"}
+        case _:
+            raise HTTPException(400, "Неизвестный тип документа")
+    revenue = doc_rev if req.code in ("financial_statements", "bank_statement") else None
+    return {"fields": fields, "revenue_monthly": revenue, "confidence": 0.93}
+
+
+class CreditRequest(BaseModel):
+    amount: int
+    reference: str  # идентификатор операции — повтор с тем же reference не зачисляет деньги второй раз
+
+
+_credited: set[str] = set()
+
+
+@app.post("/core-banking/accounts/{inn}/credit")
+async def credit(inn: str, req: CreditRequest) -> dict:
+    _valid_inn(inn)
+    await _chaos("core")
+    if inn not in DATA:
+        raise HTTPException(404, "Клиент не обслуживается в банке")
+    if req.reference not in _credited:
+        _credited.add(req.reference)
+        DATA[inn]["core"]["balance"] += req.amount
+    return {"balance": DATA[inn]["core"]["balance"], "reference": req.reference}
+
+
+@app.post("/_reset")
+async def reset() -> dict:
+    """Сброс демо-данных имитатора (остатки на счетах) и режима сбоев."""
+    global DATA, control
+    DATA = build()
+    _credited.clear()
+    control = Control()
+    return {"status": "reset"}
+
+
 @app.get("/_control")
 async def get_control() -> Control:
     return control

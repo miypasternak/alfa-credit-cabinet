@@ -7,6 +7,7 @@ import tempfile
 os.environ.setdefault("JWT_SECRET", "test-secret-0123456789-0123456789-abcdef")
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
+os.environ.setdefault("UPLOAD_DIR", f"{tempfile.gettempdir()}/alfa_uploads_test")
 _db = os.environ.get("TEST_DATABASE_URL") or f"sqlite+aiosqlite:///{tempfile.gettempdir()}/alfa_auth_test.db"
 os.environ["DATABASE_URL"] = _db
 
@@ -51,7 +52,7 @@ async def db():
         session.add_all(Product(**p) for p in PRODUCTS)
         await session.commit()
         await seed(session)
-    mock_external.control = mock_external.Control()
+    await mock_external.reset()
     yield
     await dispose_engine()
 
