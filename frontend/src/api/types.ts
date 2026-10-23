@@ -268,7 +268,17 @@ export interface Application {
   allowedActions: ClientAction[];
 }
 
-export type ClientAction = 'edit' | 'submit' | 'cancel' | 'upload_docs' | 'provide_info' | 'accept_offer' | 'decline_offer' | 'sign';
+export type ClientAction = 'edit' | 'submit' | 'cancel' | 'upload_docs' | 'provide_info' | 'accept_offer' | 'decline_offer' | 'sign' | 'delete';
+
+export type ApplicationScope = 'active' | 'finished' | 'all';
+
+/** Страница списка заявок со счётчиками разделов */
+export interface ApplicationPage {
+  items: Application[];
+  total: number;
+  nextOffset: number | null;
+  counts: { active: number; finished: number; deletable: number };
+}
 
 export type ApplicationPatch = Partial<
   Pick<
@@ -357,6 +367,8 @@ export interface FeedItem {
   reason: string;
   score: number;
   link?: { label: string; to: string };
+  /** Можно ли скрыть: события по заявкам и напоминание о платеже скрыть нельзя */
+  hideable?: boolean;
 }
 
 export interface Notification {
@@ -375,6 +387,8 @@ export interface AssistantRequest {
   companyId: string;
   message: string;
   context?: { page?: string; applicationId?: string };
+  /** Последние реплики диалога — для уточнений вроде «А если на 2 года?» */
+  history?: { role: 'user' | 'assistant'; content: string }[];
 }
 
 export interface AssistantReply {

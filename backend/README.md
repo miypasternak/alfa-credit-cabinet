@@ -237,7 +237,7 @@ uv run python -m app.worker          # отдельный терминал
 ### Шаг 23. Помощник (`app/services/assistant`)
 * **Правила** (`rules.py`, порт из фронта): разбор свободного текста («2 млн на оборудование, верну за 2 года» → сумма, срок, цель),
   подбор продукта, словарь терминов, статус заявки, объяснение решения и пересчёт контрпредложения по сроку.
-* **LLM** (`llm.py`, необязательно): модель с открытыми весами через Ollama только *формулирует* ответ по проверенным фактам.
+* **LLM** (`llm.py`, необязательно): модель с открытыми весами через любой OpenAI-совместимый сервер (`/v1/chat/completions`) только *формулирует* ответ по проверенным фактам.
   Подбор и все цифры — от правил. Защита: ответ с числом, которого нет в фактах, отбрасывается; при ошибке или таймауте — ответ
   правил, и модель не вызывается 30 с. В модель не передаётся ФИО/название компании, у неё нет инструментов и доступа к данным.
 * Ограничение 20 вопросов в минуту на пользователя (`429`), в журнал пишутся намерение, режим и задержка — без текста вопроса.
@@ -245,9 +245,10 @@ uv run python -m app.worker          # отдельный терминал
 Включить LLM локально:
 ```bash
 ollama pull qwen2.5:7b           # или qwen2.5:1.5b для слабого ноутбука
-ASSISTANT_LLM_URL=http://localhost:11434 uv run uvicorn app.main:app --reload
+ASSISTANT_LLM_BASE_URL=http://localhost:11434/v1 uv run uvicorn app.main:app --reload
+# свой сервер или провайдер: ASSISTANT_LLM_BASE_URL=https://…/v1 ASSISTANT_LLM_API_KEY=… ASSISTANT_LLM_MODEL=…
 ```
-В Docker: `ASSISTANT_LLM_URL=http://ollama:11434` в `.env` и `docker compose --profile llm up --build`.
+В Docker: `ASSISTANT_LLM_BASE_URL=http://ollama:11434/v1` в `.env` и `docker compose --profile llm up --build`.
 
 ### Шаг 24. API модуля
 | Метод | Путь | Доступ | Что делает |
@@ -257,6 +258,33 @@ ASSISTANT_LLM_URL=http://localhost:11434 uv run uvicorn app.main:app --reload
 | POST | `/api/v1/assistant/chat` | клиент | ответ помощника: `mode=llm` или `rules`; `429` при частых вопросах |
 | GET / POST | `/api/v1/bank/news` | аналитик | редакция ленты: список, новый материал (ссылки — только внутрь кабинета) |
 | PATCH | `/api/v1/bank/news/{id}` | аналитик | изменить или снять материал (`isActive: false`) |
+
+## Пакет доработок по ответам организаторов
+
+### Шаг 25. Рыночные ставки (миграция `0005`)
+Ставки «от» подняты выше ключевой ставки ЦБ (14%): инвестиционный 17,5%, оборотный 18,5%, кредитная линия 19%, овердрафт 20%.
+Обоснование — `docs/scoring.md`.
+
+### Шаг 26. Удаление заявок из списка и постраничный вывод (миграция `0006`)
+| Метод | Путь | Что делает |
+|---|---|---|
+| GET | `/api/v1/applications?companyId=&scope=active\|finished\|all&limit=&offset=` | список без удалённых клиентом |
+| GET | `/api/v1/applications/page?companyId=&scope=&limit=12&offset=` | страница + счётчики разделов (`counts.active / finished / deletable`) |
+| DELETE | `/api/v1/applications/{id}` | убрать отменённую (`CANCELLED`) или закрытую (`CLOSED`) заявку из списка; иначе `409` |
+| POST | `/api/v1/applications/delete-finished?companyId=` | убрать все отменённые и закрытые разом |
+
+Удаление мягкое (`archived_at`): клиент заявку больше не видит (в том числе в уведомлениях и помощнике), у банка она остаётся
+с записью «Клиент удалил заявку из своего списка». Отменённые сами пропадают из списка через `CANCELLED_AUTOHIDE_DAYS` дней.
+
+### Шаг 27. Лента и помощник
+* `GET /api/v1/feed/hidden`, `DELETE /api/v1/feed/{id}/hide` — список скрытых карточек и возврат. Поле `hideable`:
+  события по заявкам и напоминание о платеже скрыть нельзя (`422 not_hideable`).
+* Помощник понимает вопросы с кнопок-подсказок (что происходит, сколько ждать, чем рискую при отказе, как подготовиться),
+  термины без «что такое» («Нужен ли залог?») и уточнения с памятью диалога: запрос принимает `history` — последние реплики.
+* LLM — по OpenAI-совместимому API; защита от выдуманных чисел проверяет и проценты любого размера.
+
+### Шаг 28. Нагрузочный прогон
+`uv run python scripts/loadtest.py` — задержки чтения и пропускная способность конвейера. Цели и результаты — `docs/performance.md`.
 
 ## Режимы фронтенда
 
@@ -269,4 +297,5 @@ ASSISTANT_LLM_URL=http://localhost:11434 uv run uvicorn app.main:app --reload
 `MAX_FAILED_LOGINS` (5), `LOCKOUT_MINUTES` (15), `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD`, `CORS_ORIGINS`,
 `INTEGRATIONS_URL` (http://localhost:8100), `INTEGRATIONS_TIMEOUT_S`, `INTEGRATIONS_RETRIES`, `INTEGRATIONS_CACHE_TTL_S`,
 `PIPELINE_STEP_SECONDS` (1.5), `WORKER_POLL_SECONDS`, `EMBEDDED_WORKER`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`,
-`ASSISTANT_LLM_URL` (пусто — режим правил), `ASSISTANT_LLM_MODEL` (qwen2.5:7b), `ASSISTANT_LLM_TIMEOUT_S`, `ASSISTANT_RATE_PER_MINUTE`.
+`ASSISTANT_LLM_BASE_URL` (пусто — режим правил), `ASSISTANT_LLM_API_KEY`, `ASSISTANT_LLM_MODEL` (qwen2.5:7b), `ASSISTANT_LLM_TIMEOUT_S`, `ASSISTANT_RATE_PER_MINUTE`,
+`CANCELLED_AUTOHIDE_DAYS` (30), `WEB_CONCURRENCY` (число процессов API в Docker, 1).

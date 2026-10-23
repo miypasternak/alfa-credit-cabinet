@@ -44,12 +44,16 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 0.5
     embedded_worker: bool = False  # true — воркер внутри API (удобно для локального запуска без compose)
 
+    # Отменённые клиентом заявки сами пропадают из его списка через N дней (0 — только вручную)
+    cancelled_autohide_days: int = 30
+
     # Документы
     upload_dir: str = "./data/uploads"
     max_upload_mb: int = 15
 
-    # Помощник: LLM с открытыми весами через Ollama. Пусто — только режим правил.
-    assistant_llm_url: str = ""  # например, http://ollama:11434
+    # Помощник: LLM с открытыми весами через OpenAI-совместимый API. Пусто — только режим правил.
+    assistant_llm_base_url: str = ""  # Ollama: http://ollama:11434/v1 · vLLM: http://host:8000/v1
+    assistant_llm_api_key: SecretStr = SecretStr("")  # для Ollama не нужен
     assistant_llm_model: str = "qwen2.5:7b"
     assistant_llm_timeout_s: float = 25.0
     assistant_rate_per_minute: int = 20

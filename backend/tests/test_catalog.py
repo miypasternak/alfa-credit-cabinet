@@ -26,7 +26,9 @@ async def test_products_are_public_and_match_contract(client):
     items = r.json()
     assert [p["code"] for p in items] == ["working_capital", "overdraft", "credit_line", "investment"]
     assert set(items[0]) == PRODUCT_KEYS
-    assert items[0]["rateFrom"] == 12.8 and items[3]["requiresPledge"] is True
+    assert items[0]["rateFrom"] == 18.5 and items[3]["requiresPledge"] is True
+    # условия рыночные: минимальная ставка каждого продукта выше ключевой ставки ЦБ (14%)
+    assert all(p["rateFrom"] > 14 for p in items)
 
 
 async def test_recommend_by_purpose(client):
@@ -38,7 +40,7 @@ async def test_recommend_by_purpose(client):
     assert (await rec(purpose="equipment", amount=25_000_000))["productCode"] == "investment"
     assert (await rec(purpose="equipment", amount=1_000_000))["productCode"] == "working_capital"
     r = await rec(purpose="stock", amount=1_500_000, termMonths=12)
-    assert r["productCode"] == "working_capital" and r["monthlyPayment"] == 133_835  # то же значение считает фронт
+    assert r["productCode"] == "working_capital" and r["monthlyPayment"] == 137_877  # то же значение считает фронт
     assert set(r) == {
         "productCode",
         "productTitle",

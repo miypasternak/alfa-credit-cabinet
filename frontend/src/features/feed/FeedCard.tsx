@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { ArrowRight, EyeOff, Info, Lightbulb, Newspaper, Bell } from 'lucide-react';
 import type { FeedItem } from '@/api/types';
-import { useHideFeedItem } from '@/api/hooks';
+import { toast } from 'sonner';
+import { useHideFeedItem, useUnhideFeedItem } from '@/api/hooks';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Tooltip } from '@/shared/ui/tooltip';
@@ -16,7 +17,17 @@ const KIND = {
 
 export function FeedCard({ item, compact = false }: { item: FeedItem; compact?: boolean }) {
   const hide = useHideFeedItem();
+  const unhide = useUnhideFeedItem();
   const k = KIND[item.kind];
+  const canHide = item.kind !== 'event' && item.hideable !== false;
+  const onHide = () =>
+    hide.mutate(item.id, {
+      onSuccess: () =>
+        toast('Карточка скрыта', {
+          description: 'Вернуть её можно внизу ленты, в разделе «Скрытые».',
+          action: { label: 'Отменить', onClick: () => unhide.mutate(item.id) },
+        }),
+    });
   return (
     <article className={cn('group rounded-2xl border bg-card p-4 animate-fade-up', item.kind === 'event' && 'border-st-action/30')}>
       <div className="flex items-start gap-3">
@@ -38,9 +49,9 @@ export function FeedCard({ item, compact = false }: { item: FeedItem; compact?: 
             </Button>
           )}
         </div>
-        {item.kind !== 'event' && (
+        {canHide && (
           <Tooltip content="Не показывать">
-            <button type="button" onClick={() => hide.mutate(item.id)} className="rounded-full p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer" aria-label="Скрыть">
+            <button type="button" onClick={onHide} className="rounded-full p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer" aria-label="Скрыть">
               <EyeOff className="size-3.5" />
             </button>
           </Tooltip>

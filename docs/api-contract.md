@@ -34,7 +34,10 @@
 | POST | /products/recommend | — / client | `RecommendRequest` → `Recommendation` ✅ |
 | GET | /companies/lookup?inn= | любой | данные ЕГРЮЛ/ЕГРИП по ИНН ✅ |
 | GET | /companies/{id}/overview | client | счёт, обороты, предодобренный лимит ✅ (503 `source_unavailable`) |
-| GET | /applications?companyId= | client | заявки компании ✅ |
+| GET | /applications?companyId=&scope=&limit=&offset= | client | заявки компании без удалённых ✅ |
+| GET | /applications/page?companyId=&scope=&limit=&offset= | client | страница + счётчики разделов ✅ |
+| DELETE | /applications/{id} | client | удалить отменённую/закрытую заявку из списка ✅ |
+| POST | /applications/delete-finished?companyId= | client | удалить все отменённые и закрытые ✅ |
 | POST | /applications | client | создать черновик (предзаполнение из ЕГРЮЛ и оборотов) ✅ |
 | GET / PATCH | /applications/{id} | client | заявка / автосохранение черновика (только DRAFT) ✅ |
 | GET | /applications/{id}/events | client | журнал событий (аудит + таймлайн) ✅ |
@@ -47,23 +50,27 @@
 | POST | /applications/{id}/cancel | client | отмена ✅ |
 | GET | /loans?companyId=, /loans/{id} | client | кредиты и график ✅ |
 | GET | /feed?companyId= | client | персональная лента `FeedItem[]` ✅ |
-| POST | /feed/{id}/hide | client | скрыть карточку ✅ |
+| POST / DELETE | /feed/{id}/hide | client | скрыть / вернуть карточку ✅ (422 `not_hideable`) |
+| GET | /feed/hidden?companyId= | client | скрытые карточки ✅ |
 | GET | /notifications, POST /notifications/read-all | любой | уведомления внутри продукта ✅ |
-| POST | /assistant/chat | client | `AssistantRequest` → `AssistantReply` (LLM или правила) ✅ (429 `too_many_requests`) |
+| POST | /assistant/chat | client | `AssistantRequest` (+ `history`) → `AssistantReply` (LLM или правила) ✅ (429 `too_many_requests`) |
 | GET | /bank/queue?filter=manual\|active\|decided\|all | analyst | очередь ✅ |
 | GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка ✅ |
 | POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`) ✅ |
 | GET / POST | /bank/news, PATCH /bank/news/{id} | analyst | редакция ленты ✅ |
 | GET/PUT | /demo/settings, POST /demo/reset | — | только в демо-режиме ✅ |
 
-## Логика, которую нужно перенести 1:1
+## Где логика
 
-- `src/mocks/engine/scoring.ts` — скоркарта `scorecard-v1.2` (база 600, факторы, грейды A ≥ 720, B ≥ 640, C ≥ 560).
-- `src/mocks/engine/decision.ts` — кредитная политика: стоп-факторы → ручная проверка → одобрение → контрпредложение.
-  Безопасный платёж = 40% выручки − текущие платежи; лимит = аннуитетная сумма под этот платёж.
-- `src/mocks/pipeline.ts` — шаги воркера: egrul → transparent → turnover → bki (ретраи) → completeness → decide; disburse.
-- `src/mocks/feed.ts` — ранжирование ленты; `src/mocks/assistant.ts` — режим «правила» для помощника.
-- Тесты `src/mocks/engine/engine.test.ts` фиксируют ожидаемые исходы демо-персон — перенесите их в pytest.
+| Логика | Бэкенд | Мок фронтенда (режим без сервера) |
+|---|---|---|
+| Скоринг `scorecard-v1.2` | `backend/app/domain/scoring.py` | `src/mocks/engine/scoring.ts` |
+| Кредитная политика | `backend/app/domain/decision.py` | `src/mocks/engine/decision.ts` |
+| Конвейер: start → egrul → transparent → turnover → bki → completeness → decide; disburse | `backend/app/services/pipeline.py` + `app/worker.py` | `src/mocks/pipeline.ts` |
+| Лента | `backend/app/services/feed.py` | `src/mocks/feed.ts` |
+| Помощник (правила + LLM) | `backend/app/services/assistant/` | `src/mocks/assistant.ts` (только правила) |
+
+Исходы демо-персон зафиксированы тестами с обеих сторон (`backend/tests`, `src/mocks/engine/engine.test.ts`). Подробно — `docs/scoring.md`.
 
 ## Демо-персоны (пароль у всех `demo`)
 

@@ -25,6 +25,7 @@ import type {
 } from '@/api/types';
 import { calculateFinancials, clamp } from '@/shared/lib/finance';
 import { isValidInn } from '@/shared/lib/inn';
+import { isActive } from '@/entities/application/statusMeta';
 import { assistantReply, recommend } from './assistant';
 import { buildFeed } from './feed';
 import { companyById, emptyApplication, loadDb, pushEvent, resetDb, saveDb, uid, type Db, type DbApplication } from './db';
@@ -84,7 +85,7 @@ function assertCompany(user: PersonaUser, companyId: string | null) {
 
 function getOwnApp(db: Db, user: PersonaUser, id: string) {
   const app = db.applications.find((a) => a.id === id);
-  if (!app || !user.memberships.some((m) => m.companyId === app.companyId)) throw new HttpError(404, 'not_found', 'Заявка не найдена.');
+  if (!app || app.archivedAt || !user.memberships.some((m) => m.companyId === app.companyId)) throw new HttpError(404, 'not_found', 'Заявка не найдена.');
   return app;
 }
 
@@ -116,13 +117,15 @@ function allowedActions(a: DbApplication): ClientAction[] {
     case 'APPROVED':
     case 'COUNTER_OFFER': return ['accept_offer', 'decline_offer'];
     case 'SIGNING': return ['sign', 'cancel'];
+    case 'CANCELLED':
+    case 'CLOSED': return ['delete'];
     default: return [];
   }
 }
 
 function toDto(a: DbApplication): Application {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { pipeline, scoring, createdBy, idempotencyKey, signature, ...rest } = a;
+  const { pipeline, scoring, createdBy, idempotencyKey, signature, archivedAt, ...rest } = a;
   return { ...rest, allowedActions: allowedActions(a) };
 }
 
@@ -319,11 +322,52 @@ route('GET', '/companies/:id/overview', ({ req, params, db }) => {
 });
 
 // --- applications
+const DELETABLE: Application['status'][] = ['CANCELLED', 'CLOSED'];
+const AUTOHIDE_MS = 30 * 864e5;
+function visibleApps(db: Db, companyId: string) {
+  return db.applications
+    .filter((a) => a.companyId === companyId && !a.archivedAt && !(DELETABLE.includes(a.status) && Date.now() - +new Date(a.updatedAt) > AUTOHIDE_MS))
+    .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
+}
+const inScope = (scope: string | null) => (a: DbApplication) =>
+  scope === 'active' ? isActive(a.status) : scope === 'finished' ? !isActive(a.status) : true;
+
 route('GET', '/applications', ({ req, url, db }) => {
   const user = auth(req, 'client');
   const companyId = url.searchParams.get('companyId');
   assertCompany(user, companyId);
-  return db.applications.filter((a) => a.companyId === companyId).sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)).map(toDto);
+  return visibleApps(db, companyId!).filter(inScope(url.searchParams.get('scope'))).map(toDto);
+});
+route('GET', '/applications/page', ({ req, url, db }) => {
+  const user = auth(req, 'client');
+  const companyId = url.searchParams.get('companyId');
+  assertCompany(user, companyId);
+  const all = visibleApps(db, companyId!);
+  const scope = url.searchParams.get('scope') ?? 'active';
+  const list = all.filter(inScope(scope));
+  const limit = Number(url.searchParams.get('limit') ?? 12);
+  const offset = Number(url.searchParams.get('offset') ?? 0);
+  const items = list.slice(offset, offset + limit).map(toDto);
+  const next = offset + items.length;
+  return {
+    items, total: list.length, nextOffset: next < list.length ? next : null,
+    counts: { active: all.filter((a) => isActive(a.status)).length, finished: all.filter((a) => !isActive(a.status)).length, deletable: all.filter((a) => DELETABLE.includes(a.status)).length },
+  };
+});
+route('POST', '/applications/delete-finished', ({ req, url, db }) => {
+  const user = auth(req, 'client');
+  const companyId = url.searchParams.get('companyId');
+  assertCompany(user, companyId);
+  const rows = db.applications.filter((a) => a.companyId === companyId && !a.archivedAt && DELETABLE.includes(a.status));
+  rows.forEach((a) => { a.archivedAt = new Date().toISOString(); });
+  return { archived: rows.length };
+});
+route('DELETE', '/applications/:id', ({ req, params, db }) => {
+  const user = auth(req, 'client');
+  const app = getOwnApp(db, user, params.id);
+  if (!DELETABLE.includes(app.status)) throw new HttpError(409, 'invalid_transition', 'Удалить из списка можно только отменённую заявку или закрытую после отказа.');
+  app.archivedAt = new Date().toISOString();
+  return undefined;
 });
 
 route('POST', '/applications', async ({ req, body, db }) => {
@@ -536,9 +580,21 @@ route('GET', '/feed', ({ req, url, db }) => {
   assertCompany(user, companyId);
   return buildFeed(db, user.id, companyId!);
 });
+route('GET', '/feed/hidden', ({ req, url, db }) => {
+  const user = auth(req, 'client');
+  const companyId = url.searchParams.get('companyId');
+  assertCompany(user, companyId);
+  return buildFeed(db, user.id, companyId!, true);
+});
 route('POST', '/feed/:id/hide', ({ req, params, db }) => {
   const user = auth(req, 'client');
+  if (params.id.startsWith('ev-') || params.id.startsWith('tip-pay-')) throw new HttpError(422, 'not_hideable', 'Эту карточку скрыть нельзя: она про вашу заявку или ближайший платёж.');
   db.feedHidden[user.id] = [...new Set([...(db.feedHidden[user.id] ?? []), params.id])];
+  return undefined;
+});
+route('DELETE', '/feed/:id/hide', ({ req, params, db }) => {
+  const user = auth(req, 'client');
+  db.feedHidden[user.id] = (db.feedHidden[user.id] ?? []).filter((x) => x !== params.id);
   return undefined;
 });
 route('GET', '/notifications', ({ req, db }) => notificationsFor(db, auth(req)));

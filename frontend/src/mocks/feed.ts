@@ -15,7 +15,9 @@ const SEGMENT_LABEL = { micro: 'микробизнеса', small: 'малого 
 const daysAgoIso = (d: number) => new Date(Date.now() - d * 864e5 - 3 * 3600e3).toISOString();
 const fmt = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 
-export function buildFeed(db: Db, userId: string, companyId: string): FeedItem[] {
+const isHideable = (id: string) => !(id.startsWith('ev-') || id.startsWith('tip-pay-'));
+
+export function buildFeed(db: Db, userId: string, companyId: string, hiddenOnly = false): FeedItem[] {
   const c = companyById(db, companyId);
   if (!c) return [];
   const hidden = new Set(db.feedHidden[userId] ?? []);
@@ -101,5 +103,8 @@ export function buildFeed(db: Db, userId: string, companyId: string): FeedItem[]
     });
   }
 
-  return items.filter((i) => !hidden.has(i.id)).sort((a, b) => b.score - a.score || +new Date(b.publishedAt) - +new Date(a.publishedAt));
+  return items
+    .map((i) => ({ ...i, hideable: isHideable(i.id) }))
+    .filter((i) => hidden.has(i.id) === hiddenOnly)
+    .sort((a, b) => b.score - a.score || +new Date(b.publishedAt) - +new Date(a.publishedAt));
 }

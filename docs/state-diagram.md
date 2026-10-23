@@ -1,7 +1,7 @@
 # Диаграмма состояний заявки
 
-Источник правды на фронте — `frontend/src/entities/application/statusMeta.ts`,
-на мок-бэкенде — `frontend/src/mocks/pipeline.ts` и `handlers.ts`. FastAPI должен реализовать те же переходы.
+Переходы реализованы в FastAPI (`backend/app/services/applications.py`, `pipeline.py`, `bank.py`); тексты статусов для клиента —
+`frontend/src/entities/application/statusMeta.ts`. Недопустимый переход — `409 invalid_transition`.
 
 ```mermaid
 stateDiagram-v2
@@ -34,6 +34,9 @@ stateDiagram-v2
     CLOSED --> [*]
     CANCELLED --> [*]
 ```
+
+Отменённую (`CANCELLED`) или закрытую (`CLOSED`) заявку клиент может удалить из своего списка — статус не меняется,
+ставится `archived_at` (мягкое удаление, у банка заявка остаётся).
 
 ## Что видит клиент
 

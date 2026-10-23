@@ -30,9 +30,14 @@ log = logging.getLogger(__name__)
 SEGMENT_LABEL = {"micro": "микробизнеса", "small": "малого бизнеса", "medium": "среднего бизнеса"}
 
 
+def is_hideable(item_id: str) -> bool:
+    """События по заявкам и напоминание о платеже клиент скрыть не может."""
+    return not (item_id.startswith("ev-") or item_id.startswith("tip-pay-"))
+
+
 def _item(**kw) -> FeedItemOut:
     link = kw.pop("link", None)
-    return FeedItemOut(link=FeedLink(**link) if link else None, **kw)
+    return FeedItemOut(link=FeedLink(**link) if link else None, hideable=is_hideable(kw["id"]), **kw)
 
 
 def _app_items(apps: list[Application], now: datetime) -> list[FeedItemOut]:
@@ -182,15 +187,26 @@ def _news_items(
 
 
 async def build(
-    session: AsyncSession, sources: SourcesClient, user: User, company_id: uuid.UUID, now: datetime | None = None
+    session: AsyncSession,
+    sources: SourcesClient,
+    user: User,
+    company_id: uuid.UUID,
+    now: datetime | None = None,
+    *,
+    hidden_only: bool = False,
 ) -> list[FeedItemOut]:
+    """Лента компании; hidden_only=True — только карточки, которые пользователь скрыл (чтобы их вернуть)."""
     now = now or datetime.now(UTC)
     member = await CompanyRepository(session).membership(user.id, company_id)
     if member is None:
         raise ApiError(404, "not_found", "Компания не найдена.")
     company = member.company
 
-    apps = list(await session.scalars(select(Application).where(Application.company_id == company_id)))
+    apps = list(
+        await session.scalars(
+            select(Application).where(Application.company_id == company_id, Application.archived_at.is_(None))
+        )
+    )
     loans = [loan_out(x, now) for x in await session.scalars(select(Loan).where(Loan.company_id == company_id))]
     hidden = set(await session.scalars(select(FeedHidden.item_id).where(FeedHidden.user_id == user.id)))
     titles = {p.code: p.title for p in await session.scalars(select(Product))}
@@ -238,17 +254,25 @@ async def build(
     )
     items += _news_items(news, company, interest, purposes, titles, now)
 
-    items = [i for i in items if i.id not in hidden]
+    items = [i for i in items if (i.id in hidden) == hidden_only]
     items.sort(key=lambda i: (-i.score, -i.published_at.timestamp()))
     return items
 
 
 async def hide(session: AsyncSession, user: User, item_id: str) -> None:
     """Идемпотентно: повторное скрытие той же карточки не ошибка."""
+    if not is_hideable(item_id):
+        raise ApiError(422, "not_hideable", "Эту карточку скрыть нельзя: она про вашу заявку или ближайший платёж.")
     if session.bind.dialect.name == "postgresql":
         await session.execute(pg_insert(FeedHidden).values(user_id=user.id, item_id=item_id).on_conflict_do_nothing())
     elif await session.get(FeedHidden, (user.id, item_id)) is None:
         session.add(FeedHidden(user_id=user.id, item_id=item_id))
+    await session.commit()
+
+
+async def unhide(session: AsyncSession, user: User, item_id: str) -> None:
+    """Вернуть скрытую карточку. Идемпотентно."""
+    await session.execute(delete(FeedHidden).where(FeedHidden.user_id == user.id, FeedHidden.item_id == item_id))
     await session.commit()
 
 

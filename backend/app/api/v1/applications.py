@@ -9,7 +9,9 @@ from app.models import User
 from app.schemas.application import (
     AcceptOffer,
     ApplicationOut,
+    ApplicationPageOut,
     ApplicationPatch,
+    ArchivedOut,
     CreateApplication,
     EventOut,
     SignRequest,
@@ -23,11 +25,47 @@ Sources = Annotated[SourcesClient, Depends(get_sources)]
 ERRORS = {401: {"model": ErrorOut}, 404: {"model": ErrorOut}, 409: {"model": ErrorOut}, 422: {"model": ErrorOut}}
 
 
-@router.get("", response_model=list[ApplicationOut], summary="Заявки компании")
+CompanyId = Annotated[uuid.UUID, Query(alias="companyId")]
+ScopeQ = Annotated[svc.Scope, Query(description="active — в работе, finished — завершённые, all — все")]
+
+
+@router.get("", response_model=list[ApplicationOut], summary="Заявки компании (без удалённых клиентом)")
 async def list_applications(
-    user: Client, session: SessionDep, company_id: Annotated[uuid.UUID, Query(alias="companyId")]
+    user: Client,
+    session: SessionDep,
+    company_id: CompanyId,
+    scope: ScopeQ = "all",
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ):
-    return await svc.list_for_company(session, user, company_id)
+    return await svc.list_for_company(session, user, company_id, scope, limit, offset)
+
+
+@router.get(
+    "/page",
+    response_model=ApplicationPageOut,
+    responses=ERRORS,
+    summary="Страница списка заявок со счётчиками разделов",
+)
+async def page(
+    user: Client,
+    session: SessionDep,
+    company_id: CompanyId,
+    scope: ScopeQ = "active",
+    limit: Annotated[int, Query(ge=1, le=50)] = 12,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    return await svc.page(session, user, company_id, scope, limit, offset)
+
+
+@router.post(
+    "/delete-finished",
+    response_model=ArchivedOut,
+    responses=ERRORS,
+    summary="Удалить из списка все отменённые и закрытые заявки компании",
+)
+async def delete_finished(user: Client, session: SessionDep, company_id: CompanyId):
+    return ArchivedOut(archived=await svc.delete_finished(session, user, company_id))
 
 
 @router.post(
@@ -120,6 +158,17 @@ async def decline(app_id: uuid.UUID, user: Client, session: SessionDep):
 )
 async def sign(app_id: uuid.UUID, body: SignRequest, user: Client, session: SessionDep):
     return await svc.sign(session, user, app_id, body)
+
+
+@router.delete(
+    "/{app_id}",
+    status_code=204,
+    responses=ERRORS,
+    summary="Удалить отменённую или закрытую заявку из списка клиента",
+    description="Мягкое удаление: клиент заявку больше не видит, у банка она остаётся с записью в журнале.",
+)
+async def delete(app_id: uuid.UUID, user: Client, session: SessionDep) -> None:
+    await svc.delete_from_list(session, user, app_id)
 
 
 @router.post("/{app_id}/cancel", response_model=ApplicationOut, responses=ERRORS, summary="Отменить заявку")

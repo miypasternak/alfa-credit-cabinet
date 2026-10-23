@@ -92,6 +92,9 @@ class Application(TimestampMixin, Base):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     docs_provided: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     sources_fetched: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Клиент удалил заявку из своего списка (только отменённые/закрытые). Мягкое удаление: история и журнал
+    # остаются у банка для аудита, клиент заявку больше не видит.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     company = relationship("Company", lazy="joined")
     product = relationship("Product", lazy="joined")

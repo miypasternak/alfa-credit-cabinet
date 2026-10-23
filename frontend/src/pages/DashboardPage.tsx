@@ -23,7 +23,7 @@ export function DashboardPage() {
   const { session } = useAuth();
   const company = useCompany();
   const overview = useOverview(company.id);
-  const apps = useApplications(company.id);
+  const apps = useApplications(company.id, 'active');
   const loans = useLoans(company.id);
   const feed = useFeed(company.id);
   const { open } = useAssistantPanel();

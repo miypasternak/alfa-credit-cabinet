@@ -31,13 +31,18 @@ from mock_services import main as mock_external  # noqa: E402
 get_settings.cache_clear()
 
 
-def _migration_products() -> list[dict]:
-    """Справочник продуктов берём прямо из миграции 0002 — тесты проверяют те же данные, что попадут в БД."""
-    path = next(pathlib.Path(__file__).parents[1].glob("alembic/versions/*_0002_*.py"))
-    spec = importlib.util.spec_from_file_location("m0002", path)
+def _migration(num: str):
+    path = next(pathlib.Path(__file__).parents[1].glob(f"alembic/versions/*_{num}_*.py"))
+    spec = importlib.util.spec_from_file_location(f"m{num}", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.PRODUCTS
+    return mod
+
+
+def _migration_products() -> list[dict]:
+    """Справочник продуктов берём прямо из миграций (0002 + ставки из 0005) — те же данные, что попадут в БД."""
+    rates = _migration("0005").RATES
+    return [{**p, "rate_from": rates[p["code"]]} for p in _migration("0002").PRODUCTS]
 
 
 PRODUCTS = _migration_products()

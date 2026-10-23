@@ -1,9 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type {
   AnalystDecisionRequest,
   AnalystView,
   Application,
+  ApplicationPage,
+  ApplicationScope,
   ApplicationEvent,
   ApplicationPatch,
   AssistantReply,
@@ -53,14 +55,50 @@ export const useOverview = (companyId?: string) =>
 
 // ------------------------------------------------------------- заявки
 
-export const useApplications = (companyId?: string) =>
+export const useApplications = (companyId?: string, scope: ApplicationScope = 'all') =>
   useQuery({
-    queryKey: qk.applications(companyId ?? ''),
-    queryFn: () => api.get<Application[]>(`/applications?companyId=${companyId}`),
+    queryKey: [...qk.applications(companyId ?? ''), scope],
+    queryFn: () => api.get<Application[]>(`/applications?companyId=${companyId}&scope=${scope}`),
     enabled: !!companyId,
     // список тоже «живой», если есть заявки в обработке
     refetchInterval: (q) => (q.state.data?.some((a) => STATUS_META[a.status].isProcessing) ? 3000 : false),
   });
+
+export const APPLICATIONS_PAGE_SIZE = 12;
+
+/** Список заявок по страницам: экран не разрастается, «Показать ещё» догружает следующую порцию */
+export const useApplicationsPage = (companyId: string, scope: ApplicationScope) =>
+  useInfiniteQuery({
+    queryKey: [...qk.applications(companyId), 'page', scope],
+    queryFn: ({ pageParam }) =>
+      api.get<ApplicationPage>(`/applications/page?companyId=${companyId}&scope=${scope}&limit=${APPLICATIONS_PAGE_SIZE}&offset=${pageParam}`),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
+    refetchInterval: (q) => (q.state.data?.pages.some((p) => p.items.some((a) => STATUS_META[a.status].isProcessing)) ? 3000 : false),
+  });
+
+/** Удалить отменённую или закрытую заявку из списка (у банка она остаётся) */
+export const useDeleteApplication = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<void>(`/applications/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['applications'] });
+      qc.invalidateQueries({ queryKey: qk.notifications });
+    },
+  });
+};
+
+export const useDeleteFinishedApplications = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (companyId: string) => api.post<{ archived: number }>(`/applications/delete-finished?companyId=${companyId}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['applications'] });
+      qc.invalidateQueries({ queryKey: qk.notifications });
+    },
+  });
+};
 
 /** Заявка с автоматическим опросом, пока она в обработке */
 export const useApplication = (id?: string) =>
@@ -150,6 +188,18 @@ export const useHideFeedItem = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.post<void>(`/feed/${id}/hide`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['feed'] }),
+  });
+};
+
+/** Скрытые пользователем карточки — чтобы их можно было вернуть */
+export const useHiddenFeed = (companyId?: string, enabled = true) =>
+  useQuery({ queryKey: ['feed', 'hidden', companyId ?? ''], queryFn: () => api.get<FeedItem[]>(`/feed/hidden?companyId=${companyId}`), enabled: !!companyId && enabled });
+
+export const useUnhideFeedItem = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<void>(`/feed/${id}/hide`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['feed'] }),
   });
 };

@@ -22,7 +22,7 @@ const NAV = [
 
 function useActionCount() {
   const { company } = useAuth();
-  const { data } = useApplications(company?.id);
+  const { data } = useApplications(company?.id, 'active');
   return data?.filter((a) => STATUS_META[a.status].needsClientAction && a.status !== 'DRAFT').length ?? 0;
 }
 

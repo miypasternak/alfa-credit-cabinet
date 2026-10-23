@@ -30,11 +30,25 @@ async def get_feed(
     return await feed.build(session, sources, user, company_id)
 
 
+@feed_router.get("/hidden", response_model=list[FeedItemOut], responses=ERRORS, summary="Скрытые карточки")
+async def get_hidden(
+    user: Client, session: SessionDep, sources: Sources, company_id: Annotated[uuid.UUID, Query(alias="companyId")]
+):
+    return await feed.build(session, sources, user, company_id, hidden_only=True)
+
+
 @feed_router.post(
     "/{item_id}/hide", status_code=status.HTTP_204_NO_CONTENT, responses=ERRORS, summary="Скрыть карточку"
 )
 async def hide(user: Client, session: SessionDep, item_id: Annotated[str, Path(max_length=120)]) -> None:
     await feed.hide(session, user, item_id)
+
+
+@feed_router.delete(
+    "/{item_id}/hide", status_code=status.HTTP_204_NO_CONTENT, responses=ERRORS, summary="Вернуть скрытую карточку"
+)
+async def unhide(user: Client, session: SessionDep, item_id: Annotated[str, Path(max_length=120)]) -> None:
+    await feed.unhide(session, user, item_id)
 
 
 assistant_router = APIRouter(prefix="/assistant", tags=["assistant"])

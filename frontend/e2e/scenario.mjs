@@ -134,6 +134,36 @@ log('assistant recommends');
 await page.screenshot({ path: OUT + '13b-assistant.png' });
 await page.keyboard.press('Escape');
 
+// лента: скрыть новость → «Отменить»; скрыть → «Скрытые (1)» → «Вернуть»
+const firstNews = page.locator('article').filter({ hasText: 'Общепит: спрос' });
+await firstNews.hover();
+await firstNews.getByRole('button', { name: 'Скрыть' }).click();
+await page.getByRole('button', { name: 'Отменить' }).click();
+await page.waitForTimeout(800);
+if (!(await firstNews.count())) throw new Error('card not restored by undo');
+await firstNews.hover();
+await firstNews.getByRole('button', { name: 'Скрыть' }).click();
+await page.getByRole('button', { name: /Скрытые \(1\)/ }).click();
+await page.getByRole('button', { name: 'Вернуть' }).click();
+await page.locator('article').filter({ hasText: 'Общепит: спрос' }).waitFor();
+log('feed hide, undo and restore');
+if (await page.locator('article').filter({ hasText: 'Ближайший платёж' }).getByRole('button', { name: 'Скрыть' }).count()) throw new Error('payment card must not be hideable');
+
+// отмена черновика и удаление из списка
+await startScenario(page);
+const draftId = page.url().split('/apply/')[1].split(/[?#]/)[0];
+await page.goto(BASE + '/app/applications/' + draftId);
+await page.getByRole('button', { name: 'Ещё действия' }).click();
+await page.getByRole('menuitem', { name: /Отменить заявку/ }).click();
+await page.getByRole('button', { name: 'Отменить заявку' }).click();
+await waitStatus(page, 'Отменена');
+await page.getByRole('button', { name: 'Ещё действия' }).click();
+await page.getByRole('menuitem', { name: /Удалить из списка/ }).click();
+await page.getByRole('button', { name: 'Удалить', exact: true }).click();
+await page.waitForURL(BASE + '/app/applications');
+await page.screenshot({ path: OUT + '13c-applications.png' });
+log('cancelled application deleted from list');
+
 // ---------- 2. Логистика: контрпредложение
 await loginAs(page, 'vector@demo.ru');
 await startScenario(page);

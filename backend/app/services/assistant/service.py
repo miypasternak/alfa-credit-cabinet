@@ -110,20 +110,32 @@ async def chat(session: AsyncSession, llm: LlmClient | None, user: User, body: A
     if body.context and body.context.application_id:
         app_id = _parse_uuid(body.context.application_id)
         app = await session.get(Application, app_id) if app_id else None
-        if app is None or app.company_id != company_id:
+        if app is None or app.company_id != company_id or app.archived_at is not None:
             raise ApiError(404, "not_found", "Заявка не найдена.")
     last_app = await session.scalar(
-        select(Application).where(Application.company_id == company_id).order_by(Application.updated_at.desc()).limit(1)
+        select(Application)
+        .where(Application.company_id == company_id, Application.archived_at.is_(None))
+        .order_by(Application.updated_at.desc())
+        .limit(1)
     )
     products = await ProductRepository(session).list_active()
 
     started = time.monotonic()
-    r = rules.reply(body.message, company_name=member.company.name, products=products, app=app, last_app=last_app)
+    user_history = [t.content for t in body.history if t.role == "user"]
+    r = rules.reply(
+        body.message,
+        company_name=member.company.name,
+        products=products,
+        app=app,
+        last_app=last_app,
+        history=user_history,
+    )
     out = AssistantReplyOut(message=r.message, suggestions=r.suggestions, recommendation=r.recommendation, mode="rules")
 
     # LLM имеет смысл, когда есть что сформулировать; в «не понял задачу» лучше короткая подсказка правил
     if llm is not None and r.intent != "fallback":
-        res = await llm.answer(body.message, build_context(member.company, products, app, last_app, r))
+        history = [{"role": t.role, "content": t.content} for t in body.history]
+        res = await llm.answer(body.message, build_context(member.company, products, app, last_app, r), history)
         if res is not None:
             out.message, out.mode = res.text, "llm"
     log.info(

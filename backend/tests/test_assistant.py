@@ -105,9 +105,13 @@ def fake_llm(answer: str | None = None, *, status: int = 200, calls: list | None
             calls.append(request)
         if status != 200:
             return httpx.Response(status)
-        return httpx.Response(200, json={"message": {"role": "assistant", "content": answer}})
+        # формат OpenAI Chat Completions
+        return httpx.Response(
+            200, json={"choices": [{"index": 0, "message": {"role": "assistant", "content": answer}}]}
+        )
 
-    return LlmClient(httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://llm"), "test-model")
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://llm/v1/")
+    return LlmClient(http, "test-model", api_key="secret-key")
 
 
 async def with_llm(client, llm: LlmClient):
@@ -125,7 +129,12 @@ async def test_llm_answer_used_when_grounded(client):
     d = (await ask(client, "coffee", "Нужно 2 млн на оборудование, верну за 2 года")).json()
     assert d["mode"] == "llm" and d["message"].startswith("Для покупки оборудования")
     assert d["recommendation"]["productCode"] == "working_capital"  # цифры и подбор — от правил
-    prompt = json.loads(calls[0].read())["messages"][1]["content"]
+    req = calls[0]
+    assert req.url.path == "/v1/chat/completions"
+    assert req.headers["Authorization"] == "Bearer secret-key"
+    body = json.loads(req.read())
+    assert body["model"] == "test-model" and body["messages"][0]["role"] == "system"
+    prompt = body["messages"][-1]["content"]
     assert "ФАКТЫ" in prompt and "2 000 000" in prompt
     assert "Смирнова" not in prompt, "ФИО предпринимателя в модель не передаётся"
 
@@ -159,3 +168,48 @@ def test_grounded_guard():
     assert grounded("Подойдёт оборотный кредит, ответ в течение 1 дня.", ctx)
     assert not grounded("Одобрим 5 000 000 ₽.", ctx)
     assert not grounded("Ставка будет 15%.", ctx)
+    assert not grounded("Для вас ставка 5%.", ctx), "проценты проверяются, даже маленькие"
+    assert grounded("Ставка от 21,9%.", ctx)
+
+
+async def test_chips_are_understood(client, sources):
+    h, app = await scenario(client, sources, "vector", "working_capital", 9_000_000, 12)
+    d = (await ask(client, "vector", "Чем рискую, если откажусь?", applicationId=app["id"])).json()
+    assert d["message"].startswith(f"Если откажетесь, заявка №{app['number']} закроется")
+    d = (await ask(client, "vector", "Как подготовиться к новой заявке?", applicationId=app["id"])).json()
+    assert d["message"].startswith("Что поможет при следующей заявке:")
+    draft_app = await draft(client, h, "vector", "overdraft", 1_000_000, 12)
+    hh = await auth(client, "vector")
+    await client.patch(
+        f"/api/v1/applications/{draft_app['id']}",
+        headers=hh,
+        json={"companyConfirmed": True, "consentBki": True, "consentPersonalData": True},
+    )
+    await client.post(f"/api/v1/applications/{draft_app['id']}/submit", headers={**hh, "Idempotency-Key": "k-chips"})
+    for q in ("Что сейчас происходит с заявкой?", "Сколько ещё ждать?"):
+        d = (await ask(client, "vector", q, applicationId=draft_app["id"])).json()
+        assert d["message"].startswith(f"Заявка №{draft_app['number']}") and "Обычно это занимает" in d["message"], q
+
+
+async def test_dialog_memory_followup(client):
+    h = await auth(client, "coffee")
+    first = "Нужно 2 млн на оборудование"
+    r = await client.post(
+        URL,
+        headers=h,
+        json={
+            "companyId": COMPANY["coffee"],
+            "message": "А если на 2 года?",
+            "history": [{"role": "user", "content": first}, {"role": "assistant", "content": "Понял задачу…"}],
+        },
+    )
+    rec = r.json()["recommendation"]
+    assert rec["amount"] == 2_000_000 and rec["termMonths"] == 24
+    # без истории уточнение непонятно — общий ответ
+    assert (await ask(client, "coffee", "А если на 2 года?")).json().get("recommendation") is None
+
+
+async def test_glossary_without_what_is(client):
+    assert "без залога" in (await ask(client, "coffee", "Нужен ли залог?")).json()["message"]
+    assert (await ask(client, "coffee", "Какая ставка?")).json()["message"].startswith("Ставка зависит")
+    assert "без комиссий" in (await ask(client, "coffee", "Можно погасить досрочно?")).json()["message"]

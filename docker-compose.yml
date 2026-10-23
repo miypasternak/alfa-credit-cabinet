@@ -46,8 +46,9 @@ services:
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo}
       INTEGRATIONS_URL: http://integrations:8100
       UPLOAD_DIR: /data/uploads
-      # Помощник: пусто — режим правил; с профилем llm — http://ollama:11434
-      ASSISTANT_LLM_URL: ${ASSISTANT_LLM_URL:-}
+      # Помощник: пусто — режим правил. Любой OpenAI-совместимый сервер: base URL, ключ, модель
+      ASSISTANT_LLM_BASE_URL: ${ASSISTANT_LLM_BASE_URL:-}
+      ASSISTANT_LLM_API_KEY: ${ASSISTANT_LLM_API_KEY:-}
       ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:7b}
     volumes:
       - uploads:/data/uploads
@@ -92,9 +93,10 @@ services:
       - "8080:80"
     restart: unless-stopped
 
-  # --- Необязательно: LLM для помощника (модель с открытыми весами) ---
-  # 1) в .env:  ASSISTANT_LLM_URL=http://ollama:11434
+  # --- Необязательно: LLM для помощника (модель с открытыми весами) в Ollama ---
+  # 1) в .env:  ASSISTANT_LLM_BASE_URL=http://ollama:11434/v1
   # 2) docker compose --profile llm up --build   (первый запуск скачивает модель ~4,7 ГБ)
+  # Свой сервер (vLLM, LM Studio, облако с OpenAI API): задайте BASE_URL/API_KEY/MODEL, профиль llm не нужен
   ollama:
     image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
     profiles: ["llm"]

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Newspaper } from 'lucide-react';
-import { useFeed } from '@/api/hooks';
+import { ChevronDown, Eye, EyeOff, Newspaper } from 'lucide-react';
+import { useFeed, useHiddenFeed, useUnhideFeedItem } from '@/api/hooks';
+import { Button } from '@/shared/ui/button';
 import type { FeedCategory } from '@/api/types';
 import { useCompany } from '@/app/auth';
 import { FeedCard } from '@/features/feed/FeedCard';
@@ -30,6 +31,38 @@ export function FeedPage() {
         : error ? <ErrorState error={error} onRetry={refetch} />
         : list.length === 0 ? <EmptyState icon={<Newspaper />} title="В этой категории пока пусто" />
         : <div className="space-y-3">{list.map((f) => <FeedCard key={f.id} item={f} />)}</div>}
+      <HiddenCards companyId={company.id} />
     </div>
+  );
+}
+
+/** Скрытые карточки: свёрнутый список внизу ленты, каждую можно вернуть */
+function HiddenCards({ companyId }: { companyId: string }) {
+  const [open, setOpen] = useState(false);
+  const { data } = useHiddenFeed(companyId);
+  const unhide = useUnhideFeedItem();
+  if (!data?.length) return null;
+  return (
+    <section className="mt-8 border-t pt-4" aria-label="Скрытые карточки">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer">
+        <EyeOff className="size-4" /> Скрытые ({data.length})
+        <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <ul className="mt-3 space-y-2">
+          {data.map((f) => (
+            <li key={f.id} className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] text-muted-foreground">{f.category}</p>
+                <p className="truncate text-sm font-medium">{f.title}</p>
+              </div>
+              <Button size="sm" variant="outline" disabled={unhide.isPending} onClick={() => unhide.mutate(f.id)}>
+                <Eye /> Вернуть
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

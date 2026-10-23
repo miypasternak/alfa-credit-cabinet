@@ -29,7 +29,7 @@ DataSource = Literal["egrul", "bank", "client", "document"]
 Tone = Literal["progress", "action", "success", "negative", "neutral"]
 DocCode = Literal["financial_statements", "bank_statement", "lease_contract", "equipment_invoice"]
 ClientAction = Literal[
-    "edit", "submit", "cancel", "upload_docs", "provide_info", "accept_offer", "decline_offer", "sign"
+    "edit", "submit", "cancel", "upload_docs", "provide_info", "accept_offer", "decline_offer", "sign", "delete"
 ]
 
 
@@ -239,3 +239,20 @@ class DemoSettingsOut(CamelModel):
 class DemoSettingsPatch(CamelModel):
     bki_down: bool | None = None
     speed: Literal[1, 3, 10] | None = None
+
+
+class ApplicationCounts(CamelModel):
+    active: int
+    finished: int
+    deletable: int = Field(description="Отменённые и закрытые — их можно удалить из списка")
+
+
+class ApplicationPageOut(CamelModel):
+    items: list[ApplicationOut]
+    total: int = Field(description="Сколько заявок в выбранном разделе")
+    next_offset: int | None = Field(description="Смещение следующей страницы; null — это последняя")
+    counts: ApplicationCounts
+
+
+class ArchivedOut(CamelModel):
+    archived: int

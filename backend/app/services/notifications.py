@@ -27,7 +27,11 @@ async def list_for(session: AsyncSession, user: User) -> list[NotificationOut]:
         )
     else:
         companies = select(CompanyMember.company_id).where(CompanyMember.user_id == user.id)
-        q = q.where(ApplicationEvent.notify.is_(True), ApplicationEvent.company_id.in_(companies))
+        q = q.where(
+            ApplicationEvent.notify.is_(True),
+            ApplicationEvent.company_id.in_(companies),
+            Application.archived_at.is_(None),  # по удалённым из списка заявкам уведомлений не показываем
+        )
     rows = (await session.execute(q.order_by(ApplicationEvent.at.desc(), ApplicationEvent.id.desc()).limit(30))).all()
     out: list[NotificationOut] = []
     for e, number, _ in rows:

@@ -34,7 +34,7 @@ function DocRow({ app, doc }: { app: Application; doc: RequiredDocument }) {
                   {Object.entries(uploaded.extracted).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium tnum">{v}</dd></div>)}
                 </dl>
               )}
-              <p className="mt-2 text-[11px] text-muted-foreground">Распознано автоматически — специалист проверит значения</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">Распознано автоматически — специалист проверит значения. Демо: распознавание смоделировано, значения синтетические</p>
             </div>
           ) : (
             <div

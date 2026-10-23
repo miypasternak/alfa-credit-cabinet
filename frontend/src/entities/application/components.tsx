@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import {
-  AlertCircle, ArrowRight, Check, CheckCircle2, CircleDashed, Clock, Loader2, RefreshCw, UserRound, Bot, Landmark, X, XCircle,
+  AlertCircle, ArrowRight, Check, CheckCircle2, CircleDashed, Clock, Loader2, RefreshCw, UserRound, Bot, Landmark, Trash2, X, XCircle,
 } from 'lucide-react';
 import type { Application, ApplicationEvent, ApplicationStatus, CheckItem } from '@/api/types';
 import { Badge } from '@/shared/ui/badge';
@@ -164,33 +164,48 @@ export function EventTimeline({ events, limit }: { events: ApplicationEvent[]; l
   );
 }
 
-export function ApplicationCard({ app }: { app: Application }) {
+export function ApplicationCard({ app, onDelete }: { app: Application; onDelete?: () => void }) {
   const m = STATUS_META[app.status];
   return (
-    <Link
-      to={`/app/applications/${app.id}`}
-      className="group block rounded-2xl border bg-card p-4 sm:p-5 transition-all hover:border-foreground/15 hover:shadow-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">Заявка №{app.number} · {formatDateTime(app.updatedAt)}</p>
-          <p className="mt-0.5 font-semibold truncate">{app.productTitle}</p>
-          <p className="text-sm tnum">
-            {formatMoney(app.offer?.amount ?? app.amount)} · {formatTerm(app.offer?.termMonths ?? app.termMonths)}
-          </p>
+    <div className="relative">
+      <Link
+        to={`/app/applications/${app.id}`}
+        className={cn(
+          'group block rounded-2xl border bg-card p-4 sm:p-5 transition-all hover:border-foreground/15 hover:shadow-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30',
+          onDelete && 'pb-14 sm:pb-14',
+        )}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Заявка №{app.number} · {formatDateTime(app.updatedAt)}</p>
+            <p className="mt-0.5 font-semibold truncate">{app.productTitle}</p>
+            <p className="text-sm tnum">
+              {formatMoney(app.offer?.amount ?? app.amount)} · {formatTerm(app.offer?.termMonths ?? app.termMonths)}
+            </p>
+          </div>
+          <StatusBadge status={app.status} />
         </div>
-        <StatusBadge status={app.status} />
-      </div>
-      <div className="mt-4">
-        <PhaseStepper status={app.status} compact />
-      </div>
-      {m.needsClientAction && (
-        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-st-action-bg px-3 py-2 text-sm">
-          <span className="font-medium text-st-action">{m.actionLabel}</span>
-          <ArrowRight className="size-4 text-st-action transition-transform group-hover:translate-x-0.5" />
+        <div className="mt-4">
+          <PhaseStepper status={app.status} compact />
         </div>
+        {m.needsClientAction && (
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-st-action-bg px-3 py-2 text-sm">
+            <span className="font-medium text-st-action">{m.actionLabel}</span>
+            <ArrowRight className="size-4 text-st-action transition-transform group-hover:translate-x-0.5" />
+          </div>
+        )}
+      </Link>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-st-negative cursor-pointer sm:left-5"
+          aria-label={`Удалить заявку №${app.number} из списка`}
+        >
+          <Trash2 className="size-3.5" /> Удалить из списка
+        </button>
       )}
-    </Link>
+    </div>
   );
 }
 

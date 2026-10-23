@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { ArrowLeft, ArrowRight, Banknote, FileText, MoreHorizontal, PartyPopper, Plus, Sparkles, UserRoundSearch, XCircle } from 'lucide-react';
-import { useApplication, useApplicationAction, useApplicationEvents } from '@/api/hooks';
+import { Link, useNavigate, useParams } from 'react-router';
+import { toast } from 'sonner';
+import { ArrowLeft, ArrowRight, Banknote, FileText, MoreHorizontal, PartyPopper, Plus, Sparkles, Trash2, UserRoundSearch, XCircle } from 'lucide-react';
+import { useApplication, useApplicationAction, useApplicationEvents, useDeleteApplication } from '@/api/hooks';
 import type { Application } from '@/api/types';
 import { ChecksList, EventTimeline, PhaseStepper, StatusBadge, StatusBanner } from '@/entities/application/components';
 import { STATUS_META } from '@/entities/application/statusMeta';
@@ -26,6 +27,9 @@ export function ApplicationPage() {
   const events = useApplicationEvents(id, live);
   const { open } = useAssistantPanel();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const del = useDeleteApplication();
+  const navigate = useNavigate();
   const action = useApplicationAction(id);
 
   if (isLoading) return <PageSkeleton />;
@@ -49,11 +53,16 @@ export function ApplicationPage() {
           <Button variant="outline" onClick={() => open({ applicationId: app.id, suggestions: ['Что сейчас происходит с заявкой?', 'Почему такое решение?', 'Сколько ещё ждать?'] })}>
             <Sparkles className="text-primary" /> Спросить о заявке
           </Button>
-          {app.allowedActions.includes('cancel') && (
+          {(app.allowedActions.includes('cancel') || app.allowedActions.includes('delete')) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Ещё действия"><MoreHorizontal /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setCancelOpen(true)} className="text-st-negative"><XCircle className="text-st-negative!" /> Отменить заявку</DropdownMenuItem>
+                {app.allowedActions.includes('cancel') && (
+                  <DropdownMenuItem onSelect={() => setCancelOpen(true)} className="text-st-negative"><XCircle className="text-st-negative!" /> Отменить заявку</DropdownMenuItem>
+                )}
+                {app.allowedActions.includes('delete') && (
+                  <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-st-negative"><Trash2 className="text-st-negative!" /> Удалить из списка</DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -115,6 +124,28 @@ export function ApplicationPage() {
           </Card>
         </aside>
       </div>
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Удалить заявку №{app.number} из списка?</DialogTitle>
+            <DialogDescription>Она пропадёт из вашего кабинета. Банк хранит историю обращений, подать новую заявку можно в любой момент.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteOpen(false)}>Оставить</Button>
+            <Button
+              variant="destructive"
+              disabled={del.isPending}
+              onClick={() => del.mutate(app.id, {
+                onSuccess: () => { toast.success(`Заявка №${app.number} удалена из списка`); navigate('/app/applications'); },
+                onError: (e) => toast.error((e as Error).message),
+              })}
+            >
+              Удалить
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>

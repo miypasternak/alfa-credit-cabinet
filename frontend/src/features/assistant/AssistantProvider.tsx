@@ -40,6 +40,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [applicationId, setApplicationId] = useState<string | undefined>();
   const [messages, setMessages] = useState<Msg[]>([]);
+  const messagesRef = useRef<Msg[]>([]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
   const [input, setInput] = useState('');
   const { company } = useAuth();
@@ -51,10 +53,13 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const send = useCallback(
     async (text: string, appId?: string) => {
       if (!text.trim() || !company) return;
+      const history = messagesRef.current
+        .slice(-6)
+        .map((m) => ({ role: m.from === 'user' ? ('user' as const) : ('assistant' as const), content: m.text.slice(0, 2000) }));
       setMessages((m) => [...m, { id: crypto.randomUUID(), from: 'user', text }]);
       setInput('');
       try {
-        const r = await ask.mutateAsync({ companyId: company.id, message: text, context: { page: location.pathname, applicationId: appId } });
+        const r = await ask.mutateAsync({ companyId: company.id, message: text, context: { page: location.pathname, applicationId: appId }, history });
         setMessages((m) => [...m, { id: crypto.randomUUID(), from: 'ai', text: r.message, recommendation: r.recommendation, mode: r.mode }]);
         if (r.suggestions.length) setSuggestions(r.suggestions);
       } catch (e) {

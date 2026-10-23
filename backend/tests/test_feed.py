@@ -114,3 +114,30 @@ async def test_news_editorial(client):
     assert "n-test-bakery" not in {i["id"] for i in await feed(client, "romashka")}
     # клиенту редакция недоступна
     assert (await client.get("/api/v1/bank/news", headers=await auth(client, "coffee"))).status_code == 403
+
+
+async def test_hidden_cards_can_be_restored(client):
+    h = await auth(client, "coffee")
+    hidden_url = f"/api/v1/feed/hidden?companyId={COMPANY['coffee']}"
+    assert (await client.get(hidden_url, headers=h)).json() == []
+    assert (await client.post("/api/v1/feed/n-key-rate/hide", headers=h)).status_code == 204
+    hidden = (await client.get(hidden_url, headers=h)).json()
+    assert [i["id"] for i in hidden] == ["n-key-rate"]
+    for _ in range(2):  # идемпотентно
+        assert (await client.delete("/api/v1/feed/n-key-rate/hide", headers=h)).status_code == 204
+    assert "n-key-rate" in {i["id"] for i in await feed(client, "coffee")}
+    assert (await client.get(hidden_url, headers=h)).json() == []
+
+
+async def test_payment_reminder_and_events_cannot_be_hidden(client, session):
+    from app.seed.applications import seed_demo_applications
+
+    await seed_demo_applications(session)  # у кофейни появляется действующий кредит
+    items = await feed(client, "coffee")
+    pay = next(i for i in items if i["id"].startswith("tip-pay-"))
+    assert pay["hideable"] is False
+    assert next(i for i in items if i["kind"] == "news")["hideable"] is True
+    h = await auth(client, "coffee")
+    r = await client.post(f"/api/v1/feed/{pay['id']}/hide", headers=h)
+    assert r.status_code == 422 and r.json()["code"] == "not_hideable"
+    assert (await client.post("/api/v1/feed/ev-123-APPROVED/hide", headers=h)).status_code == 422

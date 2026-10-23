@@ -108,10 +108,10 @@ async def seed_demo_applications(session: AsyncSession) -> int:
             "termMonths": 12,
             "minTermMonths": 12,
             "maxTermMonths": 12,
-            "maxMonthlyPayment": monthly_payment(800_000, 12, 12.8),
+            "maxMonthlyPayment": monthly_payment(800_000, 12, 18.5),
             "maxAmount": 800_000,
-            "rate": 12.8,
-            "monthlyPayment": monthly_payment(800_000, 12, 12.8),
+            "rate": 18.5,
+            "monthlyPayment": monthly_payment(800_000, 12, 18.5),
             "expiresAt": (issued + timedelta(days=14)).isoformat(),
         }
         app = Application(
@@ -135,7 +135,7 @@ async def seed_demo_applications(session: AsyncSession) -> int:
                 "decidedAt": issued.isoformat(),
                 "reasons": [],
                 "advice": [],
-                "explanation": "Одобрили 800 000 ₽ на 12 мес. по ставке 12,8% годовых.",
+                "explanation": "Одобрили 800 000 ₽ на 12 мес. по ставке 18,5% годовых.",
             },
             signature={"id": "PEP-7F3A-91C2", "hash": "sha256:4be1…9c0d", "signedAt": issued.isoformat()},
             created_at=issued,
@@ -154,13 +154,13 @@ async def seed_demo_applications(session: AsyncSession) -> int:
                 product_title="Оборотный кредит",
                 amount=800_000,
                 term_months=12,
-                rate=12.8,
-                monthly_payment=monthly_payment(800_000, 12, 12.8),
+                rate=18.5,
+                monthly_payment=monthly_payment(800_000, 12, 18.5),
                 signed_at=issued,
                 issued_at=issued,
                 signature_id="PEP-7F3A-91C2",
                 document_hash="sha256:4be1…9c0d",
-                schedule=build_schedule(800_000, 12, 12.8, issued),
+                schedule=build_schedule(800_000, 12, 18.5, issued),
             )
         )
         t = lambda m: issued + timedelta(minutes=m)  # noqa: E731

@@ -35,6 +35,8 @@ export interface DbApplication extends Omit<Application, 'allowedActions'> {
   scoring: ScoringResult | null;
   idempotencyKey?: string;
   signature?: { id: string; hash: string; signedAt: string };
+  /** Клиент удалил заявку из списка (мягкое удаление) */
+  archivedAt?: string;
 }
 
 export interface DbEvent extends ApplicationEvent {
@@ -177,15 +179,15 @@ function seed(): Db {
   past.submittedAt = issuedAt.toISOString();
   past.decision = {
     outcome: 'APPROVED', decidedBy: 'auto', decidedAt: issuedAt.toISOString(),
-    explanation: 'Одобрили 800 000 ₽ на 12 мес. по ставке 12,8% годовых.', reasons: [], advice: [],
+    explanation: 'Одобрили 800 000 ₽ на 12 мес. по ставке 18,5% годовых.', reasons: [], advice: [],
   };
   const product = findProduct('working_capital');
-  const schedule = buildSchedule(800_000, 12, 12.8, issuedAt);
+  const schedule = buildSchedule(800_000, 12, 18.5, issuedAt);
   const paid = schedule.filter((r) => new Date(r.date) < new Date());
   const next = schedule.find((r) => new Date(r.date) >= new Date())!;
   const loan: Loan = {
     id: 'l-coffee-1', applicationId: past.id, companyId: coffee.id, contractNumber: 'КД-2026-000817',
-    productCode: product.code, productTitle: product.title, amount: 800_000, termMonths: 12, rate: 12.8,
+    productCode: product.code, productTitle: product.title, amount: 800_000, termMonths: 12, rate: 18.5,
     monthlyPayment: schedule[0].payment, signedAt: issuedAt.toISOString(), issuedAt: issuedAt.toISOString(),
     signatureId: 'PEP-7F3A-91C2', documentHash: 'sha256:4be1…9c0d', outstanding: paid.at(-1)?.balance ?? 800_000,
     nextPaymentDate: next.date, nextPaymentAmount: next.payment, schedule,

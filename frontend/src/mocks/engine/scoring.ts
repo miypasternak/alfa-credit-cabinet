@@ -2,7 +2,7 @@
  * Скоринговая карта (балльная модель) — версия scorecard-v1.
  * Чистая функция: на вход — данные из источников и заявки, на выход — баллы и факторы.
  * Скоринг НЕ принимает решение — это делает кредитная политика (decision.ts).
- * Эту же логику бэкенд реализует в app/services/scoring.py по data_science/scoring_config.yaml.
+ * Та же логика на бэкенде — backend/app/domain/scoring.py (паритет проверен тестами), описание — docs/scoring.md.
  */
 import type { Grade, ScoringFactor, TurnoverPoint } from '@/api/types';
 

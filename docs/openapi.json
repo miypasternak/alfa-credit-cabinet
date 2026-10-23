@@ -366,7 +366,7 @@
         "tags": [
           "applications"
         ],
-        "summary": "Заявки компании",
+        "summary": "Заявки компании (без удалённых клиентом)",
         "operationId": "list_applications_api_v1_applications_get",
         "security": [
           {
@@ -382,6 +382,46 @@
               "type": "string",
               "format": "uuid",
               "title": "Companyid"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "finished",
+                "all"
+              ],
+              "type": "string",
+              "description": "active — в работе, finished — завершённые, all — все",
+              "default": "all",
+              "title": "Scope"
+            },
+            "description": "active — в работе, finished — завершённые, all — все"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -440,6 +480,202 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/page": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Страница списка заявок со счётчиками разделов",
+        "operationId": "page_api_v1_applications_page_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "finished",
+                "all"
+              ],
+              "type": "string",
+              "description": "active — в работе, finished — завершённые, all — все",
+              "default": "active",
+              "title": "Scope"
+            },
+            "description": "active — в работе, finished — завершённые, all — все"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/delete-finished": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Удалить из списка все отменённые и закрытые заявки компании",
+        "operationId": "delete_finished_api_v1_applications_delete_finished_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivedOut"
                 }
               }
             }
@@ -607,6 +843,76 @@
                 }
               }
             }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Удалить отменённую или закрытую заявку из списка клиента",
+        "description": "Мягкое удаление: клиент заявку больше не видит, у банка она остаётся с записью в журнале.",
+        "operationId": "delete_api_v1_applications__app_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "401": {
             "content": {
@@ -1966,6 +2272,88 @@
         }
       }
     },
+    "/api/v1/feed/hidden": {
+      "get": {
+        "tags": [
+          "feed"
+        ],
+        "summary": "Скрытые карточки",
+        "operationId": "get_hidden_api_v1_feed_hidden_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedItemOut"
+                  },
+                  "title": "Response Get Hidden Api V1 Feed Hidden Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/v1/feed/{item_id}/hide": {
       "post": {
         "tags": [
@@ -1973,6 +2361,75 @@
         ],
         "summary": "Скрыть карточку",
         "operationId": "hide_api_v1_feed__item_id__hide_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "feed"
+        ],
+        "summary": "Вернуть скрытую карточку",
+        "operationId": "unhide_api_v1_feed__item_id__hide_delete",
         "security": [
           {
             "HTTPBearer": []
@@ -2630,6 +3087,30 @@
         ],
         "title": "ApplicationCompanyData"
       },
+      "ApplicationCounts": {
+        "properties": {
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "deletable": {
+            "type": "integer",
+            "title": "Deletable",
+            "description": "Отменённые и закрытые — их можно удалить из списка"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "finished",
+          "deletable"
+        ],
+        "title": "ApplicationCounts"
+      },
       "ApplicationOut": {
         "properties": {
           "id": {
@@ -2863,7 +3344,8 @@
                 "provide_info",
                 "accept_offer",
                 "decline_offer",
-                "sign"
+                "sign",
+                "delete"
               ]
             },
             "type": "array",
@@ -2904,6 +3386,45 @@
           "allowedActions"
         ],
         "title": "ApplicationOut"
+      },
+      "ApplicationPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Сколько заявок в выбранном разделе"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextoffset",
+            "description": "Смещение следующей страницы; null — это последняя"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ApplicationCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "nextOffset",
+          "counts"
+        ],
+        "title": "ApplicationPageOut"
       },
       "ApplicationPatch": {
         "properties": {
@@ -3052,6 +3573,19 @@
         "type": "object",
         "title": "ApplicationPatch"
       },
+      "ArchivedOut": {
+        "properties": {
+          "archived": {
+            "type": "integer",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "archived"
+        ],
+        "title": "ArchivedOut"
+      },
       "AssistantContext": {
         "properties": {
           "page": {
@@ -3142,6 +3676,14 @@
                 "type": "null"
               }
             ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "History"
           }
         },
         "type": "object",
@@ -3248,6 +3790,29 @@
           "file"
         ],
         "title": "Body_upload_api_v1_applications__app_id__documents_post"
+      },
+      "ChatTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatTurn"
       },
       "CheckItem": {
         "properties": {
@@ -3908,6 +4473,11 @@
                 "type": "null"
               }
             ]
+          },
+          "hideable": {
+            "type": "boolean",
+            "title": "Hideable",
+            "default": true
           }
         },
         "type": "object",

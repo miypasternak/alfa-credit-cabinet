@@ -62,6 +62,14 @@ GLOSSARY: list[tuple[re.Pattern[str], str]] = [
         "Оборотный кредит до 10 млн ₽, овердрафт и кредитная линия — без залога. Для инвестиционного кредита обеспечением выступает само приобретаемое оборудование или недвижимость.",
     ),
     (
+        re.compile(r"досрочн"),
+        "Досрочно погасить кредит можно в любой день без комиссий — полностью или частично. После частичного погашения уменьшится платёж или срок.",
+    ),
+    (
+        re.compile(r"аннуитет|график платеж"),
+        "Платежи равные (аннуитет): каждый месяц одна и та же сумма. В начале в ней больше процентов, к концу — больше основного долга. Весь график виден в разделе «Кредиты».",
+    ),
+    (
         re.compile(r"ставк"),
         "Ставка зависит от продукта и оценки бизнеса: в каталоге указана минимальная, итоговая — в решении по заявке. Она фиксируется в договоре на весь срок.",
     ),
@@ -119,7 +127,9 @@ def reply(
     products: list[Product],
     app: Application | None,
     last_app: Application | None,
+    history: list[str] | None = None,
 ) -> RulesReply:
+    """history — прошлые сообщения клиента в этом диалоге (новые в конце): для уточнений вроде «А если на 2 года?»."""
     t = message.lower()
 
     # 1. Вопросы о конкретной заявке (страница заявки)
@@ -157,22 +167,55 @@ def reply(
             msg += f" Срок можно выбрать в диапазоне {o['minTermMonths']}–{o['maxTermMonths']} мес."
         msg += " Срок выбирается ползунком в предложении."
         return RulesReply(msg, ["Почему сумма меньше запрошенной?"], intent="offer_term", facts=[msg])
-    if re.search(r"статус|где (моя )?заявк|что с заявк", t):
-        if last_app is None:
+    if app is not None and app.offer and re.search(r"рискую|откажусь|отказаться|если откаж", t):
+        o = app.offer
+        msg = (
+            f"Если откажетесь, заявка №{app.number} закроется, а предложение ({fmt_money(o['amount'])} "
+            f"на {o['termMonths']} мес.) перестанет действовать. Штрафов и платы нет. Подать новую заявку можно в любой "
+            "момент — данные подставятся автоматически, но она пройдёт проверку заново, в том числе новый запрос "
+            "в бюро кредитных историй; много запросов подряд немного снижают оценку."
+        )
+        return RulesReply(msg, ["Что если взять на максимальный срок?"], intent="decline_risk", facts=[msg])
+    if re.search(r"подготов|повысить шанс|что улучшить|что сделать, чтобы", t):
+        target = app or last_app
+        advice = list((target.decision or {}).get("advice", [])) if target is not None else []
+        if not advice:
+            advice = [
+                "Проводите выручку через расчётный счёт в банке — по оборотам мы оцениваем доход без документов",
+                "Погасите просрочки и долги по налогам: это самые сильные стоп-факторы",
+                "Следите, чтобы все платежи по кредитам были не больше 40% месячной выручки",
+                "Не подавайте много заявок в разные банки подряд — каждая видна в кредитной истории",
+            ]
+        msg = "Что поможет при следующей заявке:\n" + "\n".join(f"• {a}" for a in advice)
+        return RulesReply(msg, ["Что такое долговая нагрузка?"], intent="prepare", facts=[msg])
+    if re.search(
+        r"статус|где (моя )?заявк|что с заявк|происходит|сколько (ещё |еще )?ждать|долго|когда (будет )?(решени|ответ|деньги)|почему такое решени",
+        t,
+    ):
+        target = app or last_app
+        if target is None:
             return RulesReply(
                 "У вас пока нет заявок. Расскажите, на что нужны деньги — подберу продукт.",
                 ["Нужно 2 млн на закупку товара", "Не хватает денег на зарплату"],
                 intent="status",
             )
-        meta = STATUS_META[last_app.status]
+        meta = STATUS_META[target.status]
         msg = (
-            f"Заявка №{last_app.number} ({last_app.product.title}, {fmt_money(last_app.amount)}): "
+            f"Заявка №{target.number} ({target.product.title}, {fmt_money(target.amount)}): "
             f"{meta.title.lower()}. {meta.hint}"
         )
+        if meta.eta:
+            msg += f" Обычно это занимает {meta.eta}."
+        if target.processing_note:
+            msg += f" Сейчас: {target.processing_note}."
         return RulesReply(msg, [], intent="status", facts=[msg])
 
-    # 2. Словарь
-    if re.search(r"что такое|чем отлича|как работает|что значит|зачем", t):
+    # 2. Словарь: «что такое…», а также короткие вопросы без суммы («Нужен ли залог?», «Какая ставка?»)
+    p = parse_request(message)
+    question = "?" in t or re.match(
+        r"^\s*(нужен|нужна|нужно ли|какая|какой|какие|как|можно ли|сколько|чем|что|зачем)\b", t
+    )
+    if re.search(r"что такое|чем отлича|как работает|что значит|зачем", t) or (question and not p.amount):
         for rx, text in GLOSSARY:
             if rx.search(t):
                 return RulesReply(
@@ -182,8 +225,13 @@ def reply(
                     facts=[text],
                 )
 
-    # 3. Подбор продукта
-    p = parse_request(message)
+    # 3. Подбор продукта. Уточнение («А если на 2 года?», «а 3 млн?») дополняет прошлую задачу из диалога
+    if (p.term_months or p.amount) and not p.purpose:
+        for prev_text in reversed(history or []):
+            prev = parse_request(prev_text)
+            if prev.purpose or prev.amount:
+                p = Parsed(p.amount or prev.amount, p.term_months or prev.term_months, prev.purpose)
+                break
     if p.purpose or p.amount:
         rec = recommend(
             RecommendRequest(purpose=p.purpose or "other", amount=p.amount, term_months=p.term_months), products

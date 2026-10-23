@@ -15,6 +15,7 @@ class StatusMeta:
     is_processing: bool
     is_final: bool
     action_label: str | None = None
+    eta: str | None = None  # сколько обычно ждать в этом статусе
 
 
 STATUS_META: dict[str, StatusMeta] = {
@@ -28,7 +29,13 @@ STATUS_META: dict[str, StatusMeta] = {
         "Продолжить заполнение",
     ),
     "SUBMITTED": StatusMeta(
-        "Отправлена", "Заявка отправлена", "Начинаем проверку. От вас ничего не нужно.", False, True, False
+        "Отправлена",
+        "Заявка отправлена",
+        "Начинаем проверку. От вас ничего не нужно.",
+        False,
+        True,
+        False,
+        eta="несколько секунд",
     ),
     "CHECKING": StatusMeta(
         "Проверка",
@@ -38,6 +45,7 @@ STATUS_META: dict[str, StatusMeta] = {
         False,
         True,
         False,
+        eta="1–2 минуты",
     ),
     "NEEDS_INFO": StatusMeta(
         "Нужны документы",
@@ -55,6 +63,7 @@ STATUS_META: dict[str, StatusMeta] = {
         False,
         True,
         False,
+        eta="меньше минуты",
     ),
     "MANUAL_REVIEW": StatusMeta(
         "У специалиста",
@@ -64,6 +73,7 @@ STATUS_META: dict[str, StatusMeta] = {
         False,
         True,
         False,
+        eta="обычно до 1 рабочего дня",
     ),
     "APPROVED": StatusMeta(
         "Одобрено",
@@ -107,6 +117,7 @@ STATUS_META: dict[str, StatusMeta] = {
         False,
         True,
         False,
+        eta="несколько минут",
     ),
     "ISSUED": StatusMeta(
         "Выдан",

@@ -1,5 +1,6 @@
 import uuid
 
+from tests.conftest import token_for
 from tests.helpers import COMPANY, auth, draft, drain, fill_and_submit, get_app, scenario
 
 APPS = "/api/v1/applications"
@@ -228,3 +229,82 @@ async def test_roles_are_enforced(client):
     assert (await client.get(APPS, headers=analyst, params={"companyId": COMPANY["coffee"]})).status_code == 403
     clientside = await auth(client, "coffee")
     assert (await client.get("/api/v1/bank/queue", headers=clientside)).status_code == 403
+
+
+# ------------------------------------------------------------------ удаление из списка и постраничный вывод
+
+
+async def _cancelled(client, h, who: str = "coffee") -> dict:
+    app = await draft(client, h, who, "working_capital", 1_000_000, 12)
+    r = await client.post(f"/api/v1/applications/{app['id']}/cancel", headers=h)
+    assert r.status_code == 200 and r.json()["status"] == "CANCELLED"
+    assert r.json()["allowedActions"] == ["delete"]
+    return app
+
+
+async def test_delete_cancelled_from_client_list(client):
+    h = await auth(client, "coffee")
+    app = await _cancelled(client, h)
+    ids = lambda rows: {a["id"] for a in rows}  # noqa: E731
+    assert app["id"] in ids((await client.get(f"/api/v1/applications?companyId={COMPANY['coffee']}", headers=h)).json())
+
+    assert (await client.delete(f"/api/v1/applications/{app['id']}", headers=h)).status_code == 204
+    rows = (await client.get(f"/api/v1/applications?companyId={COMPANY['coffee']}", headers=h)).json()
+    assert app["id"] not in ids(rows)
+    assert (await client.get(f"/api/v1/applications/{app['id']}", headers=h)).status_code == 404
+    # повторное удаление — заявки для клиента уже нет
+    assert (await client.delete(f"/api/v1/applications/{app['id']}", headers=h)).status_code == 404
+
+
+async def test_only_finished_by_client_can_be_deleted(client):
+    h = await auth(client, "coffee")
+    app = await draft(client, h, "coffee", "working_capital", 1_000_000, 12)
+    r = await client.delete(f"/api/v1/applications/{app['id']}", headers=h)
+    assert r.status_code == 409 and r.json()["code"] == "invalid_transition"
+    other = await auth(client, "vector")
+    cancelled = await _cancelled(client, h)
+    assert (await client.delete(f"/api/v1/applications/{cancelled['id']}", headers=other)).status_code == 404
+
+
+async def test_bank_keeps_deleted_application(client):
+    h = await auth(client, "coffee")
+    app = await _cancelled(client, h)
+    await client.delete(f"/api/v1/applications/{app['id']}", headers=h)
+    analyst = await token_for(client, "analyst@demo.ru")
+    view = await client.get(f"/api/v1/bank/applications/{app['id']}", headers=analyst)
+    assert view.status_code == 200
+    events = [e["title"] for e in view.json()["events"]]
+    assert "Клиент удалил заявку из своего списка" in events
+
+
+async def test_page_and_bulk_delete(client):
+    h = await auth(client, "coffee")
+    for _ in range(3):
+        await _cancelled(client, h)
+    active = await draft(client, h, "coffee", "overdraft", 500_000, 6)
+    url = f"/api/v1/applications/page?companyId={COMPANY['coffee']}"
+    p = (await client.get(url + "&scope=finished&limit=2", headers=h)).json()
+    assert p["total"] == 3 and len(p["items"]) == 2 and p["nextOffset"] == 2
+    assert p["counts"] == {"active": 1, "finished": 3, "deletable": 3}
+    p2 = (await client.get(url + "&scope=finished&limit=2&offset=2", headers=h)).json()
+    assert len(p2["items"]) == 1 and p2["nextOffset"] is None
+    assert [a["id"] for a in (await client.get(url + "&scope=active", headers=h)).json()["items"]] == [active["id"]]
+
+    r = await client.post(f"/api/v1/applications/delete-finished?companyId={COMPANY['coffee']}", headers=h)
+    assert r.json() == {"archived": 3}
+    assert (await client.get(url + "&scope=finished", headers=h)).json()["counts"]["finished"] == 0
+
+
+async def test_cancelled_autohide_after_days(client, session):
+    from datetime import timedelta
+
+    from app.models import Application
+    from app.services.events import now_utc
+
+    h = await auth(client, "coffee")
+    app = await _cancelled(client, h)
+    row = await session.get(Application, uuid.UUID(app["id"]))
+    row.updated_at = now_utc() - timedelta(days=31)
+    await session.commit()
+    rows = (await client.get(f"/api/v1/applications?companyId={COMPANY['coffee']}", headers=h)).json()
+    assert app["id"] not in {a["id"] for a in rows}

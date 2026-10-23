@@ -5,12 +5,15 @@ import json
 import logging
 import secrets
 import uuid
+from datetime import datetime, timedelta
+from typing import Literal
 
 from fastapi import UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import verify_password
 from app.domain.decision import counter_amount_at
@@ -21,7 +24,9 @@ from app.models import Application, ApplicationEvent, Document, Product, User
 from app.repositories.companies import CompanyRepository
 from app.schemas.application import (
     AcceptOffer,
+    ApplicationCounts,
     ApplicationOut,
+    ApplicationPageOut,
     ApplicationPatch,
     CreateApplication,
     EventOut,
@@ -52,6 +57,8 @@ def allowed_actions(a: Application) -> list[str]:
             return ["accept_offer", "decline_offer"]
         case "SIGNING":
             return ["sign", "cancel"]
+        case "CANCELLED" | "CLOSED":
+            return ["delete"]
     return []
 
 
@@ -124,7 +131,9 @@ async def get_own(session: AsyncSession, user: User, app_id: uuid.UUID, *, lock:
     if lock and session.bind.dialect.name == "postgresql":
         q = q.with_for_update(of=Application)  # не даём воркеру и клиенту менять заявку одновременно
     app = (await session.scalars(q)).unique().one_or_none()
-    if app is None or await CompanyRepository(session).membership(user.id, app.company_id) is None:
+    if app is None or app.archived_at is not None:  # удалённая клиентом заявка для него больше не существует
+        raise NOT_FOUND
+    if await CompanyRepository(session).membership(user.id, app.company_id) is None:
         raise NOT_FOUND
     return app
 
@@ -147,19 +156,126 @@ def _touch(app: Application) -> None:
 # ------------------------------------------------------------------ чтение
 
 
-async def list_for_company(session: AsyncSession, user: User, company_id: uuid.UUID) -> list[ApplicationOut]:
+# ------------------------------------------------------------------ список заявок клиента
+
+ACTIVE_STATUSES = (
+    "DRAFT",
+    "SUBMITTED",
+    "CHECKING",
+    "NEEDS_INFO",
+    "SCORING",
+    "MANUAL_REVIEW",
+    "APPROVED",
+    "COUNTER_OFFER",
+    "SIGNING",
+    "DISBURSING",
+)
+DELETABLE_STATUSES = ("CANCELLED", "CLOSED")  # завершены самим клиентом: отменил или отказался от предложения
+Scope = Literal["active", "finished", "all"]
+
+
+def visible_to_client(now: datetime | None = None):
+    """Заявка видна клиенту: он её не удалял, и это не отменённая заявка старше CANCELLED_AUTOHIDE_DAYS."""
+    cond = Application.archived_at.is_(None)
+    days = get_settings().cancelled_autohide_days
+    if days > 0:
+        cutoff = (now or now_utc()) - timedelta(days=days)
+        cond = cond & ~(Application.status.in_(DELETABLE_STATUSES) & (Application.updated_at < cutoff))
+    return cond
+
+
+def _scope_clause(scope: Scope):
+    if scope == "active":
+        return Application.status.in_(ACTIVE_STATUSES)
+    if scope == "finished":
+        return Application.status.not_in(ACTIVE_STATUSES)
+    return true()
+
+
+async def _assert_member(session: AsyncSession, user: User, company_id: uuid.UUID) -> None:
     if await CompanyRepository(session).membership(user.id, company_id) is None:
         raise ApiError(404, "not_found", "Компания не найдена.")
+
+
+async def list_for_company(
+    session: AsyncSession, user: User, company_id: uuid.UUID, scope: Scope = "all", limit: int = 100, offset: int = 0
+) -> list[ApplicationOut]:
+    await _assert_member(session, user, company_id)
+    q = (
+        select(Application)
+        .where(Application.company_id == company_id, visible_to_client(), _scope_clause(scope))
+        .order_by(Application.updated_at.desc(), Application.number.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return [to_out(a) for a in (await session.scalars(q)).unique().all()]
+
+
+async def page(
+    session: AsyncSession, user: User, company_id: uuid.UUID, scope: Scope, limit: int, offset: int
+) -> ApplicationPageOut:
+    """Страница списка + счётчики разделов: экран не разрастается, сколько бы заявок ни было."""
+    items = await list_for_company(session, user, company_id, scope, limit, offset)
+    base = (Application.company_id == company_id) & visible_to_client()
+    is_active = Application.status.in_(ACTIVE_STATUSES)
+    row = (
+        await session.execute(
+            select(
+                func.count().filter(is_active),
+                func.count().filter(~is_active),
+                func.count().filter(Application.status.in_(DELETABLE_STATUSES)),
+            ).where(base)
+        )
+    ).one()
+    counts = ApplicationCounts(active=row[0], finished=row[1], deletable=row[2])
+    total = {"active": counts.active, "finished": counts.finished, "all": counts.active + counts.finished}[scope]
+    nxt = offset + len(items)
+    return ApplicationPageOut(items=items, total=total, next_offset=nxt if nxt < total else None, counts=counts)
+
+
+async def delete_from_list(session: AsyncSession, user: User, app_id: uuid.UUID) -> None:
+    """Клиент убирает отменённую/закрытую заявку из списка. Для банка она остаётся — с записью в журнале."""
+    app = await get_own(session, user, app_id, lock=True)
+    if app.status not in DELETABLE_STATUSES:
+        raise ApiError(
+            409, "invalid_transition", "Удалить из списка можно только отменённую заявку или закрытую после отказа."
+        )
+    _archive(session, app, user)
+    await session.commit()
+
+
+async def delete_finished(session: AsyncSession, user: User, company_id: uuid.UUID) -> int:
+    """Удалить из списка все отменённые и закрытые заявки компании разом."""
+    await _assert_member(session, user, company_id)
     rows = (
         (
             await session.scalars(
-                select(Application).where(Application.company_id == company_id).order_by(Application.updated_at.desc())
+                select(Application).where(
+                    Application.company_id == company_id,
+                    Application.archived_at.is_(None),
+                    Application.status.in_(DELETABLE_STATUSES),
+                )
             )
         )
         .unique()
         .all()
     )
-    return [to_out(a) for a in rows]
+    for app in rows:
+        _archive(session, app, user)
+    await session.commit()
+    return len(rows)
+
+
+def _archive(session: AsyncSession, app: Application, user: User) -> None:
+    app.archived_at = now_utc()
+    push_event(
+        session,
+        app,
+        actor="client",
+        actor_name=user.full_name,
+        title="Клиент удалил заявку из своего списка",
+        tone="neutral",
+    )
 
 
 async def events(session: AsyncSession, app: Application) -> list[EventOut]:

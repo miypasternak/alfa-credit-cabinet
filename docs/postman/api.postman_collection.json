@@ -19,6 +19,10 @@
     {
       "key": "analystToken",
       "value": ""
+    },
+    {
+      "key": "cancelId",
+      "value": ""
     }
   ],
   "item": [
@@ -728,6 +732,202 @@
             "body": {
               "mode": "raw",
               "raw": "{\"isActive\": false}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пакет доработок: удаление заявок, скрытые карточки, помощник",
+      "item": [
+        {
+          "name": "Вход: клиент (coffee)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+            }
+          }
+        },
+        {
+          "name": "Черновик для отмены",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"productCode\": \"overdraft\", \"amount\": 500000, \"termMonths\": 6, \"purpose\": \"cash_gap\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('cancelId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отменить черновик",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{cancelId}}/cancel"
+          }
+        },
+        {
+          "name": "Удалить отменённую заявку из списка (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{cancelId}}"
+          }
+        },
+        {
+          "name": "Удалённая заявка клиенту не видна (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{cancelId}}"
+          }
+        },
+        {
+          "name": "Страница «В работе» со счётчиками",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/page?companyId=d38625fb-37ac-5bda-891e-27fba669438b&scope=active&limit=12"
+          }
+        },
+        {
+          "name": "Удалить все отменённые и закрытые",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/delete-finished?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Скрытые карточки ленты",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed/hidden?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Вернуть карточку «Ключевая ставка»",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed/n-key-rate/hide"
+          }
+        },
+        {
+          "name": "Помощник: уточнение с историей диалога",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"А если на 3 года?\", \"history\": [{\"role\": \"user\", \"content\": \"Нужно 2 млн на оборудование\"}]}"
+            }
+          }
+        },
+        {
+          "name": "Помощник: термин без «что такое»",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Нужен ли залог?\"}"
             }
           }
         }

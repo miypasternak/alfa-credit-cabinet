@@ -28,6 +28,8 @@ class FeedItemOut(CamelModel):
     reason: str = Field(description="Почему клиент видит карточку — прозрачность персонализации")
     score: float
     link: FeedLink | None = None
+    # можно ли скрыть: события по заявкам и напоминание о платеже скрыть нельзя (пропуск платежа — просрочка)
+    hideable: bool = True
 
 
 # ---------------------------------------------------------------- редакция ленты (аналитик / контент)
@@ -67,10 +69,17 @@ class AssistantContext(CamelModel):
     application_id: str | None = None
 
 
+class ChatTurn(CamelModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+
+
 class AssistantRequest(CamelModel):
     company_id: str
     message: str = Field(min_length=1, max_length=1000)
     context: AssistantContext | None = None
+    # последние реплики диалога (до 10) — для уточнений вроде «А если на 2 года?»; сервер их не хранит
+    history: list[ChatTurn] = Field(default_factory=list, max_length=10)
 
 
 class AssistantReplyOut(CamelModel):

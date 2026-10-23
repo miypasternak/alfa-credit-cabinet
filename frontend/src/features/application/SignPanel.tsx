@@ -78,6 +78,10 @@ export function SignPanel({ app }: { app: Application }) {
 
         <Button size="lg" disabled={!agree} onClick={() => setOpen(true)}><FileSignature /> Подписать простой электронной подписью</Button>
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4" /> Подписание проходит в кабинете. Визит в банк, СМС и курьер не нужны.</p>
+        <p className="rounded-xl border border-dashed px-3 py-2 text-xs text-muted-foreground" role="note">
+          <span className="font-semibold">Демо-версия:</span> подписание и зачисление смоделированы — договор не имеет юридической силы, реальные деньги не переводятся.
+          В рабочей системе здесь будет интеграция с сервисом электронной подписи и АБС банка.
+        </p>
       </CardContent>
 
       <Dialog open={open} onOpenChange={setOpen}>
