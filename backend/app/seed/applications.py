@@ -14,6 +14,8 @@ from app.services.events import push_event
 from app.services.pipeline import INITIAL_CHECKS
 from mock_services.data import build, months_ago
 
+# хэш условий договора КД-2026-000817 (номер|ИНН|сумма|срок|ставка) — полной длины, как у новых договоров
+SEED_DOCUMENT_HASH = "sha256:47f2c1fbdb6cb20eff8ef40c12aee5264be44dfe01af9f5325b759b411b2f436"
 COFFEE_APP = uuid.UUID("a0000000-0000-4000-8000-000000001041")
 COFFEE_LOAN = uuid.UUID("10000000-0000-4000-8000-000000001041")
 GRAD_APP = uuid.UUID("a0000000-0000-4000-8000-000000001042")
@@ -137,7 +139,7 @@ async def seed_demo_applications(session: AsyncSession) -> int:
                 "advice": [],
                 "explanation": "Одобрили 800 000 ₽ на 12 мес. по ставке 18,5% годовых.",
             },
-            signature={"id": "PEP-7F3A-91C2", "hash": "sha256:4be1…9c0d", "signedAt": issued.isoformat()},
+            signature={"id": "PEP-7F3A-91C2", "hash": SEED_DOCUMENT_HASH, "signedAt": issued.isoformat()},
             created_at=issued,
             updated_at=issued + timedelta(minutes=8),
             **_filled(C_COFFEE, "Индивидуальный предприниматель"),
@@ -159,7 +161,7 @@ async def seed_demo_applications(session: AsyncSession) -> int:
                 signed_at=issued,
                 issued_at=issued,
                 signature_id="PEP-7F3A-91C2",
-                document_hash="sha256:4be1…9c0d",
+                document_hash=SEED_DOCUMENT_HASH,
                 schedule=build_schedule(800_000, 12, 18.5, issued),
             )
         )

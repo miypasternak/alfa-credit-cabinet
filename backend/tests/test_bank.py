@@ -48,10 +48,53 @@ async def test_factory_manual_review_and_analyst_counter(client, sources):
         and mine["decision"]["analystComment"] == "Сумма снижена с учётом оборотов"
     )
 
+    accepted = (await client.post(f"/api/v1/applications/{app['id']}/offer/accept", headers=h, json={})).json()
+    assert (accepted["amount"], accepted["termMonths"]) == (20_000_000, 60)
+    assert accepted["offer"]["requestedAmount"] == 25_000_000
+    view = (await client.get(f"{BANK}/applications/{app['id']}", headers=a)).json()
+    assert view["application"]["amount"] == 20_000_000
+
     notes = (await client.get("/api/v1/notifications", headers=h)).json()
     assert any("специалист предложил" in n["title"] for n in notes)
     analyst_notes = (await client.get("/api/v1/notifications", headers=a)).json()
     assert any("передана кредитному специалисту" in n["title"] for n in analyst_notes)
+
+
+async def test_analyst_approve_keeps_requested_terms(client, sources):
+    h, app = await scenario(client, sources, "factory", "investment", 25_000_000, 60, purpose="equipment")
+    a = await auth(client, "analyst")
+    url = f"{BANK}/applications/{app['id']}/decision"
+    version = (await client.get(f"{BANK}/applications/{app['id']}", headers=a)).json()["application"]["version"]
+    base = {"action": "approve", "comment": "Показатели подтверждены", "version": version}
+
+    for extra, field in (({"amount": 20_000_000}, "amount"), ({"termMonths": 48}, "termMonths")):
+        r = await client.post(url, headers=a, json={**base, **extra})
+        assert r.status_code == 422 and r.json()["code"] == "approve_terms_fixed" and field in r.json()["details"]
+
+    # те же значения, что в заявке, не ошибка; без суммы и срока — тоже
+    same = await client.post(url, headers=a, json={**base, "amount": 25_000_000, "termMonths": 60})
+    assert same.status_code == 200
+    mine = await get_app(client, h, app["id"])
+    assert mine["status"] == "APPROVED" and (mine["offer"]["amount"], mine["offer"]["termMonths"]) == (25_000_000, 60)
+
+
+async def test_analyst_counter_must_change_terms(client, sources):
+    _, app = await scenario(client, sources, "factory", "investment", 25_000_000, 60, purpose="equipment")
+    a = await auth(client, "analyst")
+    url = f"{BANK}/applications/{app['id']}/decision"
+    version = (await client.get(f"{BANK}/applications/{app['id']}", headers=a)).json()["application"]["version"]
+    base = {"action": "counter", "comment": "Другие условия", "version": version}
+    for extra in ({}, {"amount": 25_000_000, "termMonths": 60}):
+        r = await client.post(url, headers=a, json={**base, **extra})
+        assert r.status_code == 422 and r.json()["code"] == "counter_same_as_request"
+    r = await client.post(
+        url, headers=a, json={**base, "termMonths": 72}
+    )  # меняем только срок — это уже контрпредложение
+    assert r.status_code == 200 and r.json()["application"]["status"] == "COUNTER_OFFER"
+    assert (r.json()["application"]["offer"]["amount"], r.json()["application"]["offer"]["termMonths"]) == (
+        25_000_000,
+        72,
+    )
 
 
 async def test_analyst_requests_documents(client, sources):

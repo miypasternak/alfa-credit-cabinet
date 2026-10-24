@@ -36,12 +36,22 @@ FILTERS = {
 }
 
 
+EMPTY_BKI = {"score": 0, "inquiries_90d": 0, "max_overdue_days": 0, "loans": []}
+
+
+def snapshot(app: Application):
+    """Снимок источников, даже если проверка ещё идёт (например, БКИ не ответило). None — данных ещё нет."""
+    if not app.sources or "registry" not in app.sources or "transparent" not in app.sources:
+        return None
+    return sources_from_snapshot({**app.sources, "bki": app.sources.get("bki") or EMPTY_BKI})
+
+
 def discrepancies(app: Application) -> list[dict]:
     if not app.sources or "account" not in app.sources or not app.financials:
         return []
     out: list[dict] = []
-    acc = app.sources.get("account")
-    bank = avg_inflow(sources_from_snapshot(app.sources).account.turnover) if acc else 0
+    src = snapshot(app)
+    bank = avg_inflow(src.account.turnover) if src and src.account else 0
     declared = app.financials.get("monthlyRevenue", 0)
     if bank > 0:
         d = (declared - bank) / bank
@@ -83,8 +93,7 @@ def ai_summary(app: Application, disc: list[dict]) -> list[str]:
             f"Скоринг {s['score']} (грейд {s['grade']}). Безопасный платёж до {fmt_money(s['maxMonthlyPayment'])}/мес., "
             f"расчётный лимит на {app.term_months} мес. — {fmt_money(s['limit'])}."
         )
-    if app.sources and "registry" in app.sources:
-        src = sources_from_snapshot(app.sources)
+    if (src := snapshot(app)) is not None:
         line = f"{src.registry.okved_name.lower()}, {age_months(src.registry.registered_at) // 12} г. на рынке, {src.transparent.employees} сотрудников."
         out.append(line[0].upper() + line[1:])
         for d in disc:
@@ -174,13 +183,7 @@ async def view(session: AsyncSession, app_id: uuid.UUID) -> AnalystViewOut:
     app = await _get(session, app_id)
     disc = discrepancies(app)
     sources = None
-    if app.sources and "registry" in app.sources and "transparent" in app.sources:
-        src = sources_from_snapshot(
-            {
-                **app.sources,
-                "bki": app.sources.get("bki") or {"score": 0, "inquiries_90d": 0, "max_overdue_days": 0, "loans": []},
-            }
-        )
+    if (src := snapshot(app)) is not None:
         fetched = app.sources.get("fetchedAt", "")
         r = src.registry
         sources = {
@@ -236,6 +239,7 @@ async def view(session: AsyncSession, app_id: uuid.UUID) -> AnalystViewOut:
         discrepancies=disc,
         ai_summary=ai_summary(app, disc),
         events=await events(session, app),
+        source_attempts=app.attempts if app.status == "CHECKING" else 0,
     )
 
 
@@ -258,8 +262,31 @@ async def decide(session: AsyncSession, analyst: User, app_id: uuid.UUID, body: 
     spec = app.product.spec()
     s, _, _ = run_scoring(app, now)
     rate = rate_for(spec, s.grade)
-    amount = int(clamp(body.amount or app.amount, spec.min_amount, spec.max_amount))
-    term = int(clamp(body.term_months or app.term_months, spec.min_term_months, spec.max_term_months))
+    if body.action == "approve":
+        # одобрение — ровно на запрошенных условиях; другие сумма или срок — это контрпредложение
+        changed = {
+            k: "При одобрении не меняется"
+            for k, v, cur in (("amount", body.amount, app.amount), ("termMonths", body.term_months, app.term_months))
+            if v is not None and v != cur
+        }
+        if changed:
+            raise ApiError(
+                422,
+                "approve_terms_fixed",
+                "При одобрении сумма и срок не меняются — для других условий используйте контрпредложение.",
+                details=changed,
+            )
+        amount, term = app.amount, app.term_months
+    else:
+        amount = int(clamp(body.amount or app.amount, spec.min_amount, spec.max_amount))
+        term = int(clamp(body.term_months or app.term_months, spec.min_term_months, spec.max_term_months))
+    if body.action == "counter" and (amount, term) == (app.amount, app.term_months):
+        raise ApiError(
+            422,
+            "counter_same_as_request",
+            "Условия совпадают с запросом клиента — выберите «Одобрить» или измените сумму или срок.",
+            details={"amount": "Совпадает с запросом", "termMonths": "Совпадает с запросом"},
+        )
     max_pay = monthly_payment(amount, term, rate)
     reasons = [{"kind": r.kind, "text": r.text} for r in client_reasons(s)]
 

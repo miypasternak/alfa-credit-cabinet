@@ -265,6 +265,8 @@ export interface Application {
   loanId: string | null;
   /** Что сейчас происходит (для баннера статуса) */
   processingNote: string | null;
+  /** своё «ожидаемое время», когда источник долго не отвечает */
+  etaNote?: string | null;
   allowedActions: ClientAction[];
 }
 
@@ -469,10 +471,13 @@ export interface QueueItem {
 export interface AnalystView {
   application: Application;
   scoring: ScoringResult | null;
-  sources: SourcesSnapshot;
+  /** null — данные источников ещё не получены или не сохранялись (заявки из истории клиента) */
+  sources: SourcesSnapshot | null;
   discrepancies: Discrepancy[];
   aiSummary: string[];
   events: ApplicationEvent[];
+  /** сколько раз подряд не ответил источник на текущем шаге проверки */
+  sourceAttempts?: number;
 }
 
 export type AnalystAction = 'approve' | 'counter' | 'request_info' | 'reject';

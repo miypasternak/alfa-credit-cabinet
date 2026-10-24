@@ -3654,7 +3654,8 @@
                 "type": "null"
               }
             ],
-            "title": "Amount"
+            "title": "Amount",
+            "description": "Только для counter; при approve — условия из заявки"
           },
           "termMonths": {
             "anyOf": [
@@ -3667,7 +3668,8 @@
                 "type": "null"
               }
             ],
-            "title": "Termmonths"
+            "title": "Termmonths",
+            "description": "Только для counter; при approve — условия из заявки"
           },
           "documents": {
             "anyOf": [
@@ -3742,6 +3744,12 @@
             },
             "type": "array",
             "title": "Events"
+          },
+          "sourceAttempts": {
+            "type": "integer",
+            "title": "Sourceattempts",
+            "description": "Сколько раз подряд не ответил источник на текущем шаге проверки",
+            "default": 0
           }
         },
         "type": "object",
@@ -4090,6 +4098,18 @@
               }
             ],
             "title": "Processingnote"
+          },
+          "etaNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etanote",
+            "description": "Своё «ожидаемое время», когда источник долго не отвечает (иначе — по статусу)"
           },
           "allowedActions": {
             "items": {

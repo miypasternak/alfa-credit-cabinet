@@ -72,6 +72,10 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
 
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
+  // 413 отдаёт прокси перед API (nginx) — без JSON; объясняем по-человечески
+  if (res.status === 413 && !(data as Partial<ApiErrorBody>).message) {
+    throw new ApiError(413, { code: 'file_too_large', message: 'Сервер не принял файл: он слишком большой. Максимум — 15 МБ, сожмите файл или разделите на части.' });
+  }
   if (!res.ok) {
     if (res.status === 401 && onUnauthorized) onUnauthorized();
     throw new ApiError(res.status, data as ApiErrorBody);

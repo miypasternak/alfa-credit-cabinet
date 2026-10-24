@@ -189,7 +189,7 @@ function seed(): Db {
     id: 'l-coffee-1', applicationId: past.id, companyId: coffee.id, contractNumber: 'КД-2026-000817',
     productCode: product.code, productTitle: product.title, amount: 800_000, termMonths: 12, rate: 18.5,
     monthlyPayment: schedule[0].payment, signedAt: issuedAt.toISOString(), issuedAt: issuedAt.toISOString(),
-    signatureId: 'PEP-7F3A-91C2', documentHash: 'sha256:4be1…9c0d', outstanding: paid.at(-1)?.balance ?? 800_000,
+    signatureId: 'PEP-7F3A-91C2', documentHash: 'sha256:47f2c1fbdb6cb20eff8ef40c12aee5264be44dfe01af9f5325b759b411b2f436', outstanding: paid.at(-1)?.balance ?? 800_000,
     nextPaymentDate: next.date, nextPaymentAmount: next.payment, schedule,
   };
   past.loanId = loan.id;

@@ -98,12 +98,17 @@ class AnalystViewOut(CamelModel):
     discrepancies: list[DiscrepancyOut]
     ai_summary: list[str]
     events: list[EventOut]
+    source_attempts: int = Field(0, description="Сколько раз подряд не ответил источник на текущем шаге проверки")
 
 
 class AnalystDecisionIn(CamelModel):
     action: Literal["approve", "counter", "request_info", "reject"]
     version: int
     comment: str = Field(default="", max_length=1000)
-    amount: int | None = Field(default=None, gt=0, le=1_000_000_000)
-    term_months: int | None = Field(default=None, gt=0, le=120)
+    amount: int | None = Field(
+        default=None, gt=0, le=1_000_000_000, description="Только для counter; при approve — условия из заявки"
+    )
+    term_months: int | None = Field(
+        default=None, gt=0, le=120, description="Только для counter; при approve — условия из заявки"
+    )
     documents: list[DocCode] | None = None

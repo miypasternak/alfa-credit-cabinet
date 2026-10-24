@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Banknote, FileText, MoreHorizontal, PartyPopper, Plus, Sparkles, Trash2, UserRoundSearch, XCircle } from 'lucide-react';
@@ -8,7 +8,7 @@ import { ChecksList, EventTimeline, PhaseStepper, StatusBadge, StatusBanner } fr
 import { STATUS_META } from '@/entities/application/statusMeta';
 import { PURPOSE_LABELS } from '@/entities/product/labels';
 import { DecisionReasons } from '@/features/application/DecisionReasons';
-import { OfferPanel } from '@/features/application/OfferPanel';
+import { OfferPanel, type OfferPreview } from '@/features/application/OfferPanel';
 import { SignPanel } from '@/features/application/SignPanel';
 import { UploadDocsPanel } from '@/features/application/UploadDocsPanel';
 import { useAssistantPanel } from '@/features/assistant/AssistantProvider';
@@ -31,6 +31,8 @@ export function ApplicationPage() {
   const del = useDeleteApplication();
   const navigate = useNavigate();
   const action = useApplicationAction(id);
+  const [preview, setPreview] = useState<OfferPreview | null>(null);
+  const onPreview = useCallback((p: OfferPreview) => setPreview(p), []);
 
   if (isLoading) return <PageSkeleton />;
   if (error || !app) return <ErrorState error={error} onRetry={refetch} />;
@@ -91,7 +93,7 @@ export function ApplicationPage() {
           </StatusBanner>
 
           {app.status === 'NEEDS_INFO' && <UploadDocsPanel app={app} />}
-          {(app.status === 'APPROVED' || app.status === 'COUNTER_OFFER') && app.offer && <OfferPanel app={app} />}
+          {(app.status === 'APPROVED' || app.status === 'COUNTER_OFFER') && app.offer && <OfferPanel key={`${app.id}-${app.version}`} app={app} onPreview={onPreview} />}
           {app.status === 'SIGNING' && app.offer && <SignPanel app={app} />}
           {app.status === 'ISSUED' && app.offer && <IssuedSummary app={app} />}
           {app.decision && ['APPROVED', 'COUNTER_OFFER', 'REJECTED'].includes(app.status) && <DecisionReasons decision={app.decision} />}
@@ -102,8 +104,7 @@ export function ApplicationPage() {
             <CardHeader><CardTitle>Параметры заявки</CardTitle></CardHeader>
             <CardContent className="pt-3">
               <KV label="Продукт" value={app.productTitle} />
-              <KV label="Сумма" value={formatMoney(app.amount)} />
-              <KV label="Срок" value={pluralMonths(app.termMonths)} />
+              <OfferTerms app={app} preview={preview} />
               <KV label="Цель" value={app.purpose ? PURPOSE_LABELS[app.purpose] : '—'} />
               <KV label="Компания" value={app.companyName} />
               {app.submittedAt && <KV label="Отправлена" value={formatDateTime(app.submittedAt)} />}
@@ -187,5 +188,31 @@ function IssuedSummary({ app }: { app: Application }) {
         <div><p className="text-xs text-muted-foreground">Ежемесячный платёж</p><p className="font-semibold tnum">{formatMoney(o.monthlyPayment)}</p></div>
       </CardContent>
     </Card>
+  );
+}
+
+const ACCEPTED = new Set<Application['status']>(['SIGNING', 'DISBURSING', 'ISSUED', 'CLOSED']);
+
+/** Сумма и срок: до принятия контрпредложения — «запрошено» и живое «предложено банком»,
+ *  после принятия — итоговые условия и, если отличаются, исходный запрос. */
+function OfferTerms({ app, preview }: { app: Application; preview: OfferPreview | null }) {
+  const o = app.offer;
+  if (app.status === 'COUNTER_OFFER' && o) {
+    const p = preview ?? { amount: o.amount, termMonths: o.termMonths };
+    return (
+      <>
+        <KV label="Запрошено" value={<span className="text-muted-foreground"><span className="block whitespace-nowrap">{formatMoney(o.requestedAmount)}</span><span className="block text-xs">на {pluralMonths(o.requestedTermMonths)}</span></span>} />
+        <KV label="Предложено банком" value={<span className="font-semibold text-st-action" aria-live="polite"><span className="block whitespace-nowrap">{formatMoney(p.amount)}</span><span className="block text-xs">на {pluralMonths(p.termMonths)}</span></span>} />
+      </>
+    );
+  }
+  const changed = !!o && ACCEPTED.has(app.status) && o.requestedAmount != null
+    && (o.requestedAmount !== app.amount || o.requestedTermMonths !== app.termMonths);
+  return (
+    <>
+      <KV label="Сумма" value={formatMoney(app.amount)} />
+      <KV label="Срок" value={pluralMonths(app.termMonths)} />
+      {changed && <p className="pb-1 text-right text-xs text-muted-foreground">Запрашивали: {formatMoney(o.requestedAmount)} на {pluralMonths(o.requestedTermMonths)}</p>}
+    </>
   );
 }

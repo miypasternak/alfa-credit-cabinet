@@ -37,6 +37,7 @@ export function ReviewPage() {
 function Review({ v }: { v: AnalystView }) {
   const a = v.application;
   const s = v.scoring;
+  const src = v.sources;
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -46,6 +47,7 @@ function Review({ v }: { v: AnalystView }) {
             <h1 className="text-2xl font-extrabold">№{a.number} · {a.companyName}</h1>
             <StatusBadge status={a.status} />
             {s && <Badge variant={gradeVariant[s.grade]}>Грейд {s.grade}</Badge>}
+            {!!v.sourceAttempts && <Badge variant="action" title="Источник не отвечает — конвейер повторяет запрос автоматически">Попыток запроса к источнику: {v.sourceAttempts}</Badge>}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{a.productTitle} · {formatMoney(a.amount)} на {a.termMonths} мес. · отправлена {a.submittedAt ? formatDateTime(a.submittedAt) : '—'}</p>
         </div>
@@ -73,6 +75,10 @@ function Review({ v }: { v: AnalystView }) {
           <Card>
             <CardHeader><CardTitle>Анкета клиента</CardTitle></CardHeader>
             <CardContent className="pt-3">
+              {a.offer && ['SIGNING', 'DISBURSING', 'ISSUED', 'CLOSED'].includes(a.status)
+                && (a.offer.requestedAmount !== a.amount || a.offer.requestedTermMonths !== a.termMonths) && (
+                <KV label="Запрошено изначально" value={`${formatMoney(a.offer.requestedAmount)} · ${a.offer.requestedTermMonths} мес.`} />
+              )}
               <KV label="Цель" value={a.purpose ? PURPOSE_LABELS[a.purpose] : '—'} />
               {a.purposeText && <p className="pb-2 text-sm text-muted-foreground">«{a.purposeText}»</p>}
               <KV label="Выручка/мес" value={formatMoney(a.financials?.monthlyRevenue ?? 0)} />
@@ -92,6 +98,7 @@ function Review({ v }: { v: AnalystView }) {
               <ul className="space-y-2 text-sm">
                 {v.aiSummary.map((x) => <li key={x} className={cn('leading-snug', x.startsWith('⚠') && 'text-st-action')}>{x}</li>)}
               </ul>
+              {v.aiSummary.length === 0 && <p className="text-sm text-muted-foreground">Сводки нет: по заявке нет данных источников и скоринга.</p>}
               <p className="mt-3 text-[11px] text-muted-foreground">Сформирована автоматически по данным источников. Решение принимает специалист.</p>
             </CardContent>
           </Card>
@@ -111,32 +118,40 @@ function Review({ v }: { v: AnalystView }) {
               <TabsTrigger value="turnover"><TrendingUp /> Обороты</TabsTrigger>
               <TabsTrigger value="docs"><FileText /> Документы{a.documents.length ? ` (${a.documents.length})` : ''}</TabsTrigger>
             </TabsList>
+            {!src ? (
+              <>
+                {(['egrul', 'bki', 'transparent', 'turnover'] as const).map((t) => (
+                  <TabsContent key={t} value={t}><NoSources status={a.status} /></TabsContent>
+                ))}
+              </>
+            ) : (
+              <>
             <TabsContent value="egrul">
               <Card><CardContent>
-                <KV label="Полное наименование" value={v.sources.egrul.fullName} />
-                <KV label="ИНН / ОГРН" value={`${v.sources.egrul.inn} / ${v.sources.egrul.ogrn}`} />
-                <KV label="Руководитель" value={v.sources.egrul.director} />
-                <KV label="ОКВЭД" value={`${v.sources.egrul.okved} ${v.sources.egrul.okvedName}`} />
-                <KV label="Адрес" value={v.sources.egrul.address} />
-                <KV label="Дата регистрации" value={formatDate(v.sources.egrul.registeredAt)} />
-                <KV label="Статус" value={v.sources.egrul.status === 'active' ? <Badge variant="success">действующая</Badge> : <Badge variant="negative">ликвидация</Badge>} />
+                <KV label="Полное наименование" value={src.egrul.fullName} />
+                <KV label="ИНН / ОГРН" value={`${src.egrul.inn} / ${src.egrul.ogrn}`} />
+                <KV label="Руководитель" value={src.egrul.director} />
+                <KV label="ОКВЭД" value={`${src.egrul.okved} ${src.egrul.okvedName}`} />
+                <KV label="Адрес" value={src.egrul.address} />
+                <KV label="Дата регистрации" value={formatDate(src.egrul.registeredAt)} />
+                <KV label="Статус" value={src.egrul.status === 'active' ? <Badge variant="success">действующая</Badge> : <Badge variant="negative">ликвидация</Badge>} />
                 <p className="mt-3 text-[11px] text-muted-foreground">Источник: мок ЕГРЮЛ/ЕГРИП (смоделированная интеграция)</p>
               </CardContent></Card>
             </TabsContent>
             <TabsContent value="bki">
               <Card><CardContent>
-                {!v.sources.bki ? <p className="text-sm text-muted-foreground">Кредитная история ещё не получена.</p> : (
+                {!src.bki ? <p className="text-sm text-muted-foreground">Кредитная история ещё не получена.</p> : (
                   <>
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="rounded-xl bg-surface p-3"><p className="text-xs text-muted-foreground">Скор БКИ</p><p className="text-lg font-bold tnum">{v.sources.bki.score || '—'}</p></div>
-                      <div className="rounded-xl bg-surface p-3"><p className="text-xs text-muted-foreground">Макс. просрочка</p><p className={cn('text-lg font-bold', v.sources.bki.maxOverdueDays > 0 && 'text-st-negative')}>{v.sources.bki.maxOverdueDays} дн.</p></div>
-                      <div className="rounded-xl bg-surface p-3"><p className="text-xs text-muted-foreground">Запросов за 90 дн.</p><p className="text-lg font-bold tnum">{v.sources.bki.inquiries90d}</p></div>
+                      <div className="rounded-xl bg-surface p-3"><p className="text-xs text-muted-foreground">Скор БКИ</p><p className="text-lg font-bold tnum">{src.bki.score || '—'}</p></div>
+                      <div className="rounded-xl bg-surface p-3"><p className="text-xs text-muted-foreground">Макс. просрочка</p><p className={cn('text-lg font-bold', src.bki.maxOverdueDays > 0 && 'text-st-negative')}>{src.bki.maxOverdueDays} дн.</p></div>
+                      <div className="rounded-xl bg-surface p-3"><p className="text-xs text-muted-foreground">Запросов за 90 дн.</p><p className="text-lg font-bold tnum">{src.bki.inquiries90d}</p></div>
                     </div>
-                    {v.sources.bki.loans.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">Действующих обязательств нет.</p> : (
+                    {src.bki.loans.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">Действующих обязательств нет.</p> : (
                       <Table className="mt-4">
                         <TableHeader><TableRow className="hover:bg-transparent"><TableHead>Кредитор</TableHead><TableHead>Тип</TableHead><TableHead className="text-right">Остаток</TableHead><TableHead className="text-right">Платёж/мес</TableHead><TableHead>Просрочка</TableHead></TableRow></TableHeader>
                         <TableBody>
-                          {v.sources.bki.loans.map((l) => (
+                          {src.bki.loans.map((l) => (
                             <TableRow key={l.creditor + l.type}>
                               <TableCell className="whitespace-normal">{l.creditor}</TableCell>
                               <TableCell className="whitespace-normal">{l.type}</TableCell>
@@ -154,19 +169,21 @@ function Review({ v }: { v: AnalystView }) {
             </TabsContent>
             <TabsContent value="transparent">
               <Card><CardContent>
-                <KV label="Адрес массовой регистрации" value={v.sources.transparent.massAddress ? <Badge variant="negative">да</Badge> : <Badge variant="success">нет</Badge>} />
-                <KV label="Задолженность по налогам" value={v.sources.transparent.taxArrears ? <span className="text-st-negative">{formatMoney(v.sources.transparent.taxArrears)}</span> : 'нет'} />
-                <KV label="Среднесписочная численность" value={v.sources.transparent.employees} />
-                <KV label="Дисквалификация руководителя" value={v.sources.transparent.disqualifiedDirector ? 'да' : 'нет'} />
+                <KV label="Адрес массовой регистрации" value={src.transparent.massAddress ? <Badge variant="negative">да</Badge> : <Badge variant="success">нет</Badge>} />
+                <KV label="Задолженность по налогам" value={src.transparent.taxArrears ? <span className="text-st-negative">{formatMoney(src.transparent.taxArrears)}</span> : 'нет'} />
+                <KV label="Среднесписочная численность" value={src.transparent.employees} />
+                <KV label="Дисквалификация руководителя" value={src.transparent.disqualifiedDirector ? 'да' : 'нет'} />
                 <p className="mt-3 text-[11px] text-muted-foreground">Источник: мок сервиса ФНС «Прозрачный бизнес»</p>
               </CardContent></Card>
             </TabsContent>
             <TabsContent value="turnover">
               <Card><CardContent>
                 <p className="mb-2 text-sm text-muted-foreground">Поступления на расчётный счёт в банке по месяцам</p>
-                <TurnoverChart data={v.sources.turnover} height={260} />
+                <TurnoverChart data={src.turnover} height={260} />
               </CardContent></Card>
             </TabsContent>
+              </>
+            )}
             <TabsContent value="docs">
               <Card><CardContent className="space-y-3">
                 {a.documents.length === 0 ? <p className="text-sm text-muted-foreground">Документы не загружались.</p> : a.documents.map((d) => (
@@ -225,6 +242,25 @@ function Review({ v }: { v: AnalystView }) {
   );
 }
 
+const COLLECTING = new Set(['SUBMITTED', 'CHECKING', 'SCORING']);
+
+function NoSources({ status }: { status: AnalystView['application']['status'] }) {
+  const collecting = COLLECTING.has(status);
+  return (
+    <Card><CardContent className="flex items-start gap-3 text-sm">
+      {collecting ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground" /> : <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
+      <div>
+        <p className="font-medium">{collecting ? 'Данные источников ещё собираются' : 'Данные источников по этой заявке не сохранены'}</p>
+        <p className="mt-1 text-muted-foreground">
+          {collecting
+            ? 'Конвейер запрашивает ЕГРЮЛ, ФНС, обороты и БКИ — страница обновится сама.'
+            : 'Заявка оформлена до подключения автоматических проверок (история клиента), поэтому снимка ЕГРЮЛ, БКИ, ФНС и оборотов нет. Журнал, документы и условия доступны.'}
+        </p>
+      </div>
+    </CardContent></Card>
+  );
+}
+
 const DOCS: { code: RequiredDocument['code']; label: string }[] = [
   { code: 'financial_statements', label: 'Бухгалтерская отчётность' },
   { code: 'bank_statement', label: 'Выписка из других банков' },
@@ -252,16 +288,25 @@ function DecisionForm({ v }: { v: AnalystView }) {
   const chooseAction = (x: AnalystAction) => {
     setAct(x);
     if (x === 'counter' && v.scoring) setAmount(Math.min(a.amount, v.scoring.limit || a.amount));
-    if (x === 'approve') setAmount(a.amount);
+    if (x === 'approve') { setAmount(a.amount); setTerm(a.termMonths); }
   };
 
   const rate = v.scoring?.rate ?? 14;
   const pay = calculateFinancials(amount, term, rate).monthly;
+  const approvePay = calculateFinancials(a.amount, a.termMonths, rate).monthly;
+  const safePay = v.scoring?.maxMonthlyPayment;
+  // контрпредложение на тех же условиях — это одобрение
+  const sameAsRequest = act === 'counter' && amount === a.amount && term === a.termMonths;
 
   const submit = () => {
     setErr(null);
     decide.mutate(
-      { action: act, version: a.version, comment, amount, termMonths: term, documents: docs },
+      {
+        action: act, version: a.version, comment,
+        // сумма и срок передаются только в контрпредложении; одобрение — на условиях заявки
+        ...(act === 'counter' ? { amount, termMonths: term } : {}),
+        ...(act === 'request_info' ? { documents: docs } : {}),
+      },
       {
         onSuccess: () => {
           toast.success('Решение отправлено клиенту', { description: 'Клиент увидит его в кабинете сразу.' });
@@ -295,11 +340,25 @@ function DecisionForm({ v }: { v: AnalystView }) {
           ))}
         </RadioGroup>
 
-        {(act === 'approve' || act === 'counter') && (
+        {act === 'approve' && (
+          <div className="rounded-xl bg-surface p-3 text-sm" data-testid="approve-terms">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-muted-foreground">Сумма и срок</span>
+              <span className="font-semibold tnum">{formatMoney(a.amount)} · {a.termMonths} мес.</span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">Как запросил клиент — при одобрении не меняются. Ставка {rate}% (по грейду), платёж ≈ {formatMoney(approvePay)}/мес.</p>
+            {safePay != null && approvePay > safePay && (
+              <p className="mt-1.5 text-xs text-st-action">Платёж выше безопасного уровня ({formatMoney(safePay)}). Чтобы изменить условия, выберите «Контрпредложение».</p>
+            )}
+          </div>
+        )}
+
+        {act === 'counter' && (
           <div className="grid grid-cols-[1fr_96px] gap-2">
             <div className="space-y-1.5"><Label htmlFor="d-amount">Сумма</Label><MoneyInput id="d-amount" value={amount} onChange={setAmount} /></div>
             <div className="space-y-1.5"><Label htmlFor="d-term">Срок, мес.</Label><Input id="d-term" inputMode="numeric" value={term} onChange={(e) => setTerm(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
-            <p className="col-span-2 text-xs text-muted-foreground">Ставка {rate}% (по грейду). Платёж ≈ {formatMoney(pay)}/мес.{v.scoring && pay > v.scoring.maxMonthlyPayment ? <span className="text-st-action"> · выше безопасного уровня</span> : null}</p>
+            <p className="col-span-2 text-xs text-muted-foreground">Запрошено: {formatMoney(a.amount)} на {a.termMonths} мес. Ставка {rate}% (по грейду). Платёж ≈ {formatMoney(pay)}/мес.{safePay != null && pay > safePay ? <span className="text-st-action"> · выше безопасного уровня</span> : null}</p>
+            {sameAsRequest && <p className="col-span-2 text-xs text-st-action" role="status">Условия совпадают с запросом клиента — выберите «Одобрить» или измените сумму или срок.</p>}
           </div>
         )}
 
@@ -322,7 +381,7 @@ function DecisionForm({ v }: { v: AnalystView }) {
           </div>
         </div>
         {err && <p className="text-sm text-st-negative" role="alert">{err}</p>}
-        <Button className="w-full" size="lg" variant={act === 'reject' ? 'destructive' : 'dark'} disabled={decide.isPending || !comment.trim() || (act === 'request_info' && !docs.length)} onClick={submit}>
+        <Button className="w-full" size="lg" variant={act === 'reject' ? 'destructive' : 'dark'} disabled={decide.isPending || !comment.trim() || (act === 'request_info' && !docs.length) || sameAsRequest} onClick={submit}>
           {decide.isPending && <Loader2 className="animate-spin" />} Принять решение
         </Button>
       </CardContent>

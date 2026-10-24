@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarClock, Check, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApplicationAction, useProducts } from '@/api/hooks';
@@ -11,8 +11,11 @@ import { Slider } from '@/shared/ui/slider';
 import { calculateFinancials, floorTo, maxAmountForPayment } from '@/shared/lib/finance';
 import { formatDate, formatMoney, pluralMonths } from '@/shared/lib/format';
 
-/** Одобренные условия или интерактивное контрпредложение (клиент сам выбирает срок) */
-export function OfferPanel({ app }: { app: Application }) {
+export interface OfferPreview { amount: number; termMonths: number }
+
+/** Одобренные условия или интерактивное контрпредложение (клиент сам выбирает срок).
+ *  onPreview сообщает выбранные сейчас сумму и срок — их показывают «Параметры заявки». */
+export function OfferPanel({ app, onPreview }: { app: Application; onPreview?: (p: OfferPreview) => void }) {
   const offer = app.offer!;
   const { data: products } = useProducts();
   const product = products?.find((p) => p.code === offer.productCode);
@@ -30,6 +33,7 @@ export function OfferPanel({ app }: { app: Application }) {
     return Math.min(offer.requestedAmount, offer.maxAmount, product?.maxAmount ?? Infinity, byPayment);
   }, [flexible, offer, term, product]);
   const fin = calculateFinancials(amount, term, offer.rate);
+  useEffect(() => { onPreview?.({ amount, termMonths: term }); }, [amount, term, onPreview]);
 
   const accept = () =>
     action.mutate(

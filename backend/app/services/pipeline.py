@@ -7,6 +7,7 @@
 """
 
 import logging
+import random
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -212,38 +213,84 @@ def offer_json(o) -> dict:
 # ------------------------------------------------------------------ шаги
 
 
+# Повторы при недоступности источника: экспоненциальная пауза с потолком и разбросом
+RETRY_FIRST_S = 3.0  # пауза перед 2-й попыткой при обычной скорости
+RETRY_MAX_S = 30.0  # потолок: дальше пытаемся раз в 30 с, пока источник не ответит
+RETRY_JITTER = 0.2  # ±20%, чтобы при массовом сбое заявки не стучались одновременно
+LONG_OUTAGE_AFTER = 10  # после 10-й попытки — без счётчика, «восстанавливаем соединение»
+
+
+def retry_delay_s(n: int, speed: int, jitter: float = 1.0) -> float:
+    """Пауза после n-й неудачной попытки: 3 → 6 → 12 → 24 → 30 → 30 … с (делится на скорость демо).
+
+    Масштабируется вместе с PIPELINE_STEP_SECONDS (база 1,5 с), чтобы тесты и демо-ускорение работали одинаково.
+    """
+    scale = get_settings().pipeline_step_seconds / 1.5
+    base = min(RETRY_FIRST_S * 2 ** (n - 1), RETRY_MAX_S)
+    return base * scale * jitter / max(1, speed)
+
+
+def _fmt_delay(sec: float) -> str:
+    return f"{sec:.0f} с" if sec >= 10 else f"{sec:.1f} с".replace(".", ",")
+
+
 async def _source_failure(
     session: AsyncSession, app: Application, stage: str, err: IntegrationError, at: datetime, speed: int
 ) -> None:
-    """Источник недоступен: отмечаем повтор, пишем событие (первые 3 попытки), откладываем шаг."""
+    """Источник недоступен: повторяем бесконечно с растущей паузой (потолок 30 с).
+
+    В журнал — первые 3 попытки и одно событие, когда сбой затянулся (после 10-й); дальше без счётчика.
+    """
     app.attempts += 1
     n = app.attempts
     code = {"egrul": "egrul", "transparent": "transparent", "turnover": "turnover", "bki": "bki"}[stage]
+    delay = retry_delay_s(n, speed, random.uniform(1 - RETRY_JITTER, 1 + RETRY_JITTER))  # noqa: S311 — не криптография
+    long_outage = n > LONG_OUTAGE_AFTER
     if stage == "bki":
-        _set_check(app, "bki", "retrying", f"бюро не отвечает — повторим автоматически (попытка {n})")
-        app.processing_note = (
-            "Бюро кредитных историй временно не отвечает. Заявка не потеряется — повторяем запрос автоматически."
-        )
+        who, whom = "Бюро кредитных историй", "бюро"
         title = f"БКИ не отвечает — повторная попытка {n}"
     else:
         name = SYSTEM_NAMES.get(err.system, err.system)
-        _set_check(app, code, "retrying", f"источник не отвечает — повторим автоматически (попытка {n})")
-        app.processing_note = (
-            f"Источник «{name}» временно не отвечает. Заявка не потеряется — повторяем запрос автоматически."
-        )
+        who, whom = f"Источник «{name}»", "источником"
         title = f"{name[0].upper()}{name[1:]}: нет ответа — повторная попытка {n}"
+    if long_outage:
+        _set_check(
+            app, code, "retrying", f"пытаемся восстановить соединение с {whom} — проверка продолжится автоматически"
+        )
+        app.processing_note = (
+            f"{who} не отвечает дольше обычного. Заявка не потеряется — мы продолжаем попытки "
+            "и сразу продолжим проверку, когда он ответит."
+            if stage != "bki"
+            else "Бюро кредитных историй не отвечает дольше обычного. Заявка не потеряется — мы продолжаем попытки "
+            "и сразу продолжим проверку, когда бюро ответит."
+        )
+    else:
+        target = "бюро не отвечает" if stage == "bki" else "источник не отвечает"
+        _set_check(app, code, "retrying", f"{target} — повторим автоматически (попытка {n})")
+        app.processing_note = f"{who} временно не отвечает. Заявка не потеряется — повторяем запрос автоматически."
     if n <= 3:
         push_event(
             session,
             app,
             actor="system",
             title=title,
-            description="Таймаут ответа. Следующая попытка с увеличенной задержкой.",
+            description=f"Нет ответа. Следующая попытка через {_fmt_delay(delay)}.",
             tone="action",
             notify=n == 1,
             at=at,
         )
-    app.next_run_at = max(at, datetime.now(UTC)) + step_delay(speed, min(4, 1 + n))
+    elif n == LONG_OUTAGE_AFTER + 1:
+        push_event(
+            session,
+            app,
+            actor="system",
+            title=f"{'Бюро' if stage == 'bki' else who} не отвечает дольше обычного — продолжаем попытки",
+            description="Проверка продолжится автоматически, как только источник ответит. Ничего делать не нужно.",
+            tone="action",
+            notify=True,
+            at=at,
+        )
+    app.next_run_at = max(at, datetime.now(UTC)) + timedelta(seconds=delay)
 
 
 async def run_step(session: AsyncSession, sources: SourcesClient, app: Application, at: datetime, speed: int) -> bool:

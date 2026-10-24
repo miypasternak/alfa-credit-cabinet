@@ -20,14 +20,17 @@ export function FeedCard({ item, compact = false }: { item: FeedItem; compact?: 
   const unhide = useUnhideFeedItem();
   const k = KIND[item.kind];
   const canHide = item.kind !== 'event' && item.hideable !== false;
+  // mutateAsync, а не колбэк mutate(): карточка может исчезнуть из ленты (обновление) раньше ответа сервера,
+  // и колбэк размонтированного компонента не вызвался бы — уведомление с «Отменить» потерялось бы.
   const onHide = () =>
-    hide.mutate(item.id, {
-      onSuccess: () =>
+    hide.mutateAsync(item.id).then(
+      () =>
         toast('Карточка скрыта', {
           description: 'Вернуть её можно внизу ленты, в разделе «Скрытые».',
           action: { label: 'Отменить', onClick: () => unhide.mutate(item.id) },
         }),
-    });
+      (e: Error) => toast.error(e.message),
+    );
   return (
     <article className={cn('group rounded-2xl border bg-card p-4 animate-fade-up', item.kind === 'event' && 'border-st-action/30')}>
       <div className="flex items-start gap-3">

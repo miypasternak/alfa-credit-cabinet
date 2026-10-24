@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Landmark, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Landmark, ShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { useLoan, useLoans } from '@/api/hooks';
 import { useCompany } from '@/app/auth';
 import { BalanceChart } from '@/shared/components/charts';
@@ -9,6 +10,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Progress } from '@/shared/ui/progress';
+import { Tooltip } from '@/shared/ui/tooltip';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { formatDate, formatDateTime, formatMoney, pluralMonths } from '@/shared/lib/format';
 
@@ -117,8 +119,8 @@ export function LoanPage() {
               <KV label="Следующий платёж" value={formatDate(l.nextPaymentDate)} />
               <div className="mt-3 rounded-xl bg-surface p-3 text-xs">
                 <p className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="size-4 text-st-success" /> Подписан простой электронной подписью</p>
-                <p className="mt-1 text-muted-foreground">ID подписи: <span className="font-mono">{l.signatureId}</span></p>
-                <p className="text-muted-foreground">Хэш документа: <span className="font-mono">{l.documentHash}</span></p>
+                <p className="mt-1 break-all text-muted-foreground">ID подписи: <span className="font-mono">{l.signatureId}</span></p>
+                <DocumentHash hash={l.documentHash} />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">Досрочное погашение — без комиссий в любой день.</p>
             </CardContent>
@@ -126,5 +128,32 @@ export function LoanPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Хэш — 71 символ без пробелов: показываем сокращённо, полный — в подсказке и по кнопке «Скопировать» */
+function DocumentHash({ hash }: { hash: string }) {
+  const [copied, setCopied] = useState(false);
+  const [algo, value] = hash.includes(':') ? hash.split(':', 2) : ['', hash];
+  const short = value.length > 14 ? `${algo ? `${algo}:` : ''}${value.slice(0, 6)}…${value.slice(-6)}` : hash;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(hash);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error('Не удалось скопировать — выделите хэш в подсказке вручную.');
+    }
+  };
+  return (
+    <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-muted-foreground">
+      <span>Хэш документа:</span>
+      <Tooltip content={<span className="break-all font-mono">{hash}</span>}>
+        <span className="min-w-0 cursor-help truncate font-mono" tabIndex={0} aria-label={`Хэш документа ${hash}`} data-testid="doc-hash">{short}</span>
+      </Tooltip>
+      <button type="button" onClick={copy} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 font-medium text-foreground hover:bg-muted" aria-label="Скопировать хэш документа">
+        {copied ? <Check className="size-3.5 text-st-success" /> : <Copy className="size-3.5" />} {copied ? 'Скопировано' : 'Скопировать'}
+      </button>
+    </p>
   );
 }

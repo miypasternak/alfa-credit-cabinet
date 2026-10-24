@@ -28,7 +28,7 @@ async def save_upload(file: UploadFile, folder: str) -> tuple[str, int, str, str
         raise ApiError(
             422,
             "file_type_not_allowed",
-            "Допустимые форматы: PDF, JPG, PNG, XLSX.",
+            f"Файл «{name}» не подходит: загрузите PDF, JPG, PNG или XLSX.",
             details={"file": "Неверный формат"},
         )
     limit = s.max_upload_mb * 1024 * 1024
@@ -46,8 +46,8 @@ async def save_upload(file: UploadFile, folder: str) -> tuple[str, int, str, str
                 raise ApiError(
                     422,
                     "file_too_large",
-                    f"Файл больше {s.max_upload_mb} МБ.",
-                    details={"file": "Слишком большой файл"},
+                    f"Файл «{name}» больше {s.max_upload_mb} МБ — сожмите его или разделите на части.",
+                    details={"file": f"Больше {s.max_upload_mb} МБ", "maxMb": s.max_upload_mb},
                 )
             digest.update(chunk)
             out.write(chunk)

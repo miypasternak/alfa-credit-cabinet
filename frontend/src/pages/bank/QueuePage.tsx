@@ -12,7 +12,10 @@ import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { formatMoney } from '@/shared/lib/format';
 
 
-function waiting(min: number) {
+const FINAL = new Set(['APPROVED', 'COUNTER_OFFER', 'REJECTED', 'ISSUED', 'CLOSED', 'CANCELLED']);
+
+function waiting(min: number, status: string) {
+  if (FINAL.has(status)) return <span className="text-muted-foreground">—</span>;
   const text = min < 60 ? `${min} мин` : min < 1440 ? `${Math.floor(min / 60)} ч ${min % 60} мин` : `${Math.floor(min / 1440)} дн`;
   const variant = min > 240 ? 'negative' : min > 60 ? 'action' : 'neutral';
   return <Badge variant={variant}><Clock /> {text}</Badge>;
@@ -81,7 +84,7 @@ export function QueuePage() {
                   <TableCell>{q.grade ? <Badge variant={gradeVariant[q.grade]}>{q.grade} · {q.score}</Badge> : <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell className="whitespace-normal"><div className="flex max-w-64 flex-wrap gap-1">{q.flags.map((f) => <Badge key={f} variant="outline">{f}</Badge>)}</div></TableCell>
                   <TableCell><StatusBadge status={q.status} /></TableCell>
-                  <TableCell className="pr-5">{waiting(q.waitingMinutes)}</TableCell>
+                  <TableCell className="pr-5">{waiting(q.waitingMinutes, q.status)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

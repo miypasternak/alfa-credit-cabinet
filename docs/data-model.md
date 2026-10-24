@@ -1,6 +1,6 @@
 # Модель данных
 
-PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0007). Модели SQLAlchemy — `backend/app/models`.
+PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0008). Модели SQLAlchemy — `backend/app/models`.
 Все данные синтетические. Деньги хранятся в рублях целыми числами, ставки — в процентах годовых.
 
 ```mermaid
@@ -43,7 +43,7 @@ erDiagram
 
 | Группа | Поля | Зачем |
 |---|---|---|
-| Параметры | `product_code`, `amount`, `term_months`, `purpose`, `purpose_text` | что и на сколько нужно |
+| Параметры | `product_code`, `amount`, `term_months`, `purpose`, `purpose_text` | что и на сколько нужно; после принятия условий — принятые сумма и срок (исходный запрос — в `offer.requestedAmount` / `requestedTermMonths`) |
 | Анкета (снимки JSON) | `company_data`, `company_confirmed`, `financials`, `contact`, `consent_bki`, `consent_personal_data` | данные заполнены из ЕГРЮЛ и оборотов, клиент только подтверждает |
 | Статус | `status` (14 значений, CHECK), `version` | `version` — оптимистическая блокировка: решение по устаревшей версии отклоняется (409) |
 | Отправка | `submitted_at`, `idempotency_key` (уникальный) | повторная отправка с тем же ключом не создаёт дубль |

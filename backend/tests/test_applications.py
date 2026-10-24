@@ -1,5 +1,9 @@
 import uuid
+from datetime import UTC, datetime, timedelta
 
+from app.core.config import get_settings
+from app.db.session import get_sessionmaker
+from app.services.pipeline import run_due
 from tests.conftest import token_for
 from tests.helpers import COMPANY, auth, draft, drain, fill_and_submit, get_app, scenario
 
@@ -130,6 +134,98 @@ async def test_vector_counter_offer_term_choice(client, sources):
     )  # короче срок — меньше сумма
 
 
+async def test_counter_offer_terms_become_application_terms(client, sources):
+    """После принятия контрпредложения сумма и срок заявки — принятые; кредит выдан на них же; запрос сохранён."""
+    h, app = await scenario(client, sources, "vector", "working_capital", 8_000_000, 12)
+    o = app["offer"]
+    assert app["status"] == "COUNTER_OFFER" and (app["amount"], app["termMonths"]) == (8_000_000, 12)  # до принятия
+    r = await client.post(f"{APPS}/{app['id']}/offer/accept", headers=h, json={"termMonths": o["maxTermMonths"]})
+    body = r.json()
+    acc = body["offer"]
+    assert (
+        (body["amount"], body["termMonths"])
+        == (acc["amount"], acc["termMonths"])
+        == (acc["amount"], o["maxTermMonths"])
+    )
+    assert (acc["requestedAmount"], acc["requestedTermMonths"]) == (8_000_000, 12)
+    assert body["version"] > app["version"]
+
+    await client.post(f"{APPS}/{app['id']}/sign", headers=h, json={"agree": True, "password": "demo"})
+    await drain(sources)
+    app = await get_app(client, h, app["id"])
+    loan = (await client.get(f"/api/v1/loans/{app['loanId']}", headers=h)).json()
+    assert app["status"] == "ISSUED" and (loan["amount"], loan["termMonths"]) == (app["amount"], app["termMonths"])
+
+    a = await auth(client, "analyst")
+    row = next(q for q in (await client.get("/api/v1/bank/queue?filter=all", headers=a)).json() if q["id"] == app["id"])
+    view = (await client.get(f"/api/v1/bank/applications/{app['id']}", headers=a)).json()["application"]
+    assert (
+        (row["amount"], row["termMonths"])
+        == (view["amount"], view["termMonths"])
+        == (loan["amount"], loan["termMonths"])
+    )
+
+
+async def test_declined_offer_keeps_requested_terms(client, sources):
+    h, app = await scenario(client, sources, "vector", "working_capital", 8_000_000, 12)
+    r = await client.post(f"{APPS}/{app['id']}/offer/decline", headers=h)
+    assert r.json()["status"] == "CLOSED" and (r.json()["amount"], r.json()["termMonths"]) == (8_000_000, 12)
+
+
+def test_retry_delay_grows_exponentially_with_cap():
+    from app.services.pipeline import retry_delay_s
+
+    scale = get_settings().pipeline_step_seconds / 1.5
+    got = [round(retry_delay_s(n, 1) / scale, 6) for n in range(1, 8)]
+    assert got == [3, 6, 12, 24, 30, 30, 30]
+    assert retry_delay_s(4, 10) == retry_delay_s(4, 1) / 10  # ускорение демо делит паузу
+    assert retry_delay_s(5, 1, jitter=1.2) == 30 * scale * 1.2  # разброс поверх потолка, не больше ±20%
+
+
+async def _tick(sources, at):
+    async with get_sessionmaker()() as session:
+        await run_due(session, sources, now=at)
+
+
+async def test_long_bki_outage_switches_to_reconnect_message(client, sources):
+    await client.put("/api/v1/demo/settings", json={"bkiDown": True})
+    h = await auth(client, "coffee")
+    a = await auth(client, "analyst")
+    app = await draft(client, h, "coffee", "working_capital", 1_500_000, 12)
+    await fill_and_submit(client, h, app)
+    url = f"{APPS}/{app['id']}"
+    at = datetime.now(UTC)
+    attempts = 0
+    while attempts < 12:  # шаги конвейера до БКИ, затем 12 неудачных попыток
+        at += timedelta(minutes=5)
+        await _tick(sources, at)
+        attempts = (await client.get(f"/api/v1/bank/applications/{app['id']}", headers=a)).json()["sourceAttempts"]
+        cur = await get_app(client, h, app["id"])
+        bki = next(c for c in cur["checks"] if c["code"] == "bki")
+        if 0 < attempts <= 10:
+            assert f"попытка {attempts}" in bki["note"] and cur["etaNote"] is None
+        elif attempts > 10:
+            assert "попытка" not in bki["note"] and "восстановить соединение с бюро" in bki["note"]
+            assert "дольше обычного" in cur["processingNote"] and cur["etaNote"] == "зависит от бюро"
+    events = (await client.get(f"{url}/events", headers=h)).json()
+    titles = [e["title"] for e in events]
+    assert [t for t in titles if t.startswith("БКИ не отвечает — повторная попытка")] == [
+        f"БКИ не отвечает — повторная попытка {i}" for i in (1, 2, 3)
+    ]
+    assert titles.count("Бюро не отвечает дольше обычного — продолжаем попытки") == 1
+    assert any("Следующая попытка через" in (e.get("description") or "") for e in events)
+
+    await client.put("/api/v1/demo/settings", json={"bkiDown": False})
+    for _ in range(10):
+        at += timedelta(minutes=5)
+        await _tick(sources, at)
+    cur = await get_app(client, h, app["id"])
+    assert cur["status"] == "APPROVED" and cur["etaNote"] is None
+    assert "БКИ снова доступно — кредитная история получена" in [
+        e["title"] for e in (await client.get(f"{url}/events", headers=h)).json()
+    ]
+
+
 async def test_romashka_rejected_with_reasons(client, sources):
     _, app = await scenario(client, sources, "romashka", "working_capital", 2_000_000, 12)
     assert app["status"] == "REJECTED" and app["offer"] is None
@@ -155,7 +251,25 @@ async def test_start_needs_documents_then_manual_review(client, sources):
         data={"code": "bank_statement"},
         files={"file": ("a.exe", b"MZ", "application/octet-stream")},
     )
-    assert r.status_code == 422 and r.json()["code"] == "file_type_not_allowed"
+    assert r.status_code == 422 and r.json()["code"] == "file_type_not_allowed" and "a.exe" in r.json()["message"]
+    big = b"%PDF" + b"0" * (15 * 1024 * 1024)  # чуть больше 15 МБ
+    r = await client.post(
+        f"{url}/documents",
+        headers=h,
+        data={"code": "bank_statement"},
+        files={"file": ("scan.pdf", big, "application/pdf")},
+    )
+    body = r.json()
+    assert r.status_code == 422 and body["code"] == "file_too_large"
+    assert "больше 15 МБ" in body["message"] and "scan.pdf" in body["message"] and body["details"]["maxMb"] == 15
+    near = b"%PDF" + b"0" * (14 * 1024 * 1024)  # 14 МБ — проходит
+    r = await client.post(
+        f"{url}/documents",
+        headers=h,
+        data={"code": "bank_statement"},
+        files={"file": ("big-ok.pdf", near, "application/pdf")},
+    )
+    assert r.status_code == 200, r.text
 
     for code in ("financial_statements", "bank_statement"):
         r = await client.post(

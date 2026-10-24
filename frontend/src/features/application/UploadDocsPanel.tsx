@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, FileUp, FlaskConical, Loader2, Send, UploadCloud } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileUp, FlaskConical, Loader2, Send, UploadCloud } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApplicationAction, useUploadDocument } from '@/api/hooks';
 import type { Application, RequiredDocument } from '@/api/types';
@@ -7,15 +7,28 @@ import { DEMO_ENABLED } from '@/features/demo/DemoPanel';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
+import { ALLOWED_EXT, MAX_UPLOAD_MB, formatSize, validateUpload } from '@/shared/lib/files';
 
 function DocRow({ app, doc }: { app: Application; doc: RequiredDocument }) {
   const upload = useUploadDocument(app.id);
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const uploaded = app.documents.find((d) => d.code === doc.code);
 
-  const send = (file: File) =>
-    upload.mutate({ code: doc.code, file }, { onSuccess: () => toast.success('Документ загружен', { description: 'Ключевые показатели распознаны автоматически.' }), onError: (e) => toast.error(e.message) });
+  const send = (file: File) => {
+    // размер и формат проверяем до отправки — не ждём загрузки 20 МБ, чтобы получить отказ
+    const invalid = validateUpload(file);
+    setError(invalid);
+    if (invalid) return;
+    upload.mutate(
+      { code: doc.code, file },
+      {
+        onSuccess: () => toast.success('Документ загружен', { description: 'Ключевые показатели распознаны автоматически.' }),
+        onError: (e) => setError(e.message),
+      },
+    );
+  };
 
   return (
     <div className={cn('rounded-2xl border p-4 transition-colors', uploaded ? 'border-st-success/30 bg-st-success-bg/50' : drag && 'border-primary bg-primary/5')}>
@@ -28,7 +41,7 @@ function DocRow({ app, doc }: { app: Application; doc: RequiredDocument }) {
           <p className="text-sm text-muted-foreground">{doc.why}</p>
           {uploaded ? (
             <div className="mt-3 rounded-xl bg-background p-3 text-sm">
-              <p className="font-medium">{uploaded.fileName} <span className="text-xs font-normal text-muted-foreground">· {(uploaded.size / 1024).toFixed(0)} КБ</span></p>
+              <p className="font-medium">{uploaded.fileName} <span className="text-xs font-normal text-muted-foreground">· {formatSize(uploaded.size)}</span></p>
               {uploaded.extracted && (
                 <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                   {Object.entries(uploaded.extracted).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium tnum">{v}</dd></div>)}
@@ -55,8 +68,9 @@ function DocRow({ app, doc }: { app: Application; doc: RequiredDocument }) {
                   </Button>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground">PDF, JPG или XLSX до 15 МБ</p>
-              <input ref={input} type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls" onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f); e.target.value = ''; }} />
+              <p className="text-[11px] text-muted-foreground">PDF, JPG, PNG или XLSX до {MAX_UPLOAD_MB} МБ</p>
+              {error && <p className="flex items-start gap-1.5 text-left text-sm text-st-negative" role="alert"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</p>}
+              <input ref={input} type="file" className="hidden" accept={ALLOWED_EXT.join(',')} onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f); e.target.value = ''; }} />
             </div>
           )}
         </div>

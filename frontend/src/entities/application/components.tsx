@@ -98,9 +98,9 @@ export function StatusBanner({ app, children }: { app: Application; children?: R
         <div className="min-w-0 flex-1">
           <h2 className="text-lg sm:text-xl font-extrabold leading-snug">{m.title}</h2>
           <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{app.processingNote && m.isProcessing ? app.processingNote : m.hint}</p>
-          {m.eta && m.isProcessing && (
+          {(app.etaNote ?? m.eta) && m.isProcessing && (
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-xs font-medium">
-              <Clock className="size-3.5" /> Ожидаемое время: {m.eta}
+              <Clock className="size-3.5" /> Ожидаемое время: {app.etaNote ?? m.eta}
             </p>
           )}
           {children}

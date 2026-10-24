@@ -143,6 +143,9 @@ class ApplicationOut(CamelModel):
     documents: list[UploadedDocument]
     loan_id: uuid.UUID | None
     processing_note: str | None
+    eta_note: str | None = Field(
+        default=None, description="Своё «ожидаемое время», когда источник долго не отвечает (иначе — по статусу)"
+    )
     allowed_actions: list[ClientAction]
 
 

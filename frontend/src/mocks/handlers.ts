@@ -33,7 +33,7 @@ import { USERS, seeded, type PersonaCompany, type PersonaUser } from './data/per
 import { findProduct, PRODUCTS } from './data/products';
 import { clientReasons, counterAmountAt, limitAt, makeOffer, rateFor } from './engine/decision';
 import { avgInflow, score, trendPct } from './engine/scoring';
-import { ageMonthsOf, INITIAL_CHECKS, scoringInputFor, runScoring, scheduleDisbursement, startPipeline, tick } from './pipeline';
+import { ageMonthsOf, INITIAL_CHECKS, LONG_OUTAGE_AFTER, scoringInputFor, runScoring, scheduleDisbursement, startPipeline, tick } from './pipeline';
 
 // ------------------------------------------------------------------ helpers
 
@@ -126,7 +126,8 @@ function allowedActions(a: DbApplication): ClientAction[] {
 function toDto(a: DbApplication): Application {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { pipeline, scoring, createdBy, idempotencyKey, signature, archivedAt, ...rest } = a;
-  return { ...rest, allowedActions: allowedActions(a) };
+  const etaNote = a.status === 'CHECKING' && pipeline.stage === 'bki' && pipeline.bkiAttempts > LONG_OUTAGE_AFTER ? 'зависит от бюро' : null;
+  return { ...rest, etaNote, allowedActions: allowedActions(a) };
 }
 
 function generatedRegistry(inn: string): CompanyRegistryData {
@@ -251,6 +252,7 @@ function analystView(db: Db, app: DbApplication): AnalystView {
     discrepancies: disc,
     aiSummary: aiSummary(app, c, disc),
     events: db.events.filter((e) => e.applicationId === app.id).sort((a, b) => +new Date(a.at) - +new Date(b.at)),
+    sourceAttempts: app.status === 'CHECKING' ? app.pipeline.bkiAttempts : 0,
   };
 }
 
@@ -466,7 +468,8 @@ route('POST', '/applications/:id/documents', async ({ req, params, db }) => {
   const code = String(fd.get('code')) as RequiredDocument['code'];
   const file = fd.get('file') as File | null;
   if (!file) throw new HttpError(422, 'file_required', 'Выберите файл.');
-  if (file.size > 15 * 1024 * 1024) throw new HttpError(422, 'file_too_large', 'Файл больше 15 МБ.');
+  if (!/\.(pdf|jpe?g|png|xlsx?)$/i.test(file.name)) throw new HttpError(422, 'file_type_not_allowed', `Файл «${file.name}» не подходит: загрузите PDF, JPG, PNG или XLSX.`, { file: 'Неверный формат' });
+  if (file.size > 15 * 1024 * 1024) throw new HttpError(422, 'file_too_large', `Файл «${file.name}» больше 15 МБ — сожмите его или разделите на части.`, { file: 'Больше 15 МБ', maxMb: 15 });
   const req_ = app.requiredDocuments.find((d) => d.code === code);
   if (!req_) throw new HttpError(422, 'unexpected_document', 'Этот документ не запрашивался.');
   const c = companyById(db, app.companyId)!;
@@ -507,6 +510,9 @@ route('POST', '/applications/:id/offer/accept', async ({ req, params, body, db }
     o.amount = counterAmountAt(o, findProduct(o.productCode), t);
     o.monthlyPayment = calculateFinancials(o.amount, t, o.rate).monthly;
   }
+  // принятые условия становятся условиями заявки; исходный запрос остаётся в offer.requested*
+  app.amount = o.amount;
+  app.termMonths = o.termMonths;
   const from = app.status;
   app.status = 'SIGNING';
   app.version += 1;
@@ -666,8 +672,21 @@ route('POST', '/bank/applications/:id/decision', async ({ req, params, body, db 
   const { s } = runScoring(app, c, now);
   const rate = rateFor(product, s.grade);
   const base = { decidedBy: 'analyst' as const, decidedAt: now.toISOString(), reasons: clientReasons(s), advice: [] as string[], analystComment: r.comment.trim() };
-  const amount = clamp(r.amount ?? app.amount, product.minAmount, product.maxAmount);
-  const term = clamp(r.termMonths ?? app.termMonths, product.minTermMonths, product.maxTermMonths);
+  let amount = app.amount;
+  let term = app.termMonths;
+  if (r.action === 'approve') {
+    // одобрение — ровно на запрошенных условиях; другие сумма или срок — это контрпредложение
+    const changed: Record<string, string> = {};
+    if (r.amount != null && r.amount !== app.amount) changed.amount = 'При одобрении не меняется';
+    if (r.termMonths != null && r.termMonths !== app.termMonths) changed.termMonths = 'При одобрении не меняется';
+    if (Object.keys(changed).length) throw new HttpError(422, 'approve_terms_fixed', 'При одобрении сумма и срок не меняются — для других условий используйте контрпредложение.', changed);
+  } else {
+    amount = clamp(r.amount ?? app.amount, product.minAmount, product.maxAmount);
+    term = clamp(r.termMonths ?? app.termMonths, product.minTermMonths, product.maxTermMonths);
+  }
+  if (r.action === 'counter' && amount === app.amount && term === app.termMonths) {
+    throw new HttpError(422, 'counter_same_as_request', 'Условия совпадают с запросом клиента — выберите «Одобрить» или измените сумму или срок.', { amount: 'Совпадает с запросом', termMonths: 'Совпадает с запросом' });
+  }
   const maxPay = calculateFinancials(amount, term, rate).monthly;
 
   const from = app.status;

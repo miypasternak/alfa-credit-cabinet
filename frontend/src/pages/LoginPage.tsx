@@ -89,7 +89,6 @@ export function LoginPage() {
               {pending === email ? <Loader2 className="animate-spin" /> : <LogIn />} Войти
             </Button>
           </form>
-          <p className="mt-6 text-xs text-muted-foreground">Вход без СМС: сценарий целиком проходит внутри продукта.</p>
         </div>
       </div>
 

@@ -24,6 +24,8 @@ await page.screenshot({ path: OUT + '01-landing.png', fullPage: false });
 await page.locator('#calculator').scrollIntoViewIfNeeded();
 await page.screenshot({ path: OUT + '02-landing-calc.png' });
 
+// чистое состояние (как «Демо» → «Сброс»): прогон не зависит от предыдущих
+await page.evaluate(() => fetch('/api/v1/demo/reset', { method: 'POST' }));
 // ускоряем конвейер для теста
 await page.evaluate(() => fetch('/api/v1/demo/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ speed: 10 }) }));
 
@@ -197,6 +199,21 @@ for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
 const after = await page.locator('[aria-live=polite]').filter({ hasText: '₽' }).first().textContent();
 log('counter amount changes with term:', before, '→', after);
 await page.screenshot({ path: OUT + '14-counter-offer.png', fullPage: true });
+// «Параметры заявки» следуют за ползунком
+
+const offered = page.getByText('Предложено банком').locator('xpath=..');
+const amountOnly = (t) => t.replace(/[^0-9]/g, '');
+const offeredText = await offered.textContent();
+if (!amountOnly(offeredText).startsWith(amountOnly(after))) throw new Error(`params do not follow slider: ${offeredText} vs ${after}`);
+const chosenTerm = (await page.getByRole('slider', { name: 'Срок предложения' }).getAttribute('aria-valuenow'));
+log('params follow slider:', offeredText.trim());
+await page.getByRole('button', { name: 'Принять предложение' }).click();
+await page.getByText('Подпишите договор').waitFor();
+const termRow = await page.getByText('Срок', { exact: true }).locator('xpath=..').first().textContent();
+if (!termRow.includes(chosenTerm)) throw new Error(`params term after accept: ${termRow}, chosen ${chosenTerm}`);
+await page.getByText(/^Запрашивали:/).waitFor();
+const vectorAppId = page.url().split('/').pop();
+log('accepted counter: params', termRow.trim(), '· chosen', chosenTerm);
 
 // ---------- 3. Пекарня: отказ
 await loginAs(page, 'romashka@demo.ru');
@@ -248,10 +265,30 @@ await bank.waitForURL(/\/bank/);
 await bank.waitForSelector('text=Очередь заявок');
 await bank.waitForTimeout(800);
 await bank.screenshot({ path: OUT + '19-queue.png' });
+// принятое контрпредложение у аналитика — с итоговыми суммой и сроком
+await bank.goto(BASE + '/bank/applications/' + vectorAppId);
+await bank.getByText('Запрошено изначально').waitFor();
+const head = await bank.locator('h1').locator('xpath=../..').locator('p').first().textContent();
+if (!head.includes(`на ${chosenTerm} мес.`)) throw new Error(`analyst header term: ${head}`);
+log('analyst sees accepted terms:', head.trim());
+await bank.goto(BASE + '/bank');
+await bank.waitForSelector('text=Очередь заявок');
 await bank.getByText('ООО «СтанкоПром»').first().click();
 await bank.waitForSelector('text=Решение специалиста');
 await bank.screenshot({ path: OUT + '20-review.png', fullPage: true });
+// «Одобрить» — без полей суммы и срока, условия как в заявке
+if (await bank.locator('#d-amount').count()) throw new Error('approve must not have editable amount');
+const reviewHead = await bank.locator('h1').locator('xpath=../..').locator('p').first().textContent();
+const [, reqAmount, reqTerm] = reviewHead.match(/·\s*([\d\s\u00a0]+)\s*₽ на (\d+) мес\./);
+const approveTerms = await bank.getByTestId('approve-terms').textContent();
+const digits = (t) => t.replace(/\D/g, '');
+if (!digits(approveTerms).includes(digits(reqAmount)) || !approveTerms.includes(`${reqTerm} мес.`)) throw new Error(`approve terms: ${approveTerms} vs ${reviewHead}`);
+log('approve terms fixed:', approveTerms.slice(0, 40));
 await bank.getByText('Контрпредложение', { exact: true }).click();
+// контрпредложение на запрошенных условиях запрещено
+await bank.locator('#d-amount').fill(digits(reqAmount));
+await bank.locator('#d-term').fill(reqTerm);
+await bank.getByText('Условия совпадают с запросом клиента').waitFor();
 await bank.locator('#d-amount').fill('20000000');
 await bank.getByRole('button', { name: 'Сумма снижена с учётом фактических оборотов' }).click();
 await bank.getByRole('button', { name: 'Принять решение' }).click();

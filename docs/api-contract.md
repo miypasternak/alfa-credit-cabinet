@@ -44,7 +44,7 @@
 | POST | /applications/{id}/submit | client | отправка; **Idempotency-Key** ✅ |
 | POST | /applications/{id}/documents | client | multipart `code`, `file` (только NEEDS_INFO) ✅ |
 | POST | /applications/{id}/provide-info | client | вернуть на проверку ✅ |
-| POST | /applications/{id}/offer/accept | client | `{termMonths?}` — для контрпредложения сумма пересчитывается по сроку ✅ |
+| POST | /applications/{id}/offer/accept | client | `{termMonths?}` — для контрпредложения сумма пересчитывается по сроку; принятые сумма и срок записываются в `amount` / `termMonths` заявки, запрос остаётся в `offer.requested*` ✅ |
 | POST | /applications/{id}/offer/decline | client | отказаться ✅ |
 | POST | /applications/{id}/sign | client | `{agree:true,password}` — симуляция ПЭП ✅ |
 | POST | /applications/{id}/cancel | client | отмена ✅ |
@@ -56,7 +56,7 @@
 | POST | /assistant/chat | client | `AssistantRequest` (+ `history`) → `AssistantReply` (LLM или правила) ✅ (429 `too_many_requests`) |
 | GET | /bank/queue?filter=manual\|active\|decided\|all | analyst | очередь ✅ |
 | GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка ✅ |
-| POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`) ✅ |
+| POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`). `approve` — ровно на условиях заявки: другие `amount` / `termMonths` → 422 `approve_terms_fixed`. `counter` — сумма или срок должны отличаться от запроса, иначе 422 `counter_same_as_request` ✅ |
 | GET / POST | /bank/news, PATCH /bank/news/{id} | analyst | редакция ленты ✅ |
 | GET | /demo/studio/catalog, /demo/studio/presets/{code}, /demo/studio/personas | — | студия данных: справочники и заготовки ✅ |
 | POST | /demo/studio/preview | — | предпросмотр оценки и решения ✅ |

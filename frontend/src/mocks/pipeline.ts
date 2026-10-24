@@ -16,6 +16,11 @@ import { MODEL_VERSION, score, type ScoringInput, avgInflow } from './engine/sco
 const BASE_STEP_MS = 1500;
 const stepMs = (db: Db) => BASE_STEP_MS / db.settings.speed;
 
+// повторы при недоступности источника — как на бэкенде: 3 → 6 → 12 → 24 → 30 с, ±20%, после 10-й — без счётчика
+export const LONG_OUTAGE_AFTER = 10;
+export const retryDelayMs = (n: number, speed: number, jitter = 1) => (Math.min(3000 * 2 ** (n - 1), 30000) * jitter) / Math.max(1, speed);
+const fmtDelay = (ms: number) => (ms >= 10000 ? `${Math.round(ms / 1000)} с` : `${(ms / 1000).toFixed(1).replace('.', ',')} с`);
+
 export const ageMonthsOf = (c: PersonaCompany, now = new Date()) =>
   Math.max(0, Math.floor((now.getTime() - new Date(c.registry.registeredAt).getTime()) / (30.44 * 864e5)));
 
@@ -153,12 +158,20 @@ function step(db: Db, app: DbApplication, at: number): boolean {
       if (db.settings.bkiDown) {
         app.pipeline.bkiAttempts += 1;
         const n = app.pipeline.bkiAttempts;
-        setCheck(app, 'bki', 'retrying', `бюро не отвечает — повторим автоматически (попытка ${n})`);
-        app.processingNote = 'Бюро кредитных историй временно не отвечает. Заявка не потеряется — повторяем запрос автоматически.';
-        if (n <= 3) {
-          pushEvent(db, app, { at: iso, actor: 'system', title: `БКИ не отвечает — повторная попытка ${n}`, description: 'Таймаут 5 с. Следующая попытка с увеличенной задержкой.', tone: 'action', notify: n === 1 });
+        const delay = retryDelayMs(n, db.settings.speed, 0.8 + Math.random() * 0.4);
+        if (n > LONG_OUTAGE_AFTER) {
+          setCheck(app, 'bki', 'retrying', 'пытаемся восстановить соединение с бюро — проверка продолжится автоматически');
+          app.processingNote = 'Бюро кредитных историй не отвечает дольше обычного. Заявка не потеряется — мы продолжаем попытки и сразу продолжим проверку, когда бюро ответит.';
+        } else {
+          setCheck(app, 'bki', 'retrying', `бюро не отвечает — повторим автоматически (попытка ${n})`);
+          app.processingNote = 'Бюро кредитных историй временно не отвечает. Заявка не потеряется — повторяем запрос автоматически.';
         }
-        app.pipeline.nextAt = Math.max(at, Date.now()) + stepMs(db) * Math.min(4, 1 + n);
+        if (n <= 3) {
+          pushEvent(db, app, { at: iso, actor: 'system', title: `БКИ не отвечает — повторная попытка ${n}`, description: `Нет ответа. Следующая попытка через ${fmtDelay(delay)}.`, tone: 'action', notify: n === 1 });
+        } else if (n === LONG_OUTAGE_AFTER + 1) {
+          pushEvent(db, app, { at: iso, actor: 'system', title: 'Бюро не отвечает дольше обычного — продолжаем попытки', description: 'Проверка продолжится автоматически, как только источник ответит. Ничего делать не нужно.', tone: 'action', notify: true });
+        }
+        app.pipeline.nextAt = Math.max(at, Date.now()) + delay;
         return true;
       }
       if (app.pipeline.bkiAttempts > 0) {

@@ -34,7 +34,7 @@ from app.schemas.application import (
 )
 from app.services.companies import source_unavailable
 from app.services.events import aware, fmt_money, now_utc, push_event
-from app.services.pipeline import demo_settings, schedule_disbursement, start_pipeline
+from app.services.pipeline import LONG_OUTAGE_AFTER, demo_settings, schedule_disbursement, start_pipeline
 from app.services.storage import save_upload
 
 log = logging.getLogger(__name__)
@@ -60,6 +60,13 @@ def allowed_actions(a: Application) -> list[str]:
         case "CANCELLED" | "CLOSED":
             return ["delete"]
     return []
+
+
+def long_outage_eta(a: Application) -> str | None:
+    """Источник не отвечает дольше обычного — «1–2 минуты» уже неправда."""
+    if a.status != "CHECKING" or (a.attempts or 0) <= LONG_OUTAGE_AFTER:
+        return None
+    return "зависит от бюро" if a.pipeline_stage == "bki" else "зависит от источника"
 
 
 def to_out(a: Application) -> ApplicationOut:
@@ -103,6 +110,7 @@ def to_out(a: Application) -> ApplicationOut:
         ],
         loan_id=a.loan.id if a.loan else None,
         processing_note=a.processing_note,
+        eta_note=long_outage_eta(a),
         allowed_actions=allowed_actions(a),
     )
 
@@ -549,6 +557,9 @@ async def accept_offer(session: AsyncSession, user: User, app_id: uuid.UUID, bod
         )
         o.update(termMonths=t, amount=amount, monthlyPayment=monthly_payment(amount, t, o["rate"]))
         app.offer = o
+    # Принятые условия становятся условиями заявки; исходный запрос остаётся в offer.requested*
+    app.amount = int(o["amount"])
+    app.term_months = int(o["termMonths"])
     frm = app.status
     app.status = "SIGNING"
     _touch(app)
