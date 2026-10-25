@@ -94,7 +94,7 @@ export function SignPanel({ app }: { app: Application }) {
             <Label htmlFor="sign-pass" className="sr-only">Пароль</Label>
             <div className="relative">
               <Lock className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input id="sign-pass" type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10" aria-invalid={!!error || undefined} placeholder="Пароль" />
+              <Input id="sign-pass" type="password" maxLength={128} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10" aria-invalid={!!error || undefined} placeholder="Пароль" />
             </div>
             {error && <p className="text-sm text-st-negative" role="alert">{error}</p>}
             <DialogFooter>

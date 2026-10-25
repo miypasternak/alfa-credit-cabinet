@@ -91,8 +91,8 @@ export function PageSkeleton() {
 export function KV({ label, value, className }: { label: ReactNode; value: ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-baseline justify-between gap-4 py-1.5 text-sm', className)}>
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right font-medium tnum">{value}</span>
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 text-right font-medium tnum break-words">{value}</span>
     </div>
   );
 }

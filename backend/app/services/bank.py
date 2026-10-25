@@ -277,6 +277,25 @@ async def decide(session: AsyncSession, analyst: User, app_id: uuid.UUID, body: 
                 details=changed,
             )
         amount, term = app.amount, app.term_months
+    elif body.action == "counter":
+        # контрпредложение — в границах продукта и не больше, чем просит клиент; молча не подрезаем,
+        # иначе клиент получит не ту сумму, которую видел специалист
+        amount = body.amount or app.amount
+        term = body.term_months or app.term_months
+        max_amount = min(spec.max_amount, app.amount)
+        problems = {}
+        if amount < spec.min_amount:
+            problems["amount"] = f"Минимум для продукта — {fmt_money(spec.min_amount)}"
+        elif amount > max_amount:
+            problems["amount"] = (
+                f"Не больше запрошенной суммы — {fmt_money(app.amount)}"
+                if max_amount == app.amount
+                else f"Максимум для продукта — {fmt_money(spec.max_amount)}"
+            )
+        if not spec.min_term_months <= term <= spec.max_term_months:
+            problems["termMonths"] = f"Срок — от {spec.min_term_months} до {spec.max_term_months} мес."
+        if problems:
+            raise ApiError(422, "counter_out_of_range", next(iter(problems.values())), details=problems)
     else:
         amount = int(clamp(body.amount or app.amount, spec.min_amount, spec.max_amount))
         term = int(clamp(body.term_months or app.term_months, spec.min_term_months, spec.max_term_months))

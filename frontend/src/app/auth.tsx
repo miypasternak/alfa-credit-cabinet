@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { api, setUnauthorizedHandler, tokenStorage } from '@/api/client';
 import type { CompanyShort, Session } from '@/api/types';
 
@@ -14,6 +15,54 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 const companyKey = (userId: string) => `alfa-company:${userId}`;
+
+/**
+ * Выход во всех вкладках. Токен у каждой вкладки свой (sessionStorage), поэтому о выходе вкладки сообщают друг другу:
+ * BroadcastChannel, а где его нет — событие storage. Сервер при выходе отзывает все токены пользователя,
+ * так что вкладка, пропустившая сигнал, выйдет при первой же проверке входа.
+ */
+const CHANNEL = 'alfa-auth';
+const LOGOUT_KEY = 'alfa-auth-logout';
+type LogoutSignal = { type: 'logout'; userId: string; at: number };
+
+function broadcastLogout(userId: string) {
+  const msg: LogoutSignal = { type: 'logout', userId, at: Date.now() };
+  try {
+    const ch = new BroadcastChannel(CHANNEL);
+    ch.postMessage(msg);
+    ch.close();
+  } catch {
+    /* нет BroadcastChannel — ниже запасной путь */
+  }
+  try {
+    localStorage.setItem(LOGOUT_KEY, JSON.stringify(msg)); // другие вкладки получат событие storage
+  } catch {
+    /* noop */
+  }
+}
+
+function onLogoutSignal(handler: (s: LogoutSignal) => void): () => void {
+  let ch: BroadcastChannel | null = null;
+  try {
+    ch = new BroadcastChannel(CHANNEL);
+    ch.onmessage = (e) => e.data?.type === 'logout' && handler(e.data as LogoutSignal);
+  } catch {
+    ch = null;
+  }
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== LOGOUT_KEY || !e.newValue || ch) return; // при BroadcastChannel сигнал уже пришёл
+    try {
+      handler(JSON.parse(e.newValue) as LogoutSignal);
+    } catch {
+      /* noop */
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    ch?.close();
+    window.removeEventListener('storage', onStorage);
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -34,7 +83,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCompanyIdState(s.companies.find((c) => c.id === stored)?.id ?? s.companies[0]?.id ?? null);
   }, []);
 
-  const logout = useCallback(() => {
+  const sessionRef = useRef<Session | null>(null);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  /** Завершить вход только в этой вкладке (токен отозван, вышли в другой вкладке) */
+  const endSession = useCallback(() => {
     generation.current += 1;
     tokenStorage.clear();
     setSession(null);
@@ -42,8 +97,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     qc.clear();
   }, [qc]);
 
+  /** Кнопка «Выйти»: сервер отзывает все токены пользователя, остальные вкладки выходят сразу */
+  const logout = useCallback(() => {
+    const userId = sessionRef.current?.user.id;
+    if (tokenStorage.get()) api.post('/auth/logout').catch(() => {}); // токен уже прочитан в запрос — можно стирать
+    if (userId) broadcastLogout(userId);
+    endSession();
+  }, [endSession]);
+
+  // сигнал из другой вкладки: выходим, только если там был тот же пользователь
+  useEffect(
+    () =>
+      onLogoutSignal((sig) => {
+        if (sessionRef.current?.user.id !== sig.userId) return;
+        endSession();
+        toast.info('Вы вышли из кабинета в другой вкладке', { description: 'Войдите снова, чтобы продолжить.' });
+      }),
+    [endSession],
+  );
+
+  // вкладка, которая спала и могла пропустить сигнал, проверяет вход, когда к ней вернулись (не чаще раза в 20 с)
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    let last = 0;
+    const check = () => {
+      if (document.visibilityState !== 'visible' || !sessionRef.current || Date.now() - last < 20_000) return;
+      last = Date.now();
+      api.get('/auth/me').catch(() => {}); // 401 завершит вход через обработчик ниже
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+    };
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(endSession);
     if (!tokenStorage.get()) return;
     const g = generation.current;
     api
@@ -55,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (g === generation.current) tokenStorage.clear();
       })
       .finally(() => setLoading(false));
-  }, [applySession, logout]);
+  }, [applySession, endSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {

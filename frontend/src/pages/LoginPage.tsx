@@ -78,16 +78,20 @@ export function LoginPage() {
           >
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" autoComplete="username" placeholder="coffee@demo.ru" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error || undefined} required />
+              <Input id="email" type="email" maxLength={254} autoComplete="username" placeholder="coffee@demo.ru" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error || undefined} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Пароль</Label>
-              <Input id="password" type="password" autoComplete="current-password" placeholder="demo" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error || undefined} required />
+              <Input id="password" type="password" maxLength={128} autoComplete="current-password" placeholder="demo" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error || undefined} required />
             </div>
             {error && <p className="text-sm text-st-negative" role="alert">{error}</p>}
             <Button type="submit" size="lg" className="w-full" disabled={!!pending}>
               {pending === email ? <Loader2 className="animate-spin" /> : <LogIn />} Войти
             </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Входя, вы соглашаетесь с{' '}
+              <Link to="/privacy" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">условиями обработки персональных данных</Link>
+            </p>
           </form>
         </div>
       </div>

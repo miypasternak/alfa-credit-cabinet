@@ -29,9 +29,15 @@ def _body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return body
 
 
-def _ru_message(field: str, err_type: str) -> str:
+def _ru_message(field: str, err_type: str, msg: str = "") -> str:
     if field == "email" and err_type in ("value_error", "string_type"):
         return "Введите корректный email"
+    if err_type == "value_error" and msg.startswith("Value error, "):
+        return msg.removeprefix("Value error, ")  # своё сообщение валидатора — уже по-русски
+    if err_type in ("less_than_equal", "less_than"):
+        return "Слишком большое значение"
+    if err_type in ("greater_than_equal", "greater_than"):
+        return "Слишком маленькое значение"
     if err_type in ("missing", "string_too_short"):
         return "Обязательное поле"
     if err_type == "string_too_long":
@@ -51,7 +57,7 @@ def register_error_handlers(app: FastAPI) -> None:
         details: dict[str, str] = {}
         for err in exc.errors():
             field = str(err["loc"][-1]) if err.get("loc") else "body"
-            details.setdefault(field, _ru_message(field, err.get("type", "")))
+            details.setdefault(field, _ru_message(field, err.get("type", ""), str(err.get("msg", ""))))
         return JSONResponse(_body("validation_error", "Проверьте введённые данные.", details), status_code=422)
 
     @app.exception_handler(StarletteHTTPException)

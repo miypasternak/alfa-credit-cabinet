@@ -101,6 +101,15 @@ async def test_preview_validation(client):
     assert (await client.post(f"{API}/preview", json=bad)).status_code == 422
     bad = {"spec": {"account": {"monthlyRevenue": -5}}}
     assert (await client.post(f"{API}/preview", json=bad)).status_code == 422
+    big = (await client.post(f"{API}/preview", json={"spec": {"account": {"monthlyRevenue": 200_000_001}}})).json()
+    assert big["details"]["monthlyRevenue"] == "Слишком большое значение"
+    for name in ("1_12312", "7", "12"):
+        r = await client.post(f"{API}/preview", json={"spec": {"company": {"name": name}}})
+        assert r.status_code == 422 and "хотя бы одна буква" in r.json()["details"]["name"], name
+    ok = await client.post(f"{API}/preview", json={"spec": {"company": {"name": "ООО «Ромашка 2»"}}})
+    assert ok.status_code == 200
+    blank = await client.post(f"{API}/preview", json={"spec": {"company": {"name": "  "}}})
+    assert blank.status_code == 200, "пустое название — придумаем сами"
 
 
 # ------------------------------------------------------------------ клиенты

@@ -62,7 +62,7 @@ async function passWizard(p, { revenue } = {}) {
     await p.locator('#rev').fill(String(revenue));
   }
   await p.getByText('Согласие на запрос кредитной истории', { exact: true }).click();
-  await p.getByText('Согласие на обработку данных', { exact: true }).click();
+  await p.getByText('Согласие на обработку персональных данных', { exact: true }).click();
   await p.getByRole('button', { name: 'Продолжить' }).click();
   await p.waitForSelector('text=Проверьте заявку');
   await p.getByRole('button', { name: 'Отправить заявку' }).click();
@@ -91,7 +91,7 @@ await page.getByRole('button', { name: 'Продолжить' }).click(); // б�
 await page.waitForSelector('text=Без согласия банк не сможет запросить кредитную историю');
 log('validation errors shown on step 3');
 await page.getByText('Согласие на запрос кредитной истории', { exact: true }).click();
-await page.getByText('Согласие на обработку данных', { exact: true }).click();
+await page.getByText('Согласие на обработку персональных данных', { exact: true }).click();
 await page.screenshot({ path: OUT + '07-wizard-step3.png' });
 await page.getByRole('button', { name: 'Продолжить' }).click();
 await page.waitForSelector('text=Проверьте заявку');
@@ -290,7 +290,7 @@ const approveTerms = await bank.getByTestId('approve-terms').textContent();
 const digits = (t) => t.replace(/\D/g, '');
 if (!digits(approveTerms).includes(digits(reqAmount)) || !approveTerms.includes(`${reqTerm} мес.`)) throw new Error(`approve terms: ${approveTerms} vs ${reviewHead}`);
 log('approve terms fixed:', approveTerms.slice(0, 40));
-await bank.getByText('Контрпредложение', { exact: true }).click();
+await bank.getByText(/^Контр\u00ad?предложение$/).click();
 // контрпредложение на запрошенных условиях запрещено
 await bank.locator('#d-amount').fill(digits(reqAmount));
 await bank.locator('#d-term').fill(reqTerm);
@@ -329,6 +329,25 @@ await page.reload();
 await page.waitForSelector('text=Что уже сделано');
 await page.waitForTimeout(1500);
 await page.screenshot({ path: OUT + '24-dark.png' });
+
+// ---------- 8. Выход в одной вкладке — выход во всех вкладках этого пользователя
+const t = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ru-RU' });
+const enter = async (who) => { const p = await t.newPage(); watch(p, 'tabs'); await p.goto(`${BASE}/login?as=${who}`); await p.waitForURL(/\/app/); await p.waitForSelector('text=Лента для вас'); return p; };
+const tabA = await enter('romashka@demo.ru'), tabB = await enter('romashka@demo.ru'), tabC = await enter('start@demo.ru');
+await tabA.getByRole('button', { name: 'Меню пользователя' }).first().click();
+await tabA.getByRole('menuitem', { name: /Выйти/ }).click();
+await tabB.waitForURL(/\/login/, { timeout: 5000 });
+await tabB.getByText('Вы вышли из кабинета в другой вкладке').waitFor();
+await tabC.reload(); await tabC.waitForSelector('text=Лента для вас');
+log('logout in all tabs of the same user; other user stays:', tabC.url().includes('/app'));
+// публичная часть: «Наверх» и страница о персональных данных
+const pub = await t.newPage(); watch(pub, 'public');
+await pub.goto(BASE + '/'); await pub.mouse.wheel(0, 4000); await pub.waitForTimeout(500);
+await pub.locator('button[aria-label="Наверх"]').click(); await pub.waitForFunction(() => scrollY === 0);
+await pub.getByRole('link', { name: 'Обработка персональных данных' }).click();
+await pub.getByRole('heading', { name: 'Обработка персональных данных', level: 1 }).waitFor();
+log('scroll-to-top and /privacy ok');
+await t.close();
 
 log('coffee feed top:', coffeeFeed.slice(0, 4));
 log('factory feed top:', factoryFeed.slice(0, 4));

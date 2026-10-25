@@ -45,11 +45,15 @@ class ApplicationCompanyData(CamelModel):
     source: DataSource
 
 
+# Кабинет для малого и среднего бизнеса (выручка до 2 млрд ₽ в год): больше 200 млн ₽ в месяц — опечатка
+MONTHLY_MONEY_LIMIT = 200_000_000
+
+
 class Financials(CamelModel):
-    monthly_revenue: int = Field(ge=0, le=10_000_000_000)
+    monthly_revenue: int = Field(ge=0, le=MONTHLY_MONEY_LIMIT, description="Выручка в месяц, ₽ — до 200 млн")
     monthly_revenue_source: DataSource
-    current_debt_payment: int = Field(ge=0, le=10_000_000_000)
-    employees: int | None = Field(default=None, ge=0, le=1_000_000)
+    current_debt_payment: int = Field(ge=0, le=MONTHLY_MONEY_LIMIT, description="Платежи по кредитам в месяц, ₽")
+    employees: int | None = Field(default=None, ge=0, le=100_000)
 
 
 class Contact(CamelModel):

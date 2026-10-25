@@ -9,6 +9,7 @@ import {
   type ApplicationDraft, type ClientSpec, type StudioCreated,
 } from '@/features/studio/api';
 import { StudioForm } from '@/features/studio/StudioForm';
+import { studioSpecValid } from '@/features/studio/validation';
 import { StudioPreview } from '@/features/studio/StudioPreview';
 import { Logo } from '@/shared/components/Logo';
 import { EmptyState, ErrorState } from '@/shared/components/misc';
@@ -214,7 +215,7 @@ function Studio() {
                 <div className="space-y-4">
                   <StudioForm spec={spec} onChange={setSpec} catalog={cat} editing={!!editing} />
                   <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur">
-                    <Button size="lg" onClick={save} disabled={busy}>
+                    <Button size="lg" onClick={save} disabled={busy || !studioSpecValid(spec)}>
                       {busy ? <Loader2 className="animate-spin" /> : editing ? <Pencil /> : <Plus />} {editing ? 'Сохранить изменения' : 'Создать клиента'}
                     </Button>
                     {editing && <Button size="lg" variant="outline" onClick={() => { setEditing(null); void loadPreset('reliable'); }}>Отмена</Button>}

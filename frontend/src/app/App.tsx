@@ -18,6 +18,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { StudioPage } from '@/pages/StudioPage';
 import { AuthProvider } from './auth';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { BankShell } from './layouts/BankShell';
 import { ClientShell } from './layouts/ClientShell';
 import { PublicLayout } from './layouts/PublicLayout';
@@ -55,7 +56,7 @@ const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { element: <PublicLayout />, children: [{ path: '/', element: <LandingPage /> }] },
+      { element: <PublicLayout />, children: [{ path: '/', element: <LandingPage /> }, { path: '/privacy', element: <PrivacyPage /> }] },
       { path: '/login', element: <LoginPage /> },
       { path: '/studio', element: <StudioPage /> },
       {

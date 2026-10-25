@@ -7,6 +7,9 @@ import { useApplication, useApplicationAction, usePatchApplication, useProducts 
 import { ApiError } from '@/api/client';
 import type { Application, ApplicationPatch, Product, Purpose } from '@/api/types';
 import { MoneyInput } from '@/shared/components/MoneyInput';
+import { IntInput } from '@/shared/components/IntInput';
+import { ConsentLink } from '@/entities/privacy/ConsentLink';
+import { DEBT_TOO_BIG, LIMITS, REVENUE_TOO_BIG } from '@/shared/lib/limits';
 import { ErrorState, InfoTip, KV, PageSkeleton, SourceBadge } from '@/shared/components/misc';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -41,17 +44,31 @@ function stepSchema(step: number, p: Product) {
     case 2:
       return z.object({
         companyConfirmed: z.literal(true, { error: 'Подтвердите, что данные компании верны' }),
-        contact: z.object({ fullName: z.string().trim().min(3, 'Укажите ФИО'), position: z.string().trim().min(2, 'Укажите должность') }),
+        contact: z.object({
+          fullName: z.string().trim().min(3, 'Укажите ФИО').max(LIMITS.name, 'Не больше 200 символов'),
+          position: z.string().trim().min(2, 'Укажите должность').max(LIMITS.name, 'Не больше 200 символов'),
+        }),
       });
     case 3:
       return z.object({
-        financials: z.object({ monthlyRevenue: z.number().positive('Укажите выручку в месяц'), currentDebtPayment: z.number().min(0) }),
+        financials: z.object({
+          monthlyRevenue: z.number().positive('Укажите выручку в месяц').max(LIMITS.monthlyMoney, REVENUE_TOO_BIG),
+          currentDebtPayment: z.number().min(0).max(LIMITS.monthlyMoney, DEBT_TOO_BIG),
+        }),
         consentBki: z.literal(true, { error: 'Без согласия банк не сможет запросить кредитную историю' }),
         consentPersonalData: z.literal(true, { error: 'Нужно согласие на обработку данных' }),
       });
     default:
       return z.object({});
   }
+}
+
+/** Черновик сохраняем без значений, которые уже отмечены ошибкой на экране: сервер их не примет,
+ *  а «Не удалось сохранить» сбивает с толку — человек и так видит, что поправить */
+function savable(f: Form): Partial<Form> {
+  const { financials, ...rest } = f;
+  if (financials && (financials.monthlyRevenue > LIMITS.monthlyMoney || financials.currentDebtPayment > LIMITS.monthlyMoney)) return rest;
+  return f;
 }
 
 function errorsOf(step: number, p: Product, f: Form) {
@@ -66,7 +83,7 @@ function errorsOf(step: number, p: Product, f: Form) {
 }
 
 const FIELD_STEP: Record<string, number> = {
-  amount: 1, termMonths: 1, purpose: 1, companyConfirmed: 2, fullName: 2, position: 2, monthlyRevenue: 3, consentBki: 3, consentPersonalData: 3,
+  amount: 1, termMonths: 1, purpose: 1, companyConfirmed: 2, fullName: 2, position: 2, monthlyRevenue: 3, currentDebtPayment: 3, consentBki: 3, consentPersonalData: 3,
 };
 
 export function ApplyWizardPage() {
@@ -115,7 +132,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
     setErrors((e) => {
       const n = { ...e };
       for (const k of Object.keys(p)) delete n[k];
-      if (p.financials) delete n.monthlyRevenue;
+      if (p.financials) { delete n.monthlyRevenue; delete n.currentDebtPayment; }
       if (p.contact) { delete n.fullName; delete n.position; }
       return n;
     });
@@ -127,7 +144,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
     setSaveState('saving');
     saveTimer.current = setTimeout(() => {
       if (submitting.current) return; // после отправки черновик менять нельзя (сервер ответит 409)
-      patch.mutate(form as ApplicationPatch, { onSuccess: () => setSaveState('saved'), onError: () => setSaveState('error') });
+      patch.mutate(savable(form) as ApplicationPatch, { onSuccess: () => setSaveState('saved'), onError: () => setSaveState('error') });
     }, 650);
     return () => clearTimeout(saveTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,7 +155,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
     clearTimeout(saveTimer.current);
     setSaveState('saving');
     try {
-      await patch.mutateAsync({ ...form, ...extra });
+      await patch.mutateAsync({ ...savable(form), ...extra });
       setSaveState('saved');
     } catch {
       setSaveState('error');
@@ -244,7 +261,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                   ))}
                 </div>
                 <Field label="Сумма" htmlFor="amount" error={errors.amount} hint={`От ${formatMoney(product.minAmount)} до ${formatMoney(product.maxAmount)}`}>
-                  <MoneyInput id="amount" value={form.amount} onChange={(v) => update({ amount: v })} invalid={!!errors.amount} />
+                  <MoneyInput id="amount" max={product.maxAmount} value={form.amount} onChange={(v) => update({ amount: v })} invalid={!!errors.amount} />
                   <Slider value={[clamp(form.amount, product.minAmount, product.maxAmount)]} min={product.minAmount} max={product.maxAmount} step={100_000} onValueChange={([v]) => update({ amount: v })} aria-label="Сумма" />
                 </Field>
                 <Field label={<>Срок <span className="font-semibold tnum">— {pluralMonths(form.termMonths)}</span></>} error={errors.termMonths}>
@@ -297,10 +314,10 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                 {errors.companyConfirmed && <p className="-mt-4 text-xs text-st-negative">{errors.companyConfirmed}</p>}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Кто подаёт заявку" htmlFor="fio" error={errors.fullName}>
-                    <Input id="fio" value={form.contact?.fullName ?? ''} onChange={(e) => update({ contact: { position: form.contact?.position ?? '', fullName: e.target.value } })} aria-invalid={!!errors.fullName} />
+                    <Input id="fio" maxLength={LIMITS.name} value={form.contact?.fullName ?? ''} onChange={(e) => update({ contact: { position: form.contact?.position ?? '', fullName: e.target.value } })} aria-invalid={!!errors.fullName} />
                   </Field>
                   <Field label="Должность" htmlFor="pos" error={errors.position}>
-                    <Input id="pos" value={form.contact?.position ?? ''} onChange={(e) => update({ contact: { fullName: form.contact?.fullName ?? '', position: e.target.value } })} aria-invalid={!!errors.position} />
+                    <Input id="pos" maxLength={LIMITS.name} value={form.contact?.position ?? ''} onChange={(e) => update({ contact: { fullName: form.contact?.fullName ?? '', position: e.target.value } })} aria-invalid={!!errors.position} />
                   </Field>
                 </div>
               </>
@@ -321,6 +338,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                 >
                   <MoneyInput
                     id="rev"
+                    max={LIMITS.monthlyMoney}
                     value={form.financials.monthlyRevenue}
                     invalid={!!errors.monthlyRevenue}
                     onChange={(v) => update({ financials: { ...form.financials!, monthlyRevenue: v, monthlyRevenueSource: v === bankRevenue ? 'bank' : 'client' } })}
@@ -330,11 +348,15 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                   label={<>Платежи по текущим кредитам в месяц <InfoTip>Сумма ежемесячных платежей по всем кредитам и лизингу компании. Мы также сверим её с данными бюро кредитных историй.</InfoTip></>}
                   htmlFor="debt"
                   hint="Платежи по кредитам в Альфа-Банке уже подставлены — добавьте платежи в других банках, если есть"
+                  error={errors.currentDebtPayment}
                 >
-                  <MoneyInput id="debt" value={form.financials.currentDebtPayment} onChange={(v) => update({ financials: { ...form.financials!, currentDebtPayment: v } })} />
+                  <MoneyInput id="debt" max={LIMITS.monthlyMoney} invalid={!!errors.currentDebtPayment} value={form.financials.currentDebtPayment} onChange={(v) => update({ financials: { ...form.financials!, currentDebtPayment: v } })} />
+                  {form.financials.monthlyRevenue > 0 && form.financials.currentDebtPayment > form.financials.monthlyRevenue && !errors.currentDebtPayment && (
+                    <p className="mt-1.5 text-xs text-st-action" role="status">Платежи больше выручки — проверьте цифры. Отправить заявку можно.</p>
+                  )}
                 </Field>
                 <Field label="Количество сотрудников" htmlFor="emp">
-                  <Input id="emp" inputMode="numeric" className="max-w-40" value={form.financials.employees ?? ''} onChange={(e) => update({ financials: { ...form.financials!, employees: Number(e.target.value.replace(/\D/g, '')) || undefined } })} />
+                  <IntInput id="emp" nullable max={LIMITS.employees} className="max-w-40" value={form.financials.employees ?? null} onChange={(v) => update({ financials: { ...form.financials!, employees: v ?? undefined } })} />
                 </Field>
                 <div className="space-y-3">
                   <label className={cn('flex cursor-pointer items-start gap-3 rounded-2xl border p-4', errors.consentBki && 'border-st-negative/50')}>
@@ -342,14 +364,16 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                     <span className="text-sm">
                       <span className="font-semibold">Согласие на запрос кредитной истории</span>
                       <span className="block text-muted-foreground">Банк увидит, как компания платила по другим кредитам. Без этого решение принять нельзя. Согласие действует 6 месяцев.</span>
+                      <ConsentLink id="bki" />
                       {errors.consentBki && <span className="mt-1 block text-xs text-st-negative">{errors.consentBki}</span>}
                     </span>
                   </label>
                   <label className={cn('flex cursor-pointer items-start gap-3 rounded-2xl border p-4', errors.consentPersonalData && 'border-st-negative/50')}>
                     <Checkbox checked={form.consentPersonalData} onCheckedChange={(v) => update({ consentPersonalData: v === true })} className="mt-0.5" aria-invalid={!!errors.consentPersonalData} />
                     <span className="text-sm">
-                      <span className="font-semibold">Согласие на обработку данных</span>
-                      <span className="block text-muted-foreground">Данные используются только для рассмотрения этой заявки.</span>
+                      <span className="font-semibold">Согласие на обработку персональных данных</span>
+                      <span className="block text-muted-foreground">Данные используются только для рассмотрения этой заявки и договора по ней.</span>
+                      <ConsentLink id="personal_data" />
                       {errors.consentPersonalData && <span className="mt-1 block text-xs text-st-negative">{errors.consentPersonalData}</span>}
                     </span>
                   </label>
@@ -414,7 +438,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
               <KV label="Ставка" value={`от ${product.rateFrom}%`} />
               <div className="mt-3 rounded-xl bg-surface p-3">
                 <p className="text-xs text-muted-foreground">Ориентировочный платёж</p>
-                <p className="text-2xl font-black tnum">{formatMoney(fin.monthly)}</p>
+                <p className="text-2xl font-black tnum break-words">{formatMoney(fin.monthly)}</p>
                 <p className="text-xs text-muted-foreground">в месяц · переплата {formatMoney(fin.overpayment)}</p>
               </div>
               <p className="pt-2 text-xs text-muted-foreground">Итоговые условия — в решении по заявке. Решение: {product.decisionTime}.</p>

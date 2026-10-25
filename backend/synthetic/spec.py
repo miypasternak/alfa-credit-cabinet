@@ -24,7 +24,7 @@ class LoanSpec(CamelModel):
     type: str = Field("Кредит на пополнение оборотных средств", min_length=2, max_length=120)
     amount: int = Field(1_000_000, ge=0, le=10_000_000_000)
     outstanding: int = Field(600_000, ge=0, le=10_000_000_000)
-    monthly_payment: int = Field(60_000, ge=0, le=1_000_000_000)
+    monthly_payment: int = Field(60_000, ge=0, le=200_000_000)
     max_overdue_days: int = Field(0, ge=0, le=3650, description="Максимальная просрочка по этому кредиту, дней")
     opened_months_ago: int = Field(12, ge=0, le=600)
 
@@ -42,7 +42,7 @@ class TurnoverExact(CamelModel):
 class AccountSpec(CamelModel):
     has_account: bool = Field(True, description="Есть ли расчётный счёт в банке (без счёта нет оборотов)")
     monthly_revenue: int = Field(
-        1_500_000, ge=0, le=10_000_000_000, description="Средние поступления в месяц за последние полгода, ₽"
+        1_500_000, ge=0, le=200_000_000, description="Средние поступления в месяц за последние полгода, ₽"
     )
     trend_pct: float = Field(0, ge=-80, le=200, description="Динамика поступлений: последние 3 мес. к предыдущим 3, %")
     volatility: Literal["low", "medium", "high"] = "low"
@@ -52,7 +52,9 @@ class AccountSpec(CamelModel):
 
 class CompanySpec(CamelModel):
     legal_form: Literal["ООО", "ИП", "АО"] = "ООО"
-    name: str | None = Field(None, max_length=200, description="Пусто — придумаем")
+    name: str | None = Field(
+        None, max_length=200, description="Пусто — придумаем; иначе минимум 2 символа и хотя бы одна буква"
+    )
     full_name: str | None = Field(None, max_length=300)
     okved: str = Field("56.10", pattern=r"^\d{2}\.\d{2}(\.\d{1,2})?$")
     okved_name: str | None = Field(None, max_length=300)
@@ -65,6 +67,14 @@ class CompanySpec(CamelModel):
     liquidating: bool = False
     inn: str | None = None
     ogrn: str | None = Field(None, pattern=r"^\d{13}$|^\d{15}$")
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v is not None and (len(v) < 2 or not re.search(r"[A-Za-zА-Яа-яЁё]", v)):
+            raise ValueError("Название: минимум 2 символа и хотя бы одна буква — или оставьте пустым")
+        return v
 
     @field_validator("inn")
     @classmethod

@@ -3,19 +3,20 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { AlertTriangle, ArrowLeft, Bot, Building2, CheckCircle2, FileText, Landmark, Loader2, OctagonX, ScanSearch, TrendingUp, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '@/api/client';
-import { useAnalystDecision, useAnalystView } from '@/api/hooks';
+import { useAnalystDecision, useAnalystView, useProducts } from '@/api/hooks';
 import type { AnalystAction, AnalystView, RequiredDocument } from '@/api/types';
 import { EventTimeline, StatusBadge } from '@/entities/application/components';
 import { PURPOSE_LABELS } from '@/entities/product/labels';
 import { TurnoverChart } from '@/shared/components/charts';
 import { MoneyInput } from '@/shared/components/MoneyInput';
+import { IntInput } from '@/shared/components/IntInput';
+import { LIMITS } from '@/shared/lib/limits';
 import { ErrorState, KV, PageSkeleton } from '@/shared/components/misc';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Checkbox } from '@/shared/ui/checkbox';
-import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
@@ -281,6 +282,8 @@ function DecisionForm({ v }: { v: AnalystView }) {
   const [act, setAct] = useState<AnalystAction>('approve');
   const [amount, setAmount] = useState(a.amount);
   const [term, setTerm] = useState(a.termMonths);
+  const { data: products } = useProducts();
+  const product = products?.find((p) => p.code === a.productCode);
   const [docs, setDocs] = useState<RequiredDocument['code'][]>(['financial_statements']);
   const [comment, setComment] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -288,6 +291,7 @@ function DecisionForm({ v }: { v: AnalystView }) {
   const chooseAction = (x: AnalystAction) => {
     setAct(x);
     if (x === 'counter' && v.scoring) setAmount(Math.min(a.amount, v.scoring.limit || a.amount));
+    if (x === 'counter' && !v.scoring) setAmount(a.amount);
     if (x === 'approve') { setAmount(a.amount); setTerm(a.termMonths); }
   };
 
@@ -297,6 +301,16 @@ function DecisionForm({ v }: { v: AnalystView }) {
   const safePay = v.scoring?.maxMonthlyPayment;
   // контрпредложение на тех же условиях — это одобрение
   const sameAsRequest = act === 'counter' && amount === a.amount && term === a.termMonths;
+  // контрпредложение — в границах продукта и не больше, чем просит клиент
+  const minAmount = product?.minAmount ?? 1;
+  const maxAmount = Math.min(product?.maxAmount ?? a.amount, a.amount);
+  const minTerm = product?.minTermMonths ?? 1;
+  const maxTerm = product?.maxTermMonths ?? 120;
+  const amountErr = act !== 'counter' ? null
+    : amount < minAmount ? `Минимум для продукта — ${formatMoney(minAmount)}`
+    : amount > maxAmount ? (maxAmount === a.amount ? `Не больше запрошенной суммы — ${formatMoney(a.amount)}` : `Максимум для продукта — ${formatMoney(maxAmount)}`)
+    : null;
+  const termErr = act !== 'counter' ? null : term < minTerm || term > maxTerm ? `Срок — от ${minTerm} до ${maxTerm} мес.` : null;
 
   const submit = () => {
     setErr(null);
@@ -322,7 +336,7 @@ function DecisionForm({ v }: { v: AnalystView }) {
 
   const options: { id: AnalystAction; label: string; icon: typeof CheckCircle2; cls: string }[] = [
     { id: 'approve', label: 'Одобрить', icon: CheckCircle2, cls: 'text-st-success' },
-    { id: 'counter', label: 'Контрпредложение', icon: TrendingUp, cls: 'text-st-action' },
+    { id: 'counter', label: 'Контр\u00adпредложение', icon: TrendingUp, cls: 'text-st-action' },
     { id: 'request_info', label: 'Запросить документы', icon: FileText, cls: 'text-st-progress' },
     { id: 'reject', label: 'Отказать', icon: XCircle, cls: 'text-st-negative' },
   ];
@@ -333,9 +347,9 @@ function DecisionForm({ v }: { v: AnalystView }) {
       <CardContent className="space-y-4 pt-3">
         <RadioGroup value={act} onValueChange={(x) => chooseAction(x as AnalystAction)} className="grid-cols-2">
           {options.map((o) => (
-            <Label key={o.id} className={cn('cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 font-normal', act === o.id && 'border-foreground bg-muted/50')}>
+            <Label key={o.id} className={cn('min-w-0 cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 font-normal', act === o.id && 'border-foreground bg-muted/50')}>
               <span className="flex w-full items-center justify-between"><o.icon className={cn('size-4', o.cls)} /><RadioGroupItem value={o.id} /></span>
-              <span className="text-sm font-semibold">{o.label}</span>
+              <span className="w-full text-sm leading-snug font-semibold break-words hyphens-auto" lang="ru">{o.label}</span>
             </Label>
           ))}
         </RadioGroup>
@@ -354,9 +368,11 @@ function DecisionForm({ v }: { v: AnalystView }) {
         )}
 
         {act === 'counter' && (
-          <div className="grid grid-cols-[1fr_96px] gap-2">
-            <div className="space-y-1.5"><Label htmlFor="d-amount">Сумма</Label><MoneyInput id="d-amount" value={amount} onChange={setAmount} /></div>
-            <div className="space-y-1.5"><Label htmlFor="d-term">Срок, мес.</Label><Input id="d-term" inputMode="numeric" value={term} onChange={(e) => setTerm(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
+            <div className="min-w-0 space-y-1.5"><Label htmlFor="d-amount">Сумма</Label><MoneyInput id="d-amount" max={maxAmount} invalid={!!amountErr} value={amount} onChange={setAmount} /></div>
+            <div className="space-y-1.5"><Label htmlFor="d-term">Срок, мес.</Label><IntInput id="d-term" min={minTerm} max={maxTerm} aria-invalid={!!termErr || undefined} value={term} onChange={(t) => setTerm(t ?? minTerm)} /></div>
+            <p className="col-span-2 text-xs text-muted-foreground">Сумма от {formatMoney(minAmount)} до {formatMoney(maxAmount)} (не больше запрошенной), срок {minTerm}–{maxTerm} мес.</p>
+            {(amountErr || termErr) && <p className="col-span-2 text-xs text-st-negative" role="alert">{amountErr ?? termErr}</p>}
             <p className="col-span-2 text-xs text-muted-foreground">Запрошено: {formatMoney(a.amount)} на {a.termMonths} мес. Ставка {rate}% (по грейду). Платёж ≈ {formatMoney(pay)}/мес.{safePay != null && pay > safePay ? <span className="text-st-action"> · выше безопасного уровня</span> : null}</p>
             {sameAsRequest && <p className="col-span-2 text-xs text-st-action" role="status">Условия совпадают с запросом клиента — выберите «Одобрить» или измените сумму или срок.</p>}
           </div>
@@ -375,13 +391,14 @@ function DecisionForm({ v }: { v: AnalystView }) {
 
         <div className="space-y-1.5">
           <Label htmlFor="d-comment">Комментарий <span className="font-normal text-muted-foreground">(увидит клиент)</span></Label>
-          <Textarea id="d-comment" value={comment} onChange={(e) => setComment(e.target.value)} aria-invalid={!!err && !comment.trim() || undefined} placeholder="Коротко объясните решение" />
+          <Textarea id="d-comment" maxLength={LIMITS.comment} value={comment} onChange={(e) => setComment(e.target.value)} aria-invalid={!!err && !comment.trim() || undefined} placeholder="Коротко объясните решение" />
+          {comment.length > LIMITS.comment - 200 && <p className="text-right text-xs text-muted-foreground tnum">{comment.length} / {LIMITS.comment}</p>}
           <div className="flex flex-wrap gap-1.5">
             {QUICK[act].map((q) => <button key={q} type="button" onClick={() => setComment(q)} className="rounded-full border px-2.5 py-1 text-xs hover:bg-muted cursor-pointer">{q}</button>)}
           </div>
         </div>
         {err && <p className="text-sm text-st-negative" role="alert">{err}</p>}
-        <Button className="w-full" size="lg" variant={act === 'reject' ? 'destructive' : 'dark'} disabled={decide.isPending || !comment.trim() || (act === 'request_info' && !docs.length) || sameAsRequest} onClick={submit}>
+        <Button className="w-full" size="lg" variant={act === 'reject' ? 'destructive' : 'dark'} disabled={decide.isPending || !comment.trim() || (act === 'request_info' && !docs.length) || sameAsRequest || !!amountErr || !!termErr} onClick={submit}>
           {decide.isPending && <Loader2 className="animate-spin" />} Принять решение
         </Button>
       </CardContent>

@@ -3859,7 +3859,7 @@
           },
           "monthlyRevenue": {
             "type": "integer",
-            "maximum": 10000000000.0,
+            "maximum": 200000000.0,
             "minimum": 0.0,
             "title": "Monthlyrevenue",
             "description": "Средние поступления в месяц за последние полгода, ₽",
@@ -5487,7 +5487,7 @@
               }
             ],
             "title": "Name",
-            "description": "Пусто — придумаем"
+            "description": "Пусто — придумаем; иначе минимум 2 символа и хотя бы одна буква"
           },
           "fullName": {
             "anyOf": [
@@ -6183,9 +6183,10 @@
         "properties": {
           "monthlyRevenue": {
             "type": "integer",
-            "maximum": 10000000000.0,
+            "maximum": 200000000.0,
             "minimum": 0.0,
-            "title": "Monthlyrevenue"
+            "title": "Monthlyrevenue",
+            "description": "Выручка в месяц, ₽ — до 200 млн"
           },
           "monthlyRevenueSource": {
             "type": "string",
@@ -6199,15 +6200,16 @@
           },
           "currentDebtPayment": {
             "type": "integer",
-            "maximum": 10000000000.0,
+            "maximum": 200000000.0,
             "minimum": 0.0,
-            "title": "Currentdebtpayment"
+            "title": "Currentdebtpayment",
+            "description": "Платежи по кредитам в месяц, ₽"
           },
           "employees": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000.0,
+                "maximum": 100000.0,
                 "minimum": 0.0
               },
               {
@@ -6500,7 +6502,7 @@
           },
           "monthlyPayment": {
             "type": "integer",
-            "maximum": 1000000000.0,
+            "maximum": 200000000.0,
             "minimum": 0.0,
             "title": "Monthlypayment",
             "default": 60000

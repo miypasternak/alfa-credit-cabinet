@@ -281,6 +281,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             >
               <input
                 value={input}
+                maxLength={1000}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Опишите задачу или задайте вопрос"
                 aria-label="Сообщение помощнику"
@@ -290,6 +291,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                 <Send />
               </Button>
             </form>
+            {input.length > 800 && <p className="mt-1 px-4 text-right text-xs text-muted-foreground tnum" role="status">{input.length} / 1000</p>}
             <p className="text-[11px] text-muted-foreground">Помощник подсказывает, но не принимает кредитных решений. Персональные данные в модель не передаются.</p>
           </div>
         </SheetContent>

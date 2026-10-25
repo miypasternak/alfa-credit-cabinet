@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { Building2, CreditCard, Landmark, Plus, ReceiptText, Trash2, UserRound } from 'lucide-react';
 import { MoneyInput } from '@/shared/components/MoneyInput';
+import { IntInput } from '@/shared/components/IntInput';
+import { LIMITS } from '@/shared/lib/limits';
+import { cn } from '@/shared/lib/utils';
+import { studioNameError } from './validation';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
@@ -26,32 +30,18 @@ function Section({ icon, title, hint, children }: { icon: ReactNode; title: stri
   );
 }
 
-function Field({ id, label, hint, children, className }: { id: string; label: string; hint?: string; children: ReactNode; className?: string }) {
+function Field({ id, label, hint, error, children, className }: { id: string; label: string; hint?: string; error?: string | null; children: ReactNode; className?: string }) {
   return (
-    <div className={className}>
+    <div className={cn('min-w-0', className)}>
       <Label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</Label>
       {children}
-      {hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
+      {error ? <p className="mt-1 text-[11px] text-st-negative" role="alert">{error}</p> : hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
     </div>
   );
 }
 
-function NumberInput({ id, value, onChange, min = 0, max, suffix }: { id: string; value: number; onChange: (v: number) => void; min?: number; max?: number; suffix?: string }) {
-  return (
-    <div className="relative">
-      <Input
-        id={id}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={Number.isFinite(value) ? value : ''}
-        onChange={(e) => onChange(Math.max(min, Math.min(max ?? Infinity, Number(e.target.value) || 0)))}
-        className={suffix ? 'pr-12 tnum' : 'tnum'}
-      />
-      {suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">{suffix}</span>}
-    </div>
-  );
+function NumberInput({ id, value, onChange, min = 0, max, suffix }: { id: string; value: number; onChange: (v: number) => void; min?: number; max: number; suffix?: string }) {
+  return <IntInput id={id} value={value} min={min} max={max} suffix={suffix} onChange={(v) => onChange(v ?? min)} />;
 }
 
 function Toggle({ id, label, hint, checked, onChange }: { id: string; label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -84,6 +74,7 @@ export function StudioForm({ spec, onChange, catalog, editing }: Props) {
   const setUser = (patch: Partial<NonNullable<ClientSpec['user']>>) => set({ user: { ...user, ...patch } });
   const years = Math.floor(c.ageMonths / 12);
   const months = c.ageMonths % 12;
+  const nameError = studioNameError(c.name);
 
   return (
     <div className="space-y-4">
@@ -95,8 +86,8 @@ export function StudioForm({ spec, onChange, catalog, editing }: Props) {
               <SelectContent>{catalog.legalForms.map((f) => <SelectItem key={f} value={f}>{f === 'ИП' ? 'ИП — индивидуальный предприниматель' : f}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <Field id="st-name" label="Название" hint="Пусто — придумаем">
-            <Input id="st-name" value={c.name ?? ''} placeholder={c.legalForm === 'ИП' ? 'ИП Иванов И. И.' : `${c.legalForm} «Ромашка»`} onChange={(e) => setCompany({ name: e.target.value || null, fullName: null })} />
+          <Field id="st-name" label="Название" hint="Пусто — придумаем" error={nameError}>
+            <Input id="st-name" maxLength={LIMITS.name} aria-invalid={!!nameError || undefined} value={c.name ?? ''} placeholder={c.legalForm === 'ИП' ? 'ИП Иванов И. И.' : `${c.legalForm} «Ромашка»`} onChange={(e) => setCompany({ name: e.target.value || null, fullName: null })} />
           </Field>
           <Field id="st-okved" label="Отрасль (ОКВЭД)" className="sm:col-span-2">
             <Select value={c.okved} onValueChange={(v) => setCompany({ okved: v, okvedName: null })}>
@@ -125,7 +116,7 @@ export function StudioForm({ spec, onChange, catalog, editing }: Props) {
             </Field>
           </div>
           <Field id="st-emp" label="Сотрудников" hint="Пусто — по выручке и отрасли">
-            <Input id="st-emp" type="number" min={0} value={c.employees ?? ''} onChange={(e) => setCompany({ employees: e.target.value === '' ? null : Math.max(0, Number(e.target.value)) })} />
+            <IntInput id="st-emp" nullable max={LIMITS.employees} value={c.employees ?? null} onChange={(v) => setCompany({ employees: v })} />
           </Field>
         </div>
       </Section>
@@ -134,7 +125,7 @@ export function StudioForm({ spec, onChange, catalog, editing }: Props) {
         <Toggle id="st-acc" label="Есть счёт в банке" hint="Без счёта выручку клиент укажет в анкете, предодобренной суммы не будет" checked={a.hasAccount} onChange={(v) => setAccount({ hasAccount: v })} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="st-rev" label={a.hasAccount ? 'Средние поступления в месяц' : 'Выручка в месяц (со слов клиента)'}>
-            <MoneyInput id="st-rev" value={a.monthlyRevenue} onChange={(v) => setAccount({ monthlyRevenue: v })} />
+            <MoneyInput id="st-rev" max={LIMITS.monthlyMoney} value={a.monthlyRevenue} onChange={(v) => setAccount({ monthlyRevenue: v })} />
           </Field>
           {a.hasAccount && (
             <Field id="st-bal" label="Остаток на счёте" hint="Пусто — около трети месячной выручки">
@@ -195,7 +186,7 @@ export function StudioForm({ spec, onChange, catalog, editing }: Props) {
                 <MoneyInput id={`st-out-${i}`} value={l.outstanding} onChange={(v) => setLoan(i, { outstanding: v, amount: Math.max(l.amount, v) })} />
               </Field>
               <Field id={`st-pay-${i}`} label="Платёж в месяц">
-                <MoneyInput id={`st-pay-${i}`} value={l.monthlyPayment} onChange={(v) => setLoan(i, { monthlyPayment: v })} />
+                <MoneyInput id={`st-pay-${i}`} max={LIMITS.monthlyMoney} value={l.monthlyPayment} onChange={(v) => setLoan(i, { monthlyPayment: v })} />
               </Field>
               <Field id={`st-od-${i}`} label="Максимальная просрочка" hint="0 — платил вовремя; от 90 дней — отказ">
                 <NumberInput id={`st-od-${i}`} value={l.maxOverdueDays} max={3650} suffix="дн." onChange={(v) => setLoan(i, { maxOverdueDays: v })} />
@@ -236,16 +227,16 @@ export function StudioForm({ spec, onChange, catalog, editing }: Props) {
       <Section icon={<UserRound />} title="Пользователь кабинета" hint="Под ним жюри войдёт и пройдёт путь клиента">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="st-fio" label="ФИО" hint="Пусто — придумаем">
-            <Input id="st-fio" value={user.fullName ?? ''} onChange={(e) => setUser({ fullName: e.target.value || null })} />
+            <Input id="st-fio" maxLength={LIMITS.name} value={user.fullName ?? ''} onChange={(e) => setUser({ fullName: e.target.value || null })} />
           </Field>
           <Field id="st-pos" label="Должность" hint="Пусто — по форме собственности">
-            <Input id="st-pos" value={user.position ?? ''} onChange={(e) => setUser({ position: e.target.value || null })} />
+            <Input id="st-pos" maxLength={LIMITS.name} value={user.position ?? ''} onChange={(e) => setUser({ position: e.target.value || null })} />
           </Field>
           <Field id="st-email" label="Email для входа" hint="Пусто — studio-…@demo.ru">
-            <Input id="st-email" type="email" autoComplete="off" value={user.email ?? ''} onChange={(e) => setUser({ email: e.target.value || null })} />
+            <Input id="st-email" type="email" maxLength={LIMITS.email} autoComplete="off" value={user.email ?? ''} onChange={(e) => setUser({ email: e.target.value || null })} />
           </Field>
           <Field id="st-pass" label={editing ? 'Новый пароль' : 'Пароль'} hint={editing ? 'Пусто — не менять' : 'Пусто — demo'}>
-            <Input id="st-pass" type="text" autoComplete="off" value={user.password ?? ''} onChange={(e) => setUser({ password: e.target.value || null })} />
+            <Input id="st-pass" type="text" maxLength={64} autoComplete="off" value={user.password ?? ''} onChange={(e) => setUser({ password: e.target.value || null })} />
           </Field>
         </div>
       </Section>

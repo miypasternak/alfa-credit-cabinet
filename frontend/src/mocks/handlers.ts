@@ -34,6 +34,7 @@ import { findProduct, PRODUCTS } from './data/products';
 import { clientReasons, counterAmountAt, limitAt, makeOffer, rateFor } from './engine/decision';
 import { avgInflow, score, trendPct } from './engine/scoring';
 import { maskPii } from './assistantPlus';
+import { DEBT_TOO_BIG, LIMITS, REVENUE_TOO_BIG } from '@/shared/lib/limits';
 import { ageMonthsOf, INITIAL_CHECKS, LONG_OUTAGE_AFTER, scoringInputFor, runScoring, scheduleDisbursement, startPipeline, tick } from './pipeline';
 
 // ------------------------------------------------------------------ helpers
@@ -60,7 +61,17 @@ const fmt = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 function userIdFromToken(header: string): string | null {
   if (!header.startsWith('Bearer ')) return null;
   const token = header.slice('Bearer '.length);
-  if (token.startsWith('demo.')) return token.slice('demo.'.length);
+  if (token.startsWith('demo.')) {
+    // demo.<userId>.<время выдачи>: токены, выданные до выхода пользователя, отозваны (как token_version на бэкенде)
+    const [, id, issued] = token.split('.');
+    let revoked = 0;
+    try {
+      revoked = Number(localStorage.getItem(`mock-logout:${id}`) ?? 0);
+    } catch {
+      /* noop */
+    }
+    return Number(issued ?? 0) < revoked ? null : id;
+  }
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return (JSON.parse(atob(payload)) as { sub?: string }).sub ?? null;
@@ -105,7 +116,7 @@ function shortCompany(c: PersonaCompany, position: string): CompanyShort {
 
 function session(db: Db, user: PersonaUser): Session {
   return {
-    token: `demo.${user.id}`,
+    token: `demo.${user.id}.${Date.now()}`,
     user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, title: user.title },
     companies: user.memberships.map((m) => shortCompany(companyById(db, m.companyId)!, m.position)),
   };
@@ -296,6 +307,15 @@ route('POST', '/auth/login', async ({ body, db }) => {
   return session(db, user);
 });
 route('GET', '/auth/me', ({ req, db }) => session(db, auth(req)));
+route('POST', '/auth/logout', ({ req }) => {
+  const user = auth(req);
+  try {
+    localStorage.setItem(`mock-logout:${user.id}`, String(Date.now() + 1)); // все токены пользователя отозваны
+  } catch {
+    /* noop */
+  }
+  return undefined;
+});
 
 // --- products
 route('GET', '/products', () => PRODUCTS);
@@ -435,6 +455,8 @@ function validateForSubmit(app: DbApplication) {
   if (!app.purpose) errors.purpose = 'Укажите цель финансирования';
   if (!app.companyConfirmed) errors.companyConfirmed = 'Подтвердите данные компании';
   if (!app.financials || app.financials.monthlyRevenue <= 0) errors.monthlyRevenue = 'Укажите выручку';
+  else if (app.financials.monthlyRevenue > LIMITS.monthlyMoney) errors.monthlyRevenue = REVENUE_TOO_BIG;
+  if (app.financials && app.financials.currentDebtPayment > LIMITS.monthlyMoney) errors.currentDebtPayment = DEBT_TOO_BIG;
   if (!app.consentBki) errors.consentBki = 'Нужно согласие на запрос кредитной истории';
   if (!app.consentPersonalData) errors.consentPersonalData = 'Нужно согласие на обработку данных';
   return errors;
@@ -721,6 +743,17 @@ route('POST', '/bank/applications/:id/decision', async ({ req, params, body, db 
     if (r.amount != null && r.amount !== app.amount) changed.amount = 'При одобрении не меняется';
     if (r.termMonths != null && r.termMonths !== app.termMonths) changed.termMonths = 'При одобрении не меняется';
     if (Object.keys(changed).length) throw new HttpError(422, 'approve_terms_fixed', 'При одобрении сумма и срок не меняются — для других условий используйте контрпредложение.', changed);
+  } else if (r.action === 'counter') {
+    // как на бэкенде: в границах продукта и не больше, чем просит клиент; молча не подрезаем
+    amount = r.amount ?? app.amount;
+    term = r.termMonths ?? app.termMonths;
+    const maxAmount = Math.min(product.maxAmount, app.amount);
+    const problems: Record<string, string> = {};
+    if (amount < product.minAmount) problems.amount = `Минимум для продукта — ${fmt(product.minAmount)}`;
+    else if (amount > maxAmount) problems.amount = maxAmount === app.amount ? `Не больше запрошенной суммы — ${fmt(app.amount)}` : `Максимум для продукта — ${fmt(product.maxAmount)}`;
+    if (term < product.minTermMonths || term > product.maxTermMonths) problems.termMonths = `Срок — от ${product.minTermMonths} до ${product.maxTermMonths} мес.`;
+    const first = Object.values(problems)[0];
+    if (first) throw new HttpError(422, 'counter_out_of_range', first, problems);
   } else {
     amount = clamp(r.amount ?? app.amount, product.minAmount, product.maxAmount);
     term = clamp(r.termMonths ?? app.termMonths, product.minTermMonths, product.maxTermMonths);

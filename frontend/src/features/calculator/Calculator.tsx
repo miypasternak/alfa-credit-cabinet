@@ -64,7 +64,7 @@ export function Calculator({
             <Label htmlFor="calc-amount">Сумма</Label>
             <span className="text-xs text-muted-foreground">от {formatMoneyShort(product.minAmount)} до {formatMoneyShort(product.maxAmount)}</span>
           </div>
-          <MoneyInput id="calc-amount" value={amount} onChange={setAmount} invalid={amountInvalid} onBlur={() => setAmount((a) => clamp(a, product.minAmount, product.maxAmount))} />
+          <MoneyInput id="calc-amount" max={product.maxAmount} value={amount} onChange={setAmount} invalid={amountInvalid} onBlur={() => setAmount((a) => clamp(a, product.minAmount, product.maxAmount))} />
           <Slider
             value={[clamp(amount, product.minAmount, product.maxAmount)]}
             min={product.minAmount}

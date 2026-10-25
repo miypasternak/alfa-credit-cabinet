@@ -130,7 +130,7 @@ function Wizard() {
               <h2 className="text-xl font-bold">Сколько нужно?</h2>
               <p className="text-sm text-muted-foreground">Примерно — точную сумму можно поменять позже</p>
             </div>
-            <div className="max-w-sm"><MoneyInput value={amount} onChange={setAmount} aria-label="Сумма" /></div>
+            <div className="max-w-sm"><MoneyInput value={amount} max={100_000_000} onChange={setAmount} aria-label="Сумма" /></div>
             <div className="flex flex-wrap gap-2">
               {[500_000, 1_000_000, 3_000_000, 10_000_000, 25_000_000].map((v) => (
                 <button key={v} type="button" onClick={() => setAmount(v)} className={cn('rounded-full border px-3.5 py-1.5 text-sm cursor-pointer hover:bg-muted', amount === v && 'border-foreground bg-foreground text-background hover:bg-foreground')}>

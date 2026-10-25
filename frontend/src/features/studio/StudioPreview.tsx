@@ -125,7 +125,7 @@ export function StudioPreview({ preview: p, loading, error, catalog, application
             </div>
             <div>
               <Label htmlFor="pv-amount" className="mb-1 block text-xs text-muted-foreground">Сумма</Label>
-              <MoneyInput id="pv-amount" value={application.amount} onChange={(v) => onApplication({ ...application, amount: v || product.minAmount })} className="text-sm" />
+              <MoneyInput id="pv-amount" max={product.maxAmount} value={application.amount} onChange={(v) => onApplication({ ...application, amount: Math.min(v || product.minAmount, product.maxAmount) })} className="text-sm" />
             </div>
             <div>
               <Label htmlFor="pv-term" className="mb-1 block text-xs text-muted-foreground">Срок, мес.</Label>

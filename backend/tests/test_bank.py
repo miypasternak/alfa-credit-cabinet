@@ -1,6 +1,6 @@
 from app.db.session import get_sessionmaker
 from app.seed.applications import seed_demo_applications
-from tests.helpers import auth, drain, get_app, scenario
+from tests.helpers import auth, draft, drain, get_app, scenario
 
 BANK = "/api/v1/bank"
 
@@ -95,6 +95,38 @@ async def test_analyst_counter_must_change_terms(client, sources):
         25_000_000,
         72,
     )
+
+
+async def test_analyst_counter_within_product_and_request(client, sources):
+    _, app = await scenario(client, sources, "factory", "investment", 25_000_000, 60, purpose="equipment")
+    a = await auth(client, "analyst")
+    url = f"{BANK}/applications/{app['id']}/decision"
+    version = (await client.get(f"{BANK}/applications/{app['id']}", headers=a)).json()["application"]["version"]
+    base = {"action": "counter", "comment": "Другие условия", "version": version}
+    # больше, чем просит клиент, ниже минимума продукта и срок вне границ — ошибка, а не молчаливая подрезка
+    for extra, field, text in (
+        ({"amount": 30_000_000}, "amount", "Не больше запрошенной суммы"),
+        ({"amount": 1_000_000}, "amount", "Минимум для продукта"),
+        ({"amount": 20_000_000, "termMonths": 100}, "termMonths", "Срок — от"),
+    ):
+        r = await client.post(url, headers=a, json={**base, **extra})
+        assert r.status_code == 422 and r.json()["code"] == "counter_out_of_range", r.text
+        assert text in r.json()["details"][field]
+    r = await client.post(url, headers=a, json={**base, "amount": 20_000_000, "termMonths": 72})
+    assert r.status_code == 200 and r.json()["application"]["offer"]["amount"] == 20_000_000
+
+
+async def test_revenue_limit_200m(client):
+    h = await auth(client, "coffee")
+    app = await draft(client, h, "coffee", "working_capital", 1_500_000, 12)
+    fin = {**app["financials"], "monthlyRevenueSource": "client"}
+    url = f"/api/v1/applications/{app['id']}"
+    r = await client.patch(url, headers=h, json={"financials": {**fin, "monthlyRevenue": 200_000_001}})
+    assert r.status_code == 422 and r.json()["details"]["monthlyRevenue"] == "Слишком большое значение"
+    r = await client.patch(url, headers=h, json={"financials": {**fin, "currentDebtPayment": 10**12}})
+    assert r.status_code == 422 and "currentDebtPayment" in r.json()["details"]
+    ok = await client.patch(url, headers=h, json={"financials": {**fin, "monthlyRevenue": 200_000_000}})
+    assert ok.status_code == 200
 
 
 async def test_analyst_requests_documents(client, sources):
