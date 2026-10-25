@@ -64,9 +64,12 @@ class Settings(BaseSettings):
     # Помощник: LLM с открытыми весами через OpenAI-совместимый API. Пусто — только режим правил.
     assistant_llm_base_url: str = ""  # Ollama: http://ollama:11434/v1 · vLLM: http://host:8000/v1
     assistant_llm_api_key: SecretStr = SecretStr("")  # для Ollama не нужен
-    assistant_llm_model: str = "qwen2.5:7b"
-    assistant_llm_timeout_s: float = 25.0
+    assistant_llm_model: str = "qwen2.5:1.5b"
+    assistant_llm_timeout_s: float = 60.0  # CPU-ноутбук: модель 1.5b отвечает за 5–15 с, 7B — до минуты
     assistant_rate_per_minute: int = 20
+    assistant_rate_per_day: int = 200
+    assistant_history_limit: int = 50  # сообщений в переписке на пару «пользователь + компания»
+    assistant_history_days: int = 30  # переписка старше — удаляется
 
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 

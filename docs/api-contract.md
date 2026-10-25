@@ -53,7 +53,11 @@
 | POST / DELETE | /feed/{id}/hide | client | скрыть / вернуть карточку ✅ (422 `not_hideable`) |
 | GET | /feed/hidden?companyId= | client | скрытые карточки ✅ |
 | GET | /notifications, POST /notifications/read-all | любой | уведомления внутри продукта ✅ |
-| POST | /assistant/chat | client | `AssistantRequest` (+ `history`) → `AssistantReply` (LLM или правила) ✅ (429 `too_many_requests`) |
+| POST | /assistant/chat | client | `AssistantRequest` → `AssistantReply` (LLM или правила); вопрос и ответ сохраняются в переписке, история диалога берётся из неё (поле `history` в запросе устарело и игнорируется) ✅ (429 `too_many_requests`) |
+| GET | /assistant/history?companyId= | client | сохранённая переписка: последние 50 сообщений за 30 дней + подсказки из последнего ответа ✅ |
+| DELETE | /assistant/history?companyId= | client | «Новый диалог»: очистить переписку (204) ✅ |
+| GET | /assistant/status | client, analyst | подключена ли модель, какая, последний вызов (без текстов вопросов) ✅ |
+| POST | /assistant/status/check | client, analyst | короткий вопрос модели: связь и скорость ✅ |
 | GET | /bank/queue?filter=manual\|active\|decided\|all | analyst | очередь ✅ |
 | GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка ✅ |
 | POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`). `approve` — ровно на условиях заявки: другие `amount` / `termMonths` → 422 `approve_terms_fixed`. `counter` — сумма или срок должны отличаться от запроса, иначе 422 `counter_same_as_request` ✅ |

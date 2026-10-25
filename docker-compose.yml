@@ -53,7 +53,12 @@ services:
       # Помощник: пусто — режим правил. Любой OpenAI-совместимый сервер: base URL, ключ, модель
       ASSISTANT_LLM_BASE_URL: ${ASSISTANT_LLM_BASE_URL:-}
       ASSISTANT_LLM_API_KEY: ${ASSISTANT_LLM_API_KEY:-}
-      ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:7b}
+      ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:1.5b}
+      ASSISTANT_LLM_TIMEOUT_S: ${ASSISTANT_LLM_TIMEOUT_S:-60}
+    # Ollama, установленный на сам компьютер: ASSISTANT_LLM_BASE_URL=http://host.docker.internal:11434/v1
+    # (на Docker Desktop имя есть всегда, на Linux его даёт эта строка)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - uploads:/data/uploads
     depends_on:
@@ -98,22 +103,34 @@ services:
     restart: unless-stopped
 
   # --- Необязательно: LLM для помощника (модель с открытыми весами) в Ollama ---
-  # 1) в .env:  ASSISTANT_LLM_BASE_URL=http://ollama:11434/v1
-  # 2) docker compose --profile llm up --build   (первый запуск скачивает модель ~4,7 ГБ)
+  # Проще всего — скрипт start.ps1 / start.sh: сам создаст .env, выберет модель и прогреет её.
+  # Вручную: в .env  ASSISTANT_LLM_BASE_URL=http://ollama:11434/v1, затем  docker compose --profile llm up -d --build
+  # Видеокарта NVIDIA: добавьте  -f docker-compose.yml -f docker-compose.gpu.yml
   # Свой сервер (vLLM, LM Studio, облако с OpenAI API): задайте BASE_URL/API_KEY/MODEL, профиль llm не нужен
   ollama:
     image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
     profiles: ["llm"]
+    environment:
+      # модель остаётся в памяти весь день показа, а не выгружается через 5 минут простоя
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
     volumes:
       - ollama:/root/.ollama
     restart: unless-stopped
 
+  # Скачивает модель и сразу загружает её в память (прогрев): первый вопрос в чате не ждёт загрузки
   ollama-pull:
     image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
     profiles: ["llm"]
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["sh", "-c", "sleep 3 && ollama pull ${ASSISTANT_LLM_MODEL:-qwen2.5:7b}"]
+      MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:1.5b}
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        sleep 3 && ollama pull "$$MODEL" &&
+        echo "Прогреваем модель $$MODEL…" && ollama run "$$MODEL" "Ответь одним словом: готов?" </dev/null &&
+        echo "Модель $$MODEL готова"
     depends_on:
       - ollama
     restart: "no"

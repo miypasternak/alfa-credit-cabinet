@@ -399,6 +399,47 @@ export interface AssistantReply {
   suggestions: string[];
   /** llm — ответ модели с открытыми весами, rules — базовый режим на правилах */
   mode: 'llm' | 'rules';
+  /** почему базовый режим, хотя модель подключена */
+  fallbackReason?: AssistantFallbackReason | null;
+  /** когда ответ сохранён в переписке */
+  createdAt?: string | null;
+  /** вопрос так, как он сохранён: номера карт и документов скрыты */
+  question?: string | null;
+}
+
+export interface AssistantHistoryMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  mode: 'llm' | 'rules' | null;
+  fallbackReason: AssistantFallbackReason | null;
+  recommendation: Recommendation | null;
+  createdAt: string;
+}
+
+/** Переписка хранится на сервере: одна на пару «пользователь + компания», 50 сообщений за 30 дней */
+export interface AssistantHistory {
+  messages: AssistantHistoryMessage[];
+  suggestions: string[];
+}
+
+export type AssistantFallbackReason = 'timeout' | 'unavailable' | 'guard' | 'empty' | 'cooldown';
+
+export interface AssistantStatus {
+  enabled: boolean;
+  model: string | null;
+  /** docker — Ollama в нашем compose, host — на самом компьютере, custom — свой сервер */
+  where: 'docker' | 'host' | 'custom' | null;
+  timeoutS: number | null;
+  cooldownS: number;
+  lastCall: { at: string; ok: boolean; latencyMs: number; reason: string | null } | null;
+}
+
+export interface AssistantCheck {
+  ok: boolean;
+  latencyMs: number;
+  reason: string | null;
+  message: string;
 }
 
 // ---------------------------------------------------------------- Кабинет банка

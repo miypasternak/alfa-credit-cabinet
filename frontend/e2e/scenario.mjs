@@ -134,6 +134,12 @@ await page.waitForSelector('text=Понял задачу', { timeout: 15000 });
 await page.waitForSelector('text=В калькулятор');
 log('assistant recommends');
 await page.screenshot({ path: OUT + '13b-assistant.png' });
+// переписка хранится на сервере: после перезагрузки страницы она на месте
+await page.reload();
+await page.getByRole('banner').getByRole('button', { name: 'Финансовый помощник' }).click();
+await page.waitForSelector('text=Понял задачу', { timeout: 15000 });
+log('assistant history survives reload');
+await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 
 // лента: скрыть новость → «Отменить»; скрыть → «Скрытые (1)» → «Вернуть»

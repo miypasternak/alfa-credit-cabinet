@@ -33,6 +33,7 @@ import { USERS, seeded, type PersonaCompany, type PersonaUser } from './data/per
 import { findProduct, PRODUCTS } from './data/products';
 import { clientReasons, counterAmountAt, limitAt, makeOffer, rateFor } from './engine/decision';
 import { avgInflow, score, trendPct } from './engine/scoring';
+import { maskPii } from './assistantPlus';
 import { ageMonthsOf, INITIAL_CHECKS, LONG_OUTAGE_AFTER, scoringInputFor, runScoring, scheduleDisbursement, startPipeline, tick } from './pipeline';
 
 // ------------------------------------------------------------------ helpers
@@ -611,13 +612,53 @@ route('POST', '/notifications/read-all', ({ req, db }) => {
 });
 
 // --- assistant
+// В браузерном моке модели нет: помощник всегда на правилах
+route('GET', '/assistant/status', ({ req }) => {
+  auth(req);
+  return { enabled: false, model: null, where: null, timeoutS: null, cooldownS: 0, lastCall: null };
+});
+route('POST', '/assistant/status/check', ({ req }) => {
+  auth(req);
+  return { ok: false, latencyMs: 0, reason: 'disabled', message: 'ИИ не подключён — помощник работает на правилах.' };
+});
+
 route('POST', '/assistant/chat', async ({ req, body, db }) => {
   const user = auth(req, 'client');
   const r = (await body()) as { companyId: string; message: string; context?: { page?: string; applicationId?: string } };
   assertCompany(user, r.companyId);
   if (r.context?.applicationId) getOwnApp(db, user, r.context.applicationId);
   await delay(450);
-  return assistantReply(db, String(r.message ?? '').slice(0, 1000), r.companyId, r.context);
+  const question = String(r.message ?? '').slice(0, 1000);
+  const pastMsgs = (db.assistantChats?.[`${user.id}:${r.companyId}`] ?? []).slice(-8).map((m) => ({ role: m.role, text: m.text }));
+  const reply = assistantReply(db, question, r.companyId, r.context, pastMsgs);
+  // как на бэкенде: переписка хранится у «банка», одна на пару «пользователь + компания», не больше 50 сообщений
+  const key = `${user.id}:${r.companyId}`;
+  const masked = maskPii(question).text;
+  const now = Date.now();
+  const chats = (db.assistantChats ??= {});
+  chats[key] = [
+    ...(chats[key] ?? []),
+    { id: uid('m-'), role: 'user' as const, text: masked, mode: null, fallbackReason: null, recommendation: null, createdAt: new Date(now - 1).toISOString() },
+    { id: uid('m-'), role: 'assistant' as const, text: reply.message, mode: reply.mode, fallbackReason: null, recommendation: reply.recommendation ?? null, createdAt: new Date(now).toISOString(), suggestions: reply.suggestions },
+  ].slice(-50);
+  return { ...reply, question: masked };
+});
+
+route('GET', '/assistant/history', ({ req, url, db }) => {
+  const user = auth(req, 'client');
+  const companyId = url.searchParams.get('companyId') ?? '';
+  assertCompany(user, companyId);
+  const msgs = db.assistantChats?.[`${user.id}:${companyId}`] ?? [];
+  const lastAi = [...msgs].reverse().find((m) => m.role === 'assistant') as (typeof msgs)[number] & { suggestions?: string[] } | undefined;
+  return { messages: msgs.map(({ ...m }) => { delete (m as { suggestions?: string[] }).suggestions; return m; }), suggestions: lastAi?.suggestions ?? [] };
+});
+
+route('DELETE', '/assistant/history', ({ req, url, db }) => {
+  const user = auth(req, 'client');
+  const companyId = url.searchParams.get('companyId') ?? '';
+  assertCompany(user, companyId);
+  if (db.assistantChats) delete db.assistantChats[`${user.id}:${companyId}`];
+  return undefined;
 });
 
 // --- bank (analyst)

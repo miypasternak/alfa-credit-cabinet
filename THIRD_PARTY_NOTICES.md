@@ -52,8 +52,8 @@
 | Компонент | Лицензия | Назначение |
 |---|---|---|
 | Ollama (Docker-образ `ollama/ollama:0.40.7`) | MIT | локальный сервер модели с OpenAI-совместимым API |
-| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) (`qwen2.5:7b` в Ollama), автор — Qwen Team, Alibaba Cloud | Apache-2.0 | формулировка ответов помощника |
-| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (`qwen2.5:1.5b`) — вариант для слабых машин | Apache-2.0 | то же |
+| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (`qwen2.5:1.5b` в Ollama), автор — Qwen Team, Alibaba Cloud | Apache-2.0 | формулировка ответов помощника, модель по умолчанию (процессор) |
+| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) (`qwen2.5:7b`) — вариант для видеокарты NVIDIA 6+ ГБ и Mac M1+ | Apache-2.0 | то же |
 
 Модель подключается по OpenAI-совместимому API (`ASSISTANT_LLM_BASE_URL`, `ASSISTANT_LLM_API_KEY`, `ASSISTANT_LLM_MODEL`),
 поэтому её можно заменить на другую модель с открытыми весами без изменения кода. Модель запускается внутри контура;

@@ -6,9 +6,13 @@
 import type { AssistantReply, Purpose, Recommendation, RecommendRequest } from '@/api/types';
 import { STATUS_META } from '@/entities/application/statusMeta';
 import { calculateFinancials, clamp } from '@/shared/lib/finance';
-import { companyById, type Db, type DbApplication } from './db';
+import { type Db, type DbApplication } from './db';
 import { findProduct, PRODUCTS, PURPOSE_LABELS } from './data/products';
 import { counterAmountAt } from './engine/decision';
+import {
+  appSuggestions, CATALOG, catalogText, checkInput, COMPARE, compareNote, definitions, DOCS, DOCS_TEXT, fallback, guardReply,
+  NEED_REVOLVING, needText, OFFER_EXPLAIN, offerExplanation, PII_NOTE, REQUIREMENTS, REQUIREMENTS_TEXT, smalltalk, stripCourtesy,
+} from './assistantPlus';
 
 const fmt = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 
@@ -20,6 +24,10 @@ const PURPOSE_WORDS: [Purpose, RegExp][] = [
   ['stock', /закуп|товар|сырь|сезон|зерн|партия|запас|склад/i],
   ['expansion', /открыть|точк|расшир|филиал|ремонт помещ|новое направлен|развит/i],
 ];
+
+const DEFINITION = /что такое|что значит|что означает|как работает|(?<![а-яё])чем(?![а-яё]).{0,60}отлича|отличи[ея]/;
+// слова целиком: «долго» не должно срабатывать на «долговая нагрузка» (\b в JS не работает с кириллицей)
+const STATUS_QUESTION = /(^|[^а-яё])статус|где (моя )?заявк|что с заявк|(^|[^а-яё])происходит($|[^а-яё])|сколько (ещё |еще )?ждать|(^|[^а-яё])долго($|[^а-яё])|когда (будет )?(решени|ответ|деньги)|почему такое решени/;
 
 export function parseRequest(text: string): { amount?: number; termMonths?: number; purpose?: Purpose } {
   const t = text.toLowerCase().replace(/ /g, ' ');
@@ -88,10 +96,46 @@ const GLOSSARY: [RegExp, string][] = [
   [/ставк/i, 'Ставка зависит от продукта и оценки бизнеса: в каталоге указана минимальная, итоговая — в решении по заявке. Она фиксируется в договоре на весь срок.'],
 ];
 
-export function assistantReply(db: Db, message: string, companyId: string, ctx?: { page?: string; applicationId?: string }): AssistantReply {
-  const c = companyById(db, companyId);
+export function assistantReply(
+  db: Db,
+  rawMessage: string,
+  companyId: string,
+  ctx?: { page?: string; applicationId?: string },
+  past: { role: 'user' | 'assistant'; text: string }[] = [],
+): AssistantReply {
+  const chk = checkInput(rawMessage);
+  const r = replyRules(db, chk.text, companyId, ctx, past, chk.kind);
+  return chk.pii ? { ...r, message: PII_NOTE + r.message } : r;
+}
+
+function replyRules(
+  db: Db,
+  message: string,
+  companyId: string,
+  ctx: { page?: string; applicationId?: string } | undefined,
+  past: { role: 'user' | 'assistant'; text: string }[],
+  guardKind: string | null,
+): AssistantReply {
   const app: DbApplication | undefined = ctx?.applicationId ? db.applications.find((a) => a.id === ctx.applicationId) : undefined;
-  const t = message.toLowerCase();
+  if (guardKind) return guardReply(guardKind, app);
+  const userTurns = past.filter((m) => m.role === 'user');
+  const turn = userTurns.length;
+  const lastReply = [...past].reverse().find((m) => m.role === 'assistant')?.text;
+  const { rest: t, seen } = stripCourtesy(message.toLowerCase());
+
+  // 0. Вежливые фразы, «кто ты»
+  const small = smalltalk(t, seen, turn, app);
+  if (small) return small;
+
+  // 1. Определения и сравнение — сначала словарь, даже на странице заявки (как на бэкенде)
+  const defs = definitions(t, GLOSSARY);
+  if (defs.length && (DEFINITION.test(t) || COMPARE.test(t))) {
+    const note = compareNote(t);
+    return { mode: 'rules', message: defs.join('\n\n') + (note ? `\n\n${note}` : ''), suggestions: ['Какой вариант подойдёт мне?', 'Какие у вас есть кредиты?'] };
+  }
+
+  // 2. Предложение банка: «Объясни, что мне предлагают»
+  if (app?.offer && (app.status === 'APPROVED' || app.status === 'COUNTER_OFFER') && OFFER_EXPLAIN.test(t)) return offerExplanation(app);
 
   // 1. Вопросы о конкретной заявке
   if (app && /почему|причин|меньше|отказ/.test(t) && app.decision) {
@@ -114,21 +158,36 @@ export function assistantReply(db: Db, message: string, companyId: string, ctx?:
       suggestions: ['Почему сумма меньше запрошенной?'],
     };
   }
-  if (/статус|где (моя )?заявк|что с заявк/.test(t)) {
+  if (STATUS_QUESTION.test(t)) {
     const last = db.applications.filter((a) => a.companyId === companyId).sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))[0];
     if (!last) return { mode: 'rules', message: 'У вас пока нет заявок. Расскажите, на что нужны деньги — подберу продукт.', suggestions: ['Нужно 2 млн на закупку товара', 'Не хватает денег на зарплату'] };
     const meta = STATUS_META[last.status];
     return { mode: 'rules', message: `Заявка №${last.number} (${last.productTitle}, ${fmt(last.amount)}): ${meta.title.toLowerCase()}. ${meta.hint}`, suggestions: [] };
   }
 
-  // 2. Словарь
-  if (/что такое|чем отлича|как работает|что значит|зачем/.test(t)) {
-    const g = GLOSSARY.find(([re]) => re.test(t));
-    if (g) return { mode: 'rules', message: g[1], suggestions: ['Подбери продукт под мою задачу', 'Что такое кредитная линия?'] };
-  }
+  // 4. Каталог, документы, требования
+  if (CATALOG.test(t)) return { mode: 'rules', message: catalogText(), suggestions: ['Чем овердрафт отличается от кредитной линии?', 'Нужно 2 млн на оборудование, верну за 2 года'] };
+  if (DOCS.test(t)) return { mode: 'rules', message: DOCS_TEXT, suggestions: appSuggestions(app).slice(0, 2) };
+  if (REQUIREMENTS.test(t)) return { mode: 'rules', message: REQUIREMENTS_TEXT, suggestions: ['Что такое долговая нагрузка?', 'Какие у вас есть кредиты?'] };
 
-  // 3. Подбор продукта
-  const parsed = parseRequest(message);
+  // 5. Словарь для коротких вопросов («А залог нужен?»)
+  let parsed = parseRequest(message);
+  const question = message.includes('?') || /^\s*(а\s+)?(нужен|нужна|нужно|какая|какой|какие|как|можно|сколько|чем|что|зачем)(?![а-яё])/.test(t);
+  if (defs.length && question && !parsed.amount) return { mode: 'rules', message: defs.join('\n\n'), suggestions: ['Подбери продукт под мою задачу', 'Какие у вас есть кредиты?'] };
+
+  // 6. Потребность без суммы: «деньги нужны время от времени»
+  if (NEED_REVOLVING.test(t) && !parsed.amount) return { mode: 'rules', message: needText(), suggestions: ['Чем овердрафт отличается от кредитной линии?', 'Нужна кредитная линия на 3 млн'] };
+
+  // 7. Подбор продукта; уточнение «А если на 2 года?» дополняет прошлую задачу из переписки
+  if ((parsed.termMonths || parsed.amount) && !parsed.purpose) {
+    for (const prev of [...userTurns].reverse()) {
+      const pp = parseRequest(prev.text);
+      if (pp.purpose || pp.amount) {
+        parsed = { amount: parsed.amount ?? pp.amount, termMonths: parsed.termMonths ?? pp.termMonths, purpose: pp.purpose };
+        break;
+      }
+    }
+  }
   if (parsed.purpose || parsed.amount) {
     const rec = recommend({ purpose: parsed.purpose ?? 'other', amount: parsed.amount, termMonths: parsed.termMonths, companyId });
     const understood = [
@@ -144,9 +203,6 @@ export function assistantReply(db: Db, message: string, companyId: string, ctx?:
     };
   }
 
-  return {
-    mode: 'rules',
-    message: `Я помогу подобрать финансирование${c ? ` для ${c.name}` : ''} и объясню термины. Опишите задачу своими словами: на что нужны деньги, сколько и когда сможете вернуть.`,
-    suggestions: ['Нужно 2 млн на оборудование, верну за 2 года', 'Клиенты платят с задержкой, не хватает на зарплату', 'Что такое кредитная линия?'],
-  };
+  // 8. Не понял: без шаблонного повтора, с подсказками по странице
+  return fallback(turn, lastReply, app);
 }

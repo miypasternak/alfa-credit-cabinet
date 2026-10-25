@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.integrations.client import SourcesClient
-from app.models import Application, ApplicationEvent, Document, FeedHidden, Loan, NotificationRead
+from app.models import Application, ApplicationEvent, AssistantMessage, Document, FeedHidden, Loan, NotificationRead
 from app.schemas.application import DemoSettingsOut, DemoSettingsPatch
 from app.seed.applications import seed_demo_applications
 from app.seed.news import seed_news
@@ -48,7 +48,7 @@ async def update(session: AsyncSession, sources: SourcesClient, body: DemoSettin
 
 async def reset(session: AsyncSession, sources: SourcesClient) -> None:
     _guard()
-    for model in (Loan, Document, ApplicationEvent, Application, NotificationRead, FeedHidden):
+    for model in (AssistantMessage, Loan, Document, ApplicationEvent, Application, NotificationRead, FeedHidden):
         await session.execute(delete(model))
     await studio.reset_all(session)  # клиенты из студии удаляются, персоны из файлов остаются
     s = await demo_settings(session)

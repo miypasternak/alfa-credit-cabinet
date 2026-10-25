@@ -1,6 +1,6 @@
 # Модель данных
 
-PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0008). Модели SQLAlchemy — `backend/app/models`.
+PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0009). Модели SQLAlchemy — `backend/app/models`.
 Все данные синтетические. Деньги хранятся в рублях целыми числами, ставки — в процентах годовых.
 
 ```mermaid
@@ -18,6 +18,8 @@ erDiagram
     users ||--o| notification_reads : "прочитано до"
     users ||--o{ feed_hidden : "скрытые карточки"
     companies ||--o| synthetic_clients : "создана в студии"
+    users ||--o{ assistant_messages : "переписка с помощником"
+    companies ||--o{ assistant_messages : ""
 ```
 
 ## Таблицы
@@ -37,6 +39,7 @@ erDiagram
 | `demo_settings` | Демо-режим (одна строка) | `speed`, `bki_down` |
 | `feed_news` | Материалы ленты с таргетингом | `category`, `okved` / `segments` / `regions` / `products` / `purposes` (пусто — для всех), `is_active` |
 | `feed_hidden` | Скрытые пользователем карточки ленты | `user_id`, `item_id` |
+| `assistant_messages` | Переписка клиента с помощником — одна на пару «пользователь + компания», не больше 50 сообщений и не старше 30 дней | `role` (user / assistant), `content`, `mode` (llm / rules), `fallback_reason`, `recommendation` (карточка продукта), `suggestions`, `application_id` |
 | `synthetic_clients` | Клиенты, созданные в студии данных | `company_id`, `user_id`, `inn`, `spec` (исходная спецификация для изменения и экспорта) |
 
 ## Заявка (`applications`)
@@ -60,3 +63,5 @@ erDiagram
 * В журналах приложения email и ИНН маскируются (`c***@demo.ru`, `77******63`).
 * Файлы документов — на диске в томе `uploads`, в БД — путь и SHA-256.
 * Удаление заявки клиентом мягкое: банк обязан хранить историю обращений, поэтому запись и журнал остаются.
+* Переписка с помощником хранится у банка (не в браузере): аналитику не показывается, в журналы приложения тексты
+  вопросов не пишутся, старше 30 дней удаляется автоматически; клиент очищает её кнопкой «Новый диалог».

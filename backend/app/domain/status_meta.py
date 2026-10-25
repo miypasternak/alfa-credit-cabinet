@@ -73,7 +73,7 @@ STATUS_META: dict[str, StatusMeta] = {
         False,
         True,
         False,
-        eta="обычно до 1 рабочего дня",
+        eta="до 1 рабочего дня",
     ),
     "APPROVED": StatusMeta(
         "Одобрено",

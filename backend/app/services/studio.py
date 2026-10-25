@@ -30,6 +30,7 @@ from app.integrations.client import (
 from app.models import (
     Application,
     ApplicationEvent,
+    AssistantMessage,
     Company,
     CompanyMember,
     Document,
@@ -454,6 +455,7 @@ async def update(
 async def _purge_company(session: AsyncSession, company_id: uuid.UUID) -> None:
     """Удалить компанию со всеми заявками и кредитами (только синтетические данные студии)."""
     app_ids = select(Application.id).where(Application.company_id == company_id)
+    await session.execute(delete(AssistantMessage).where(AssistantMessage.company_id == company_id))
     await session.execute(delete(Loan).where(Loan.company_id == company_id))
     await session.execute(delete(Document).where(Document.application_id.in_(app_ids)))
     await session.execute(delete(ApplicationEvent).where(ApplicationEvent.application_id.in_(app_ids)))

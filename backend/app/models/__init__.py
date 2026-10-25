@@ -1,6 +1,7 @@
 """Все модели импортируются здесь — так их видит Alembic autogenerate."""
 
 from app.models.application import Application, ApplicationEvent, Document
+from app.models.assistant import AssistantMessage
 from app.models.auth_event import AuthEvent
 from app.models.company import Company, CompanyMember
 from app.models.feed import FeedHidden, FeedNews
@@ -13,6 +14,7 @@ from app.models.user import User
 __all__ = [
     "Application",
     "ApplicationEvent",
+    "AssistantMessage",
     "AuthEvent",
     "Company",
     "CompanyMember",

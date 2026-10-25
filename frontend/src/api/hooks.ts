@@ -8,7 +8,10 @@ import type {
   ApplicationScope,
   ApplicationEvent,
   ApplicationPatch,
+  AssistantCheck,
+  AssistantHistory,
   AssistantReply,
+  AssistantStatus,
   AssistantRequest,
   CompanyOverview,
   CreateApplicationRequest,
@@ -215,8 +218,42 @@ export const useReadNotifications = () => {
   });
 };
 
-export const useAssistant = () =>
-  useMutation({ mutationFn: (body: AssistantRequest) => api.post<AssistantReply>('/assistant/chat', body) });
+export const useAssistant = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AssistantRequest) => api.post<AssistantReply>('/assistant/chat', body),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['assistant', 'status'] }),
+  });
+};
+
+/** Сохранённая переписка с помощником (у банка, а не в браузере) */
+export const useAssistantHistory = (userId?: string, companyId?: string) =>
+  useQuery({
+    queryKey: ['assistant', 'history', userId ?? '', companyId ?? ''],
+    queryFn: () => api.get<AssistantHistory>(`/assistant/history?companyId=${companyId}`),
+    enabled: !!userId && !!companyId,
+    staleTime: Infinity, // дальше переписку ведёт сам чат; перезапрашиваем только после перезагрузки страницы
+  });
+
+export const useClearAssistantHistory = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (companyId: string) => api.delete<void>(`/assistant/history?companyId=${companyId}`),
+    onSuccess: () => qc.removeQueries({ queryKey: ['assistant', 'history'] }),
+  });
+};
+
+/** Подключена ли модель и как прошёл последний вызов — для демо-панели */
+export const useAssistantStatus = (enabled = true) =>
+  useQuery({ queryKey: ['assistant', 'status'], queryFn: () => api.get<AssistantStatus>('/assistant/status'), enabled, refetchInterval: enabled ? 5000 : false });
+
+export const useAssistantCheck = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<AssistantCheck>('/assistant/status/check'),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['assistant', 'status'] }),
+  });
+};
 
 // ------------------------------------------------------------- банк
 
@@ -256,5 +293,9 @@ export const useUpdateDemoSettings = () => {
 
 export const useResetDemo = () => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: () => api.post<void>('/demo/reset'), onSuccess: () => qc.invalidateQueries() });
+  return useMutation({
+    mutationFn: () => api.post<void>('/demo/reset'),
+    // все данные перезапрашиваются; переписка с помощником тоже — сброс её очищает
+    onSuccess: () => qc.invalidateQueries(),
+  });
 };

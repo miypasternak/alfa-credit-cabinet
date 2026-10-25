@@ -60,7 +60,7 @@ export const STATUS_META: Record<ApplicationStatus, StatusMeta> = {
   MANUAL_REVIEW: {
     phase: 'decision', tone: 'progress', label: 'У специалиста', title: 'Заявку изучает кредитный специалист',
     hint: 'Для таких параметров решение принимает специалист банка. Если понадобятся документы — попросим здесь, в кабинете.',
-    eta: 'обычно до 1 рабочего дня', needsClientAction: false, isProcessing: true, isFinal: false,
+    eta: 'до 1 рабочего дня', needsClientAction: false, isProcessing: true, isFinal: false,
   },
   APPROVED: {
     phase: 'decision', tone: 'success', label: 'Одобрено', title: 'Финансирование одобрено',

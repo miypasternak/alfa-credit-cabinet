@@ -5,11 +5,21 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, status
 
-from app.api.deps import SessionDep, require_role
+from app.api.deps import CurrentUser, SessionDep, require_role
 from app.integrations.client import SourcesClient, get_sources
 from app.models import User
 from app.schemas.common import ErrorOut
-from app.schemas.feed import AssistantReplyOut, AssistantRequest, FeedItemOut, NewsIn, NewsOut, NewsPatch
+from app.schemas.feed import (
+    AssistantCheckOut,
+    AssistantHistoryOut,
+    AssistantReplyOut,
+    AssistantRequest,
+    AssistantStatusOut,
+    FeedItemOut,
+    NewsIn,
+    NewsOut,
+    NewsPatch,
+)
 from app.services import feed
 from app.services.assistant import service as assistant
 from app.services.assistant.llm import LlmClient, get_llm
@@ -64,6 +74,47 @@ assistant_router = APIRouter(prefix="/assistant", tags=["assistant"])
 )
 async def chat(body: AssistantRequest, user: Client, session: SessionDep, llm: Llm):
     return await assistant.chat(session, llm, user, body)
+
+
+@assistant_router.get(
+    "/history",
+    response_model=AssistantHistoryOut,
+    responses=ERRORS,
+    summary="Переписка с помощником",
+    description="Одна переписка на пару «пользователь + компания»: последние 50 сообщений за 30 дней, старые сначала.",
+)
+async def get_history(user: Client, session: SessionDep, company_id: Annotated[str, Query(alias="companyId")]):
+    return await assistant.history(session, user, company_id)
+
+
+@assistant_router.delete(
+    "/history", status_code=status.HTTP_204_NO_CONTENT, responses=ERRORS, summary="Новый диалог: очистить переписку"
+)
+async def clear_history(
+    user: Client, session: SessionDep, company_id: Annotated[str, Query(alias="companyId")]
+) -> None:
+    await assistant.clear(session, user, company_id)
+
+
+@assistant_router.get(
+    "/status",
+    response_model=AssistantStatusOut,
+    responses=ERRORS,
+    summary="Подключена ли модель и как прошёл последний вызов",
+    description="Для индикатора «ИИ-помощник» в демо-панели. Тексты вопросов не возвращаются.",
+)
+async def llm_status(_: CurrentUser, llm: Llm):
+    return assistant.status(llm)
+
+
+@assistant_router.post(
+    "/status/check",
+    response_model=AssistantCheckOut,
+    responses={**ERRORS, 429: {"model": ErrorOut}},
+    summary="Проверить связь с моделью и её скорость",
+)
+async def llm_check(user: CurrentUser, llm: Llm):
+    return await assistant.check(llm, user)
 
 
 news_router = APIRouter(prefix="/bank/news", tags=["bank"])

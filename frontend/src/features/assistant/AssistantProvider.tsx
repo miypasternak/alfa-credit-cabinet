@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
-import { ArrowRight, Bot, Send, Sparkles } from 'lucide-react';
-import { useAssistant } from '@/api/hooks';
-import type { Recommendation } from '@/api/types';
+import { ArrowRight, Bot, Loader2, MessageSquarePlus, Send, Sparkles } from 'lucide-react';
+import { useAssistant, useAssistantHistory, useClearAssistantHistory } from '@/api/hooks';
+import type { AssistantFallbackReason, AssistantHistory, AssistantHistoryMessage, Recommendation } from '@/api/types';
 import { useAuth } from '@/app/auth';
 import { useStartApplication } from '@/app/useStartApplication';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { cn } from '@/shared/lib/utils';
 import { formatMoney, formatTerm } from '@/shared/lib/format';
@@ -17,6 +19,7 @@ interface Msg {
   text: string;
   recommendation?: Recommendation;
   mode?: 'llm' | 'rules';
+  fallbackReason?: AssistantFallbackReason | null;
 }
 
 interface OpenOpts {
@@ -34,54 +37,150 @@ export function useAssistantPanel() {
   return c;
 }
 
-const DEFAULT_SUGGESTIONS = ['Нужно 2 млн на оборудование, верну за 2 года', 'Клиенты платят с задержкой, не хватает на зарплату', 'Что такое кредитная линия?'];
+const fromHistory = (m: AssistantHistoryMessage): Msg => ({
+  id: m.id,
+  from: m.role === 'user' ? 'user' : 'ai',
+  text: m.text,
+  recommendation: m.recommendation ?? undefined,
+  mode: m.mode ?? undefined,
+  fallbackReason: m.fallbackReason,
+});
+
+const DEFAULT_SUGGESTIONS = ['Нужно 2 млн на оборудование, верну за 2 года', 'Какие у вас есть кредиты?', 'Что такое кредитная линия?'];
+
+// Почему ответ в базовом режиме, хотя ИИ подключён — чтобы на проверке было видно причину без логов
+const FALLBACK_LABEL: Record<AssistantFallbackReason, string> = {
+  timeout: 'ИИ не успел ответить',
+  unavailable: 'ИИ недоступен',
+  guard: 'ответ ИИ отклонён проверкой',
+  cooldown: 'ИИ на паузе после сбоя',
+  empty: 'ИИ не ответил',
+};
+const FALLBACK_HINT: Record<AssistantFallbackReason, string> = {
+  timeout: 'Модель отвечает медленнее, чем помощник ждёт. Подробности и проверка — «Демо» → «ИИ-помощник».',
+  unavailable: 'Сервер модели не отвечает. Проверьте, что Ollama запущен: «Демо» → «ИИ-помощник».',
+  guard: 'Ответ модели не прошёл проверку (число не из данных банка, обещание одобрения, не по-русски или ссылка), поэтому показан проверенный ответ правил.',
+  cooldown: 'После сбоя помощник 30 секунд не обращается к модели, чтобы не тормозить.',
+  empty: 'Модель вернула пустой ответ.',
+};
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [applicationId, setApplicationId] = useState<string | undefined>();
   const [messages, setMessages] = useState<Msg[]>([]);
-  const messagesRef = useRef<Msg[]>([]);
-  useEffect(() => { messagesRef.current = messages; }, [messages]);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
   const [input, setInput] = useState('');
-  const { company } = useAuth();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const { company, session } = useAuth();
   const ask = useAssistant();
+  const clear = useClearAssistantHistory();
+  // Переписка принадлежит паре «пользователь + компания» и хранится на сервере: после перезагрузки, выхода и входа
+  // она подгружается заново; при смене пользователя или компании показываем переписку нового владельца.
+  const owner = `${session?.user.id ?? ''}:${company?.id ?? ''}`;
+  const ownerRef = useRef(owner);
+  const history = useAssistantHistory(session?.user.id, company?.id);
+  const qc = useQueryClient();
+  const userId = session?.user.id;
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [prevOwner, setPrevOwner] = useState(owner);
+  if (prevOwner !== owner) {
+    setPrevOwner(owner);
+    setMessages([]);
+    setSuggestions(DEFAULT_SUGGESTIONS);
+    setInput('');
+    setApplicationId(undefined);
+    setLoadedFor(null);
+  }
+  // Переписку с сервера берём заново, когда она перезагружена: вход, смена компании, «Демо» → «Сброс»
+  // (сброс перезапрашивает все данные — чат показывает пустую переписку, а не старую из памяти вкладки)
+  const loadedKey = `${owner}@${history.dataUpdatedAt}`;
+  if (history.data && loadedFor !== loadedKey && !history.isFetching) {
+    setLoadedFor(loadedKey);
+    setMessages(history.data.messages.map(fromHistory));
+    setSuggestions(history.data.suggestions.length ? history.data.suggestions : DEFAULT_SUGGESTIONS);
+  }
+  // пока переписка не загрузилась, новые вопросы не отправляем — иначе они перемешаются с загруженными
+  const historyReady = !company || history.isError || (loadedFor === loadedKey && !history.isFetching);
+  useEffect(() => { ownerRef.current = owner; }, [owner]);
   const location = useLocation();
   const listRef = useRef<HTMLDivElement>(null);
   const { start, isPending } = useStartApplication();
+  // вопрос из кнопки «Спросить помощника», пришедший до загрузки переписки, отправляем сразу после неё
+  const pendingRef = useRef<{ message: string; appId?: string } | null>(null);
 
   const send = useCallback(
     async (text: string, appId?: string) => {
       if (!text.trim() || !company) return;
-      const history = messagesRef.current
-        .slice(-6)
-        .map((m) => ({ role: m.from === 'user' ? ('user' as const) : ('assistant' as const), content: m.text.slice(0, 2000) }));
-      setMessages((m) => [...m, { id: crypto.randomUUID(), from: 'user', text }]);
+      const localId = crypto.randomUUID();
+      setMessages((m) => [...m, { id: localId, from: 'user', text }]);
       setInput('');
+      const sentBy = ownerRef.current;
       try {
-        const r = await ask.mutateAsync({ companyId: company.id, message: text, context: { page: location.pathname, applicationId: appId }, history });
-        setMessages((m) => [...m, { id: crypto.randomUUID(), from: 'ai', text: r.message, recommendation: r.recommendation, mode: r.mode }]);
-        if (r.suggestions.length) setSuggestions(r.suggestions);
+        // историю диалога сервер берёт из сохранённой переписки — отправляем только вопрос
+        const r = await ask.mutateAsync({ companyId: company.id, message: text, context: { page: location.pathname, applicationId: appId } });
+        if (ownerRef.current !== sentBy) return; // пока ждали ответ, сменился пользователь или компания
+        // сервер уже сохранил вопрос и ответ — дописываем их и в загруженную копию переписки, чтобы она совпадала
+        // с сервером (иначе обновление данных во время ожидания на миг «потеряло» бы последний вопрос)
+        const at = r.createdAt ?? new Date().toISOString();
+        const saved = r.question ?? text; // номера карт и документов сервер скрыл — показываем так же
+        if (saved !== text) setMessages((m) => m.map((x) => (x.id === localId ? { ...x, text: saved } : x)));
+        const pair: AssistantHistoryMessage[] = [
+          { id: crypto.randomUUID(), role: 'user', text: saved, mode: null, fallbackReason: null, recommendation: null, createdAt: at },
+          { id: crypto.randomUUID(), role: 'assistant', text: r.message, mode: r.mode, fallbackReason: r.fallbackReason ?? null, recommendation: r.recommendation ?? null, createdAt: at },
+        ];
+        const key = ['assistant', 'history', userId ?? '', company.id];
+        if (qc.getQueryData<AssistantHistory>(key)) {
+          qc.setQueryData<AssistantHistory>(key, (old) => old && { messages: [...old.messages, ...pair].slice(-50), suggestions: r.suggestions.length ? r.suggestions : old.suggestions });
+        } else {
+          setMessages((m) => [...m, fromHistory(pair[1])]);
+          if (r.suggestions.length) setSuggestions(r.suggestions);
+        }
       } catch (e) {
+        if (ownerRef.current !== sentBy) return;
         setMessages((m) => [...m, { id: crypto.randomUUID(), from: 'ai', text: `Не получилось ответить: ${(e as Error).message}` }]);
       }
     },
-    [ask, company, location.pathname],
+    [ask, company, location.pathname, qc, userId],
   );
+
+  useEffect(() => {
+    const p = pendingRef.current;
+    if (historyReady && p) {
+      pendingRef.current = null;
+      void send(p.message, p.appId);
+    }
+  }, [historyReady, send]);
+
+  const startNewDialog = async () => {
+    if (!company) return;
+    await clear.mutateAsync(company.id);
+    setMessages([]);
+    setSuggestions(DEFAULT_SUGGESTIONS);
+    setConfirmClear(false);
+  };
 
   const open = useCallback(
     (o?: OpenOpts) => {
       setOpen(true);
       setApplicationId(o?.applicationId);
       if (o?.suggestions) setSuggestions(o.suggestions);
-      if (o?.message) void send(o.message, o.applicationId);
+      if (o?.message) {
+        if (historyReady) void send(o.message, o.applicationId);
+        else pendingRef.current = { message: o.message, appId: o.applicationId };
+      }
     },
-    [send],
+    [send, historyReady],
   );
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, ask.isPending]);
+  // при открытии — сразу к последнему сообщению (после перезагрузки переписка длинная)
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight }), 50);
+    return () => clearTimeout(t);
+  }, [isOpen, historyReady]);
 
   return (
     <Ctx.Provider value={{ open }}>
@@ -94,10 +193,18 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
               Финансовый помощник
             </SheetTitle>
             <SheetDescription id="assistant-desc">Подберёт продукт и объяснит условия простыми словами. Решения по кредиту не принимает.</SheetDescription>
+            {messages.length > 0 && (
+              <Button variant="outline" size="sm" className="mt-2 self-start" onClick={() => setConfirmClear(true)} disabled={ask.isPending}>
+                <MessageSquarePlus /> Новый диалог
+              </Button>
+            )}
           </SheetHeader>
 
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-5">
-            {messages.length === 0 && (
+            {!historyReady && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Загружаем переписку…</p>
+            )}
+            {historyReady && messages.length === 0 && (
               <div className="rounded-2xl bg-muted p-4 text-sm leading-relaxed">
                 Здравствуйте! Опишите задачу своими словами — например, <i>«нужно 2 млн на закупку к сезону, верну за год»</i>. Я подберу продукт и посчитаю платёж.
               </div>
@@ -132,7 +239,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                       </div>
                     </div>
                   )}
-                  {m.mode === 'rules' && <Badge variant="outline" className="mt-2 bg-background/60 text-[10px]">базовый режим</Badge>}
+                  {m.mode === 'rules' && (
+                    <Badge variant="outline" className="mt-2 bg-background/60 text-[10px]" title={m.fallbackReason ? FALLBACK_HINT[m.fallbackReason] : undefined}>
+                      базовый режим{m.fallbackReason && FALLBACK_LABEL[m.fallbackReason] ? ` · ${FALLBACK_LABEL[m.fallbackReason]}` : ''}
+                    </Badge>
+                  )}
                   {m.mode === 'llm' && (
                     <Badge variant="outline" className="mt-2 bg-background/60 text-[10px]" title="Текст сформулировала языковая модель по проверенным данным. Цифры и решение — из системы банка.">
                       ответ ИИ · цифры из системы банка
@@ -156,7 +267,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           <div className="border-t p-4 space-y-3">
             <div className="flex flex-wrap gap-1.5">
               {suggestions.map((s) => (
-                <button key={s} type="button" onClick={() => send(s, applicationId)} className="rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-muted cursor-pointer text-left">
+                <button key={s} type="button" disabled={!historyReady} onClick={() => send(s, applicationId)} className="rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-muted cursor-pointer text-left">
                   {s}
                 </button>
               ))}
@@ -175,7 +286,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                 aria-label="Сообщение помощнику"
                 className="h-11 flex-1 rounded-full border border-input bg-background px-4 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20"
               />
-              <Button type="submit" size="icon" disabled={!input.trim() || ask.isPending} aria-label="Отправить">
+              <Button type="submit" size="icon" disabled={!input.trim() || ask.isPending || !historyReady} aria-label="Отправить">
                 <Send />
               </Button>
             </form>
@@ -183,6 +294,21 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           </div>
         </SheetContent>
       </Sheet>
+      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Начать новый диалог?</DialogTitle>
+            <DialogDescription>Переписка с помощником по этой компании будет удалена. Заявки и рекомендации в кабинете останутся.</DialogDescription>
+          </DialogHeader>
+          {clear.error && <p className="text-sm text-st-negative" role="alert">{clear.error.message}</p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmClear(false)}>Отмена</Button>
+            <Button variant="dark" onClick={() => void startNewDialog()} disabled={clear.isPending}>
+              {clear.isPending && <Loader2 className="animate-spin" />} Начать заново
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Ctx.Provider>
   );
 }

@@ -13,6 +13,7 @@ import { Separator } from '@/shared/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { Switch } from '@/shared/ui/switch';
 import { cn } from '@/shared/lib/utils';
+import { AssistantStatusCard } from './AssistantStatusCard';
 
 export const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE !== 'false';
 
@@ -140,6 +141,13 @@ export function DemoPanel({ dark = false }: { dark?: boolean }) {
             </div>
 
             <Separator />
+
+            {session?.user.role === 'client' && (
+              <>
+                <AssistantStatusCard open={open} />
+                <Separator />
+              </>
+            )}
 
             <Button
               variant="outline"

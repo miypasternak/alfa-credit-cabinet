@@ -5,6 +5,7 @@
  * Читаем заново на каждый запрос и пишем после изменений.
  */
 import type {
+  AssistantHistoryMessage,
   Application,
   ApplicationEvent,
   DemoSettings,
@@ -52,6 +53,8 @@ export interface Db {
   loans: Loan[];
   feedHidden: Record<string, string[]>;
   notificationsReadAt: Record<string, string>;
+  /** переписка с помощником: ключ «userId:companyId» → сообщения (старые сначала, не больше 50) */
+  assistantChats?: Record<string, AssistantHistoryMessage[]>;
   settings: DemoSettings;
   counter: number;
 }
@@ -164,6 +167,7 @@ function seed(): Db {
     loans: [],
     feedHidden: {},
     notificationsReadAt: {},
+    assistantChats: {},
     settings: { bkiDown: false, speed: 1 },
     counter: 1040,
   };
