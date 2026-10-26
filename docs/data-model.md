@@ -1,6 +1,6 @@
 # Модель данных
 
-PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0009). Модели SQLAlchemy — `backend/app/models`.
+PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0011). Модели SQLAlchemy — `backend/app/models`.
 Все данные синтетические. Деньги хранятся в рублях целыми числами, ставки — в процентах годовых.
 
 ![Модель данных](img/data-model.svg)
@@ -24,6 +24,11 @@ erDiagram
     companies ||--o| synthetic_clients : "создана в студии"
     users ||--o{ assistant_messages : "переписка с помощником"
     companies ||--o{ assistant_messages : ""
+    rate_counters {
+        string key PK "вид окна + пользователь"
+        datetime window_start PK
+        int count
+    }
 ```
 
 </details>

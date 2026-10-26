@@ -47,4 +47,4 @@ PIPELINE_STEP_SECONDS=0 uv run python -m app.worker
 uv run python scripts/loadtest.py --url http://localhost:8000 --requests 2000 --concurrency 50 --apps 60
 ```
 
-Скрипт создаёт заявки кофейни — после прогона нажмите «Демо» → «Сброс».
+Скрипт создаёт заявки кофейни — после прогона нажмите «Демо» → «Сбросить демо-данные».

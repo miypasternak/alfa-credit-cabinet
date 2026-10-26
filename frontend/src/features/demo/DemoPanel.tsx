@@ -69,7 +69,9 @@ export function DemoPanel({ dark = false }: { dark?: boolean }) {
         <SheetContent side="left" className="w-full sm:max-w-sm overflow-y-auto" aria-describedby="demo-desc">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2"><FlaskConical className="size-4" /> Демо-режим</SheetTitle>
-            <SheetDescription id="demo-desc">Панель для проверки прототипа. Данные синтетические и хранятся в браузере.</SheetDescription>
+            <SheetDescription id="demo-desc">
+              Панель для проверки прототипа. Данные синтетические, {import.meta.env.VITE_API_MODE === 'http' ? 'хранятся в базе стенда' : 'хранятся в этом браузере'}.
+            </SheetDescription>
           </SheetHeader>
           <div className="space-y-5 p-5">
             {me?.persona && (

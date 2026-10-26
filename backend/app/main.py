@@ -50,7 +50,7 @@ def create_app() -> FastAPI:
     setup_logging(s.log_level)
     app = FastAPI(
         title="Кредитный кабинет МСБ — API",
-        version="0.1.0",
+        version="1.0.0",
         description="Кредитный конвейер МСБ: вход, продукты, компании, заявки, кредиты, кабинет банка.",
         lifespan=lifespan,
         docs_url="/docs",

@@ -12,7 +12,7 @@
 | Кредиты и уведомления | `/loans`, `/notifications` | `services/loans.py`, `services/notifications.py` |
 | Кабинет аналитика | `/bank/*`: очередь, карточка, решения, редакция ленты | `services/bank.py` |
 | 4. Лента и помощник | `/feed`, `/assistant/*` (правила + LLM с защитой) | `services/feed.py`, `services/assistant/` |
-| Демо и студия данных | `/demo/*`, `/studio/*` | `services/demo.py`, `services/studio.py` |
+| Демо и студия данных | `/demo/*`, `/demo/studio/*` | `services/demo.py`, `services/studio.py` |
 
 Регистрации нет — клиент банка уже существует: пользователи и компании загружаются сидом (`python -m app.seed`)
 или создаются в студии данных. Миграции — `alembic/versions` (0001–0011). Ниже — пошаговый журнал сборки: как проект
@@ -216,7 +216,7 @@ uv run python -m app.worker          # отдельный терминал
 | POST | `/api/v1/applications/{id}/cancel` | клиент | отмена |
 | GET | `/api/v1/loans?companyId=`, `/loans/{id}` | клиент | кредиты с остатком и графиком |
 | GET / POST | `/api/v1/notifications`, `/notifications/read-all` | все | уведомления из событий |
-| GET | `/api/v1/bank/queue?filter=` | аналитик | очередь: грейд, флаги, SLA |
+| GET | `/api/v1/bank/queue?filter=` | аналитик | очередь: грейд, флаги, время ожидания |
 | GET | `/api/v1/bank/applications/{id}` | аналитик | карточка: источники, факторы скоринга, расхождения, сводка |
 | POST | `/api/v1/bank/applications/{id}/decision` | аналитик | решение; передаёт `version`, при гонке — `409 version_conflict` |
 | GET / PUT / POST | `/api/v1/demo/settings`, `/demo/reset` | dev | сбой БКИ, ускорение, сброс (в `APP_ENV=prod` — 404) |

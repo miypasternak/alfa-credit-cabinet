@@ -70,14 +70,16 @@ def require_role(*roles: str) -> Callable[..., User]:
 
 
 def client_info(request: Request) -> ClientInfo:
-    fwd = request.headers.get("X-Forwarded-For")
-    ip = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else None)
-    return ClientInfo(ip=ip, user_agent=request.headers.get("User-Agent"))
+    """Адрес и браузер для журнала входов — адрес тот же, что в журнале согласий (см. client_ip)."""
+    return ClientInfo(ip=client_ip(request), user_agent=request.headers.get("User-Agent"))
 
 
 def client_ip(request: Request) -> str | None:
-    """Адрес клиента для журнала согласий. За nginx — последний адрес в X-Forwarded-For: его дописал наш nginx,
-    а всё, что левее, мог прислать сам клиент. Без прокси — адрес соединения."""
+    """Адрес клиента для журналов входов и согласий.
+
+    За nginx — последний адрес в X-Forwarded-For: его дописал наш nginx, всё левее мог прислать сам клиент.
+    Без прокси — адрес соединения. API открыт только на 127.0.0.1, поэтому снаружи заголовок не подделать.
+    """
     forwarded = request.headers.get("X-Forwarded-For")
     if forwarded:
         last = forwarded.split(",")[-1].strip()

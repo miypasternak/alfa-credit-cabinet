@@ -36,8 +36,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    # только с этого компьютера: у имитатора есть управление сбоями (/_control)
     ports:
-      - "8100:8100"
+      - "127.0.0.1:8100:8100"
     restart: unless-stopped
 
   backend:
@@ -66,8 +67,9 @@ services:
         condition: service_healthy
       integrations:
         condition: service_healthy
+    # Swagger и /metrics — только с этого компьютера; сайт ходит в API через nginx (порт 8080)
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     restart: unless-stopped
 
   worker:

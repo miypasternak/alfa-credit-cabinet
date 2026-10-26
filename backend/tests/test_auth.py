@@ -231,3 +231,15 @@ async def test_health_and_ready(client):
 async def test_openapi_documents_auth(client):
     spec = (await client.get("/openapi.json")).json()
     assert {"/api/v1/auth/login", "/api/v1/auth/me", "/api/v1/auth/logout"} <= set(spec["paths"])
+
+
+async def test_login_audit_ip_not_spoofable(client, session):
+    """В журнал входов пишется адрес, который дописал наш nginx (последний в X-Forwarded-For), а не присланный клиентом."""
+    r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "coffee@demo.ru", "password": "demo"},
+        headers={"X-Forwarded-For": "1.2.3.4, 172.18.0.5"},
+    )
+    assert r.status_code == 200
+    ev = (await session.scalars(select(AuthEvent).order_by(AuthEvent.created_at.desc()))).first()
+    assert ev.ip == "172.18.0.5"

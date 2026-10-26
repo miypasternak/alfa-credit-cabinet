@@ -1,8 +1,9 @@
-// Сквозной сценарий: 5 персон + аналитик. Запуск: npm run build && npx vite preview, затем npm run e2e
-// Нужен пакет playwright (npm i -D playwright && npx playwright install chromium).
+// Сквозной сценарий: 5 персон + аналитик против запущенного стенда (по умолчанию Docker, http://localhost:8080;
+// другой адрес — переменная E2E_BASE). Один раз: npm i --no-save playwright@1.64.1 && npx playwright install chromium,
+// затем npm run e2e.
 import { chromium } from 'playwright';
 
-const BASE = process.env.E2E_BASE ?? 'http://localhost:4173';
+const BASE = process.env.E2E_BASE ?? 'http://localhost:8080';
 const OUT = new URL('./shots/', import.meta.url).pathname;
 await import('node:fs').then((fs) => fs.mkdirSync(OUT, { recursive: true }));
 const errors = [];

@@ -17,7 +17,7 @@
 | class-variance-authority, clsx, tailwind-merge | Apache-2.0 / MIT / MIT | утилиты классов |
 | MSW (Mock Service Worker) | MIT | мок-бэкенд в браузере |
 | Vite, TypeScript, Vitest, oxlint | MIT / Apache-2.0 / MIT / MIT | сборка и проверка |
-| Playwright (только e2e, dev) | Apache-2.0 | сквозной тест |
+| Playwright (ставится только для сквозного теста, в поставку не входит) | Apache-2.0 | сквозной тест |
 | Шрифты Inter, Manrope (Google Fonts) | SIL OFL 1.1 | типографика |
 | nginx (Docker-образ) | BSD-2-Clause | раздача статики |
 
