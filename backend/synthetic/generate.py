@@ -56,6 +56,12 @@ def _person(rnd: random.Random) -> tuple[str, str, str]:
     return rnd.choice(catalog.LAST_F), rnd.choice(catalog.FIRST_F), rnd.choice(catalog.MIDDLE_F)
 
 
+def _first_last(fio: str) -> str:
+    """«Смирнова Анна Сергеевна» → «Анна Смирнова»; строку из одного-двух слов оставляем как есть."""
+    parts = fio.split()
+    return f"{parts[1]} {parts[0]}" if len(parts) >= 3 else fio
+
+
 def _segment(employees: int, monthly_revenue: float) -> str:
     """Критерии МСП: микро — до 15 человек и 120 млн ₽ в год, малый — до 100 человек и 800 млн ₽."""
     annual = monthly_revenue * 12
@@ -174,7 +180,8 @@ def generate(spec: ClientSpec, taken_inns: set[str] | frozenset[str] = frozenset
         user = {
             "id": u.id,
             "email": (u.email or slug_email(inn)).lower(),
-            "full_name": u.full_name or (director if person else " ".join(_person(rnd)[1::-1])),
+            # как в кабинете банка: «Имя Фамилия» — приветствие по имени (у ИП — из ФИО предпринимателя)
+            "full_name": u.full_name or (_first_last(director) if person else " ".join(_person(rnd)[1::-1])),
             "position": u.position or ("Индивидуальный предприниматель" if person else "Генеральный директор"),
             "password": u.password or DEFAULT_PASSWORD,
         }

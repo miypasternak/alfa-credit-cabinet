@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { formatDate, formatMoney, formatMoneyShort } from '@/shared/lib/format';
 import { CashForecastCard } from '@/features/company/CashForecastCard';
+import { firstName } from '@/shared/lib/person';
 
 function greeting() {
   const h = new Date().getHours();
@@ -38,7 +39,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="animate-fade-up">
-        <h1 className="text-2xl sm:text-[28px] font-extrabold">{greeting()}, {session?.user.fullName.split(' ')[0]}!</h1>
+        <h1 className="text-2xl sm:text-[28px] font-extrabold">{greeting()}, {firstName(session?.user.fullName)}!</h1>
         <p className="mt-1 text-sm text-muted-foreground">{company.name} · {company.okvedName}</p>
       </div>
 

@@ -30,7 +30,7 @@ export function PublicLayout() {
             </Button>
           ) : (
             <Button asChild className="bg-white text-alfa-dark hover:bg-neutral-100 shadow-none">
-              <Link to="/login"><LogIn className="text-primary" /> Войти в кабинет</Link>
+              <Link to="/login"><LogIn className="text-primary" /> Войти<span className="max-[400px]:hidden"> в кабинет</span></Link>
             </Button>
           )}
         </div>

@@ -53,14 +53,14 @@ export function LandingPage() {
 
   return (
     <div className="w-full">
-      <section className="relative overflow-hidden bg-black pt-12 pb-56 text-white sm:pt-20 sm:pb-64">
+      <section className="relative overflow-hidden bg-black pt-12 pb-28 text-white sm:pt-20 lg:pb-64">
         <div className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-alfa-red/25 blur-[120px]" aria-hidden />
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-neutral-200 backdrop-blur-md">
               <Sparkles className="size-4 text-alfa-red" /> Цифровой кредитный кабинет для малого и микробизнеса
             </span>
-            <h1 className="text-4xl leading-[1.05] font-black sm:text-6xl">
+            <h1 className="text-[34px] leading-[1.05] font-black min-[400px]:text-4xl sm:text-6xl">
               Деньги для бизнеса — <span className="text-alfa-red">понятно</span> на каждом шаге
             </h1>
             <p className="max-w-2xl text-base leading-relaxed text-neutral-300 sm:text-lg">
@@ -77,12 +77,12 @@ export function LandingPage() {
       </section>
 
       <div className="relative z-20 -mt-20 w-full rounded-t-[40px] bg-background shadow-[0_-16px_48px_rgba(0,0,0,0.2)] sm:-mt-28 sm:rounded-t-[60px]">
-        <div className="relative z-30 mx-auto max-w-7xl -translate-y-1/2 px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative z-30 mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:-translate-y-1/2 lg:px-8 lg:pt-0">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {HIGHLIGHTS.map((h) => (
-              <div key={h.title} className={`flex flex-col rounded-3xl bg-card p-6 shadow-xl ${h.accent ? 'border-2 border-primary' : 'border'}`}>
+              <div key={h.title} className={`flex min-w-0 flex-col rounded-3xl bg-card p-4 shadow-xl sm:p-6 ${h.accent ? 'border-2 border-primary' : 'border'}`}>
                 <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"><h.icon className="size-5" /></span>
-                <p className="mt-4 text-3xl font-black tracking-tight font-[family-name:var(--font-heading)]">{h.value}</p>
+                <p className="mt-3 text-xl font-black tracking-tight font-[family-name:var(--font-heading)] sm:mt-4 sm:text-3xl">{h.value}</p>
                 <p className="mt-1 text-sm font-bold">{h.title}</p>
                 <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{h.text}</p>
               </div>
@@ -90,7 +90,7 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="-mt-6 space-y-24 pb-20 sm:-mt-10">
+        <div className="mt-16 space-y-24 pb-20 lg:-mt-10">
           <section id="calculator" className="mx-auto max-w-7xl scroll-mt-6 px-4 sm:px-6 lg:px-8">
             <div className="mb-8 max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-wider text-primary">Калькулятор</p>
@@ -106,13 +106,13 @@ export function LandingPage() {
             </div>
             <div className="grid gap-5 md:grid-cols-2">
               {(products ?? []).map((p) => (
-                <article key={p.code} className="flex flex-col rounded-3xl border bg-card p-7 transition-shadow hover:shadow-lg">
-                  <div className="flex items-start justify-between gap-4">
+                <article key={p.code} className="flex min-w-0 flex-col rounded-3xl border bg-card p-5 transition-shadow hover:shadow-lg sm:p-7">
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                     <div>
                       {p.badge && <Badge className="mb-2">{p.badge}</Badge>}
                       <h3 className="text-2xl font-bold">{p.title}</h3>
                     </div>
-                    <div className="text-right">
+                    <div className="sm:text-right">
                       <p className="text-xs text-muted-foreground">ставка</p>
                       <p className="text-2xl font-black text-primary tnum">от {p.rateFrom}%</p>
                     </div>

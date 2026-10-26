@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AlertTriangle, ClipboardList, Clock, Inbox } from 'lucide-react';
 import { useQueue } from '@/api/hooks';
 import { gradeVariant } from '@/entities/application/grade';
@@ -60,7 +60,30 @@ export function QueuePage() {
       {isLoading ? <Skeleton className="h-72" /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={<Inbox />} title="Очередь пуста" description="Новые заявки появятся автоматически — страница обновляется сама." />
       ) : (
-        <Card className="overflow-hidden">
+        <>
+        {/* Телефон: карточки — в таблице на узком экране не видно статуса, грейда и ожидания */}
+        <ul className="space-y-3 md:hidden" aria-label="Заявки в очереди">
+          {data.map((q) => (
+            <li key={q.id}>
+              <Link to={`/bank/applications/${q.id}`} className="block rounded-2xl border bg-card p-4 shadow-sm transition-colors hover:bg-muted/40" data-testid="queue-card">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">№{q.number} · {q.productTitle}, {q.termMonths} мес.</p>
+                    <p className="mt-0.5 font-semibold [overflow-wrap:anywhere]">{q.companyName}</p>
+                  </div>
+                  <p className="shrink-0 font-semibold tnum">{formatMoney(q.amount)}</p>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <StatusBadge status={q.status} />
+                  {q.grade && <Badge variant={gradeVariant[q.grade]}>{q.grade} · {q.score}</Badge>}
+                  {q.flags.map((f) => <Badge key={f} variant="outline">{f}</Badge>)}
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Ожидание: {waiting(q.waitingMinutes, q.status)}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Card className="hidden overflow-hidden md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -90,6 +113,7 @@ export function QueuePage() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
     </div>
   );

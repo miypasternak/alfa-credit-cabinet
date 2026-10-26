@@ -211,7 +211,7 @@ function Studio() {
                   </div>
                 </section>
               )}
-              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
                 <div className="space-y-4">
                   <StudioForm spec={spec} onChange={setSpec} catalog={cat} editing={!!editing} />
                   <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur">

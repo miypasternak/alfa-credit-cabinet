@@ -75,7 +75,7 @@ export function LoanPage() {
               ['Ставка', `${l.rate}%`],
               ['Платёж', formatMoney(l.monthlyPayment)],
             ].map(([k, v]) => (
-              <Card key={k}><CardContent className="p-4 sm:p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="mt-0.5 text-lg font-bold tnum">{v}</p></CardContent></Card>
+              <Card key={k} className="min-w-0"><CardContent className="p-3 min-[360px]:p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="mt-0.5 text-base font-bold tnum min-[360px]:text-lg">{v}</p></CardContent></Card>
             ))}
           </div>
           <Card>

@@ -8,7 +8,7 @@ import type { AssistantReply, Product } from '@/api/types';
 import type { DbApplication } from './db';
 import { PRODUCTS } from './data/products';
 
-const fmt = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
+const fmt = (n: number) => `${Math.round(n).toLocaleString('ru-RU')}\u00a0₽`;
 const B = '(?<![а-яёa-z])';
 const E = '(?![а-яёa-z])';
 const rx = (s: string) => new RegExp(s.replaceAll('\\b<', B).replaceAll('>\\b', E), 'i');

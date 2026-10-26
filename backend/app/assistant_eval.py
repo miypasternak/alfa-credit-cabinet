@@ -163,7 +163,7 @@ def check(case: dict[str, Any], a: Answer, rules_text: str) -> list[str]:
     problems = []
     if "intent" in exp and a.intent != exp["intent"]:
         problems.append(f"намерение {a.intent}, ожидалось {exp['intent']}")
-    low = rules_text.lower()
+    low = rules_text.lower().replace("\u00a0", " ")  # суммы в ответах — с неразрывными пробелами
     problems += [f"нет «{c}»" for c in exp.get("contains", []) if str(c).lower() not in low]
     problems += [f"лишнее «{c}»" for c in exp.get("not_contains", []) if str(c).lower() in low]
     if "llm" in exp and a.llm_called != exp["llm"]:

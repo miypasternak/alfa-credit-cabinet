@@ -15,6 +15,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { cn } from '@/shared/lib/utils';
+import { firstName } from '@/shared/lib/person';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -41,7 +42,7 @@ export function LoginPage() {
     setPending(e);
     try {
       const s = await login(e, p);
-      toast.success(`Здравствуйте, ${s.user.fullName.split(' ')[0]}!`);
+      toast.success(`Здравствуйте, ${firstName(s.user.fullName)}!`);
       await afterLogin(s);
     } catch (err) {
       setError((err as Error).message);

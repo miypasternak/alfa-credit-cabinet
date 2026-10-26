@@ -83,7 +83,7 @@ def grade_of(score: int) -> Grade:
 
 def _fmt_m(n: float) -> str:
     v = f"{n / 1_000_000:.2f}".rstrip("0").rstrip(".").replace(".", ",")
-    return f"{v} млн ₽"
+    return f"{v}\u00a0млн\u00a0₽"
 
 
 def score(inp: ScoringInput) -> ScoringOutput:
@@ -139,7 +139,7 @@ def score(inp: ScoringInput) -> ScoringOutput:
     if inp.mass_address:
         factors.append(Factor("mass_address", "Адрес массовой регистрации", "да", -40, "Прозрачный бизнес"))
     if inp.tax_arrears > 0:
-        arrears = f"{round(inp.tax_arrears):,}".replace(",", " ")
+        arrears = f"{round(inp.tax_arrears):,}".replace(",", "\u00a0")
         factors.append(Factor("tax_arrears", "Задолженность по налогам", f"{arrears} ₽", -60, "Прозрачный бизнес"))
     if inp.disqualified_director:
         stops.append("Руководитель дисквалифицирован")

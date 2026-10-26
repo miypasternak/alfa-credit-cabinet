@@ -157,7 +157,7 @@ MONTHS_GEN = (
 
 
 def fmt_money(n: float) -> str:
-    return f"{round(n):,}".replace(",", " ") + " ₽"
+    return f"{round(n):,}".replace(",", "\u00a0") + "\u00a0₽"  # неразрывные пробелы: сумма не рвётся на две строки
 
 
 def day_month(iso_date: str) -> str:

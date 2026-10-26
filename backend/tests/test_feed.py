@@ -39,7 +39,7 @@ async def test_feed_tips_from_sources(client):
     assert any(i["id"].startswith("tip-line-") and "Обороты выросли" in i["title"] for i in coffee)
     romashka = await feed(client, "romashka")
     tax = next(i for i in romashka if i["id"].startswith("tip-tax-"))
-    assert "184 000 ₽" in tax["body"] and tax["category"] == "Для вас"
+    assert "184\xa0000\xa0₽" in tax["body"] and tax["category"] == "Для вас"
 
 
 async def test_feed_survives_source_outage(client):

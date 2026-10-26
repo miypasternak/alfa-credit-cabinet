@@ -68,7 +68,7 @@ function Shell() {
 
       {/* Верхняя панель */}
       <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md lg:pl-64">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 min-[360px]:px-4 sm:gap-3 sm:px-6">
           <Logo to="/app" className="lg:hidden" subtitle="Кредитный кабинет" />
           <div className="hidden min-w-0 md:block lg:hidden"><CompanySwitcher /></div>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">

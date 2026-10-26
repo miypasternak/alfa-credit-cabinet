@@ -280,7 +280,7 @@ if (!head.includes(`на ${chosenTerm} мес.`)) throw new Error(`analyst heade
 log('analyst sees accepted terms:', head.trim());
 await bank.goto(BASE + '/bank');
 await bank.waitForSelector('text=Очередь заявок');
-await bank.getByText('ООО «СтанкоПром»').first().click();
+await bank.getByText('ООО «СтанкоПром»').filter({ visible: true }).first().click();
 await bank.waitForSelector('text=Решение специалиста');
 await bank.screenshot({ path: OUT + '20-review.png', fullPage: true });
 // «Одобрить» — без полей суммы и срока, условия как в заявке

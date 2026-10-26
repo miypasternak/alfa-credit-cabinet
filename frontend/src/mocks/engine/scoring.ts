@@ -39,7 +39,7 @@ export interface ScoringOutput {
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-const fmtM = (n: number) => `${(n / 1_000_000).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} млн ₽`;
+const fmtM = (n: number) => `${(n / 1_000_000).toLocaleString('ru-RU', { maximumFractionDigits: 2 })}\u00a0млн\u00a0₽`;
 
 export function avgInflow(turnover: TurnoverPoint[], months = 6) {
   return avg(turnover.slice(-months).map((t) => t.inflow));

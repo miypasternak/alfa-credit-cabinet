@@ -4,11 +4,11 @@ import type { ApplicationStatus } from '@/api/types';
 export type Phase = 'application' | 'checking' | 'decision' | 'signing' | 'money';
 export type Tone = 'progress' | 'action' | 'success' | 'negative' | 'neutral';
 
-export const PHASES: { id: Phase; label: string; hint: string }[] = [
+export const PHASES: { id: Phase; label: string; short?: string; hint: string }[] = [
   { id: 'application', label: 'Заявка', hint: 'Параметры и данные компании' },
   { id: 'checking', label: 'Проверка', hint: 'ЕГРЮЛ, БКИ, обороты' },
   { id: 'decision', label: 'Решение', hint: 'Условия финансирования' },
-  { id: 'signing', label: 'Подписание', hint: 'Договор в кабинете' },
+  { id: 'signing', label: 'Подписание', short: 'Подпись', hint: 'Договор в кабинете' },
   { id: 'money', label: 'Деньги', hint: 'Зачисление на счёт' },
 ];
 

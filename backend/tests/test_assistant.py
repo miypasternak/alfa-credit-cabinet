@@ -52,7 +52,7 @@ async def test_glossary_status_and_fallback(client):
     assert "резерв на расчётном счёте" in (await ask(client, "coffee", "Что такое овердрафт?")).json()["message"]
     assert "пока нет заявок" in (await ask(client, "vector", "какой статус?")).json()["message"]
     app = await draft(client, await auth(client, "vector"), "vector", "overdraft", 1_000_000, 12)
-    msg = (await ask(client, "vector", "что с заявкой?")).json()["message"]
+    msg = (await ask(client, "vector", "что с заявкой?")).json()["message"].replace("\xa0", " ")
     assert msg.startswith(f"Заявка №{app['number']} (Овердрафт, 1 000 000 ₽): заявка не отправлена")
     d = (await ask(client, "coffee", "привет")).json()
     assert "ИП Смирнова" not in d["message"] and len(d["suggestions"]) == 3, "компанию в ответах не называем"
@@ -162,7 +162,7 @@ async def test_llm_answer_used_when_grounded(client):
     assert req.headers["Authorization"] == "Bearer secret-key"
     body = json.loads(req.read())
     assert body["model"] == "test-model" and body["messages"][0]["role"] == "system"
-    prompt = body["messages"][-1]["content"]
+    prompt = body["messages"][-1]["content"].replace("\xa0", " ")
     assert "ФАКТЫ" in prompt and "2 000 000" in prompt
     assert "Смирнова" not in prompt, "ФИО предпринимателя в модель не передаётся"
 
@@ -264,7 +264,7 @@ TERMS = [
 
 @pytest.mark.parametrize(("term", "expected"), TERMS)
 async def test_every_glossary_term_answers_definition(client, term, expected):
-    # у клиента есть черновик — раньше «долго» в «долговая» уводило в ответ о статусе этой заявки
+    # у клиента есть черновик: вопрос о термине («долговая нагрузка») не должен уходить в ответ о статусе заявки
     app = await draft(client, await auth(client, "coffee"), "coffee", "working_capital", 2_000_000, 12)
     for q in (f"Что такое {term}?", f"А что такое {term}?", f"Как работает {term}?"):
         for ctx in ({}, {"applicationId": app["id"]}):

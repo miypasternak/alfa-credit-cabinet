@@ -54,7 +54,7 @@ def _next_month(ym: date, k: int) -> date:
 
 
 def _fmt(n: float) -> str:
-    return f"{round(n):,}".replace(",", " ") + " ₽"
+    return f"{round(n):,}".replace(",", "\u00a0") + "\u00a0₽"  # неразрывные пробелы: сумма не рвётся на две строки
 
 
 def forecast_cash(

@@ -30,6 +30,9 @@ def test_generator_is_deterministic_and_valid():
     assert is_valid_inn(a.inn) and len(a.inn) == 10 and valid_ogrn(a.ogrn)
     ip = generate(ClientSpec(seed=7, company=CompanySpec(legal_form="ИП")))
     assert len(ip.inn) == 12 and is_valid_inn(ip.inn) and len(ip.ogrn) == 15 and ip.name.startswith("ИП ")
+    # пользователь-ИП — «Имя Фамилия» из ФИО предпринимателя: кабинет обращается по имени, а не по фамилии
+    last, first, _ = ip.director.split()
+    assert ip.user["full_name"] == f"{first} {last}"
 
 
 @pytest.mark.parametrize("trend", [-20, 0, 12])

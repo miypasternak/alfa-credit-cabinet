@@ -50,7 +50,7 @@ export function ApplicationsPage() {
     <div>
       <PageHeader title="Заявки" description={company.name} actions={<Button asChild><Link to="/app/financing"><Plus /> Новая заявка</Link></Button>} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as ApplicationScope)}>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as ApplicationScope)} className="min-w-0 max-w-full">
           <TabsList>
             <TabsTrigger value="active">В работе{counts ? ` · ${counts.active}` : ''}</TabsTrigger>
             <TabsTrigger value="finished">Завершённые{counts ? ` · ${counts.finished}` : ''}</TabsTrigger>

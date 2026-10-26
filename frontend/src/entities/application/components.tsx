@@ -64,7 +64,9 @@ export function PhaseStepper({ status, compact = false, entrepreneur = false }: 
             </span>
             {!compact && (
               <>
-                <span className={cn('mt-2 text-xs sm:text-sm font-semibold', s === 'upcoming' && 'text-muted-foreground')}>{p.label}</span>
+                <span className={cn('mt-2 max-w-full text-center text-[10px] leading-tight font-semibold min-[400px]:text-xs sm:text-sm', s === 'upcoming' && 'text-muted-foreground')}>
+                  {p.short ? <><span className="min-[400px]:hidden">{p.short}</span><span className="max-[399px]:hidden">{p.label}</span></> : p.label}
+                </span>
                 <span className="hidden sm:block text-[11px] text-muted-foreground">{p.id === 'checking' ? `${legalLabels(entrepreneur).registry}, БКИ, обороты` : p.hint}</span>
               </>
             )}
