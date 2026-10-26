@@ -1,0 +1,1234 @@
+{
+  "info": {
+    "name": "Кредитный кабинет — API (авторизация, продукты, компании)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "appId",
+      "value": ""
+    },
+    {
+      "key": "analystToken",
+      "value": ""
+    },
+    {
+      "key": "cancelId",
+      "value": ""
+    },
+    {
+      "key": "studioClientId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Ready (БД)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ready"
+      }
+    },
+    {
+      "name": "Вход: клиент (coffee)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+        }
+      }
+    },
+    {
+      "name": "Вход: две компании (factory)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"factory@demo.ru\", \"password\": \"demo\"}"
+        }
+      }
+    },
+    {
+      "name": "Вход: аналитик",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"analyst@demo.ru\", \"password\": \"demo\"}"
+        }
+      }
+    },
+    {
+      "name": "Вход: неверный пароль → 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"wrong\"}"
+        }
+      }
+    },
+    {
+      "name": "Текущая сессия /me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/me"
+      }
+    },
+    {
+      "name": "Каталог продуктов (публичный)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products"
+      }
+    },
+    {
+      "name": "Подбор: кассовый разрыв → овердрафт",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/products/recommend",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"purpose\": \"cash_gap\", \"amount\": 2000000}"
+        }
+      }
+    },
+    {
+      "name": "Подбор с учётом лимита (coffee)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/products/recommend",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"purpose\": \"stock\", \"amount\": 1500000, \"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\"}"
+        }
+      }
+    },
+    {
+      "name": "ЕГРЮЛ по ИНН",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/companies/lookup?inn=6623014563"
+      }
+    },
+    {
+      "name": "Обзор компании (coffee)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/companies/d38625fb-37ac-5bda-891e-27fba669438b/overview"
+      }
+    },
+    {
+      "name": "Обзор чужой компании → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/companies/4ea66ea6-8c0a-5673-8d67-fa7a61e6652f/overview"
+      }
+    },
+    {
+      "name": "Модуль 3: заявка от черновика до выдачи",
+      "item": [
+        {
+          "name": "Вход: coffee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Заявки компании",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Создать черновик (оборотные, 1 млн / 12 мес)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"productCode\": \"working_capital\", \"amount\": 1000000, \"termMonths\": 12, \"purpose\": \"stock\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('appId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Автосохранение: подтвердить данные и согласия",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyConfirmed\": true, \"consentBki\": true, \"consentPersonalData\": true}"
+            }
+          }
+        },
+        {
+          "name": "Отправить (Idempotency-Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/submit"
+          }
+        },
+        {
+          "name": "Журнал событий (повторите через 10–15 с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/events"
+          }
+        },
+        {
+          "name": "Заявка: статус и оффер",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}"
+          }
+        },
+        {
+          "name": "Принять условия",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/offer/accept",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Подписать (ПЭП)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{appId}}/sign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"agree\": true, \"password\": \"demo\"}"
+            }
+          }
+        },
+        {
+          "name": "Кредиты и график",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/loans?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Уведомления",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications"
+          }
+        },
+        {
+          "name": "Вход: analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"analyst@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('analystToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Очередь аналитика",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/queue?filter=all"
+          }
+        },
+        {
+          "name": "Карточка заявки для аналитика",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/applications/{{appId}}"
+          }
+        },
+        {
+          "name": "Демо: включить сбой БКИ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/demo/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bkiDown\": true}"
+            }
+          }
+        },
+        {
+          "name": "Демо: выключить сбой БКИ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/demo/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bkiDown\": false}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Модуль 4: лента и помощник",
+      "item": [
+        {
+          "name": "Вход: coffee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Персональная лента (coffee)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Скрыть карточку «Ключевая ставка»",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed/n-key-rate/hide"
+          }
+        },
+        {
+          "name": "Помощник: подбор продукта",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Нужно 2 млн на оборудование, верну за 2 года\"}"
+            }
+          }
+        },
+        {
+          "name": "Помощник: термин",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Что такое кредитная линия?\"}"
+            }
+          }
+        },
+        {
+          "name": "Помощник: статус заявки",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Что с заявкой?\"}"
+            }
+          }
+        },
+        {
+          "name": "Вход: analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"analyst@demo.ru\", \"password\": \"demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('analystToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Редакция: все материалы",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/news"
+          }
+        },
+        {
+          "name": "Редакция: новый материал для общепита",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/news",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"n-cafe-winter-menu\", \"category\": \"Отрасль\", \"title\": \"Зимнее меню: как планировать закупки\", \"body\": \"Советы владельцам кофеен по закупкам к сезону.\", \"okved\": [\"56\"], \"okvedLabel\": \"общепит\", \"products\": [\"working_capital\"], \"link\": {\"label\": \"Подобрать финансирование\", \"to\": \"/app/financing\"}}"
+            }
+          }
+        },
+        {
+          "name": "Редакция: снять материал",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bank/news/n-cafe-winter-menu",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"isActive\": false}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пакет доработок: удаление заявок, скрытые карточки, помощник",
+      "item": [
+        {
+          "name": "Вход: клиент (coffee)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"coffee@demo.ru\", \"password\": \"demo\"}"
+            }
+          }
+        },
+        {
+          "name": "Черновик для отмены",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"productCode\": \"overdraft\", \"amount\": 500000, \"termMonths\": 6, \"purpose\": \"cash_gap\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('cancelId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отменить черновик",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{cancelId}}/cancel"
+          }
+        },
+        {
+          "name": "Удалить отменённую заявку из списка (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{cancelId}}"
+          }
+        },
+        {
+          "name": "Удалённая заявка клиенту не видна (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/{{cancelId}}"
+          }
+        },
+        {
+          "name": "Страница «В работе» со счётчиками",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/page?companyId=d38625fb-37ac-5bda-891e-27fba669438b&scope=active&limit=12"
+          }
+        },
+        {
+          "name": "Удалить все отменённые и закрытые",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/applications/delete-finished?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Скрытые карточки ленты",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed/hidden?companyId=d38625fb-37ac-5bda-891e-27fba669438b"
+          }
+        },
+        {
+          "name": "Вернуть карточку «Ключевая ставка»",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feed/n-key-rate/hide"
+          }
+        },
+        {
+          "name": "Помощник: уточнение с историей диалога",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"А если на 3 года?\", \"history\": [{\"role\": \"user\", \"content\": \"Нужно 2 млн на оборудование\"}]}"
+            }
+          }
+        },
+        {
+          "name": "Помощник: термин без «что такое»",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\": \"d38625fb-37ac-5bda-891e-27fba669438b\", \"message\": \"Нужен ли залог?\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Выход на всех устройствах",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout"
+      }
+    },
+    {
+      "name": "/me после выхода → 401",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/me"
+      }
+    },
+    {
+      "name": "Студия данных",
+      "description": "Только демо-режим. Подробно — docs/studio.md",
+      "item": [
+        {
+          "name": "Справочники",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "catalog"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', ()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Профиль «С просрочкой»",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/presets/overdue?seed=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "presets",
+                "overdue"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Предпросмотр",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "preview"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spec\": {\n    \"title\": \"Postman: кафе\",\n    \"seed\": 4242,\n    \"company\": {\n      \"legalForm\": \"ООО\",\n      \"okved\": \"56.10\",\n      \"region\": \"Москва\",\n      \"ageMonths\": 30\n    },\n    \"account\": {\n      \"hasAccount\": true,\n      \"monthlyRevenue\": 1800000,\n      \"trendPct\": 5,\n      \"volatility\": \"low\"\n    },\n    \"bki\": {\n      \"inquiries90d\": 0,\n      \"loans\": []\n    },\n    \"fns\": {\n      \"taxArrears\": 0,\n      \"massAddress\": false,\n      \"disqualifiedDirector\": false\n    }\n  },\n  \"application\": {\n    \"productCode\": \"working_capital\",\n    \"amount\": 1500000,\n    \"termMonths\": 12\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('есть решение', ()=>pm.expect(pm.response.json().outcome).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Создать клиента",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman: кафе\",\n  \"seed\": 4242,\n  \"company\": {\n    \"legalForm\": \"ООО\",\n    \"okved\": \"56.10\",\n    \"region\": \"Москва\",\n    \"ageMonths\": 30\n  },\n  \"account\": {\n    \"hasAccount\": true,\n    \"monthlyRevenue\": 1800000,\n    \"trendPct\": 5,\n    \"volatility\": \"low\"\n  },\n  \"bki\": {\n    \"inquiries90d\": 0,\n    \"loans\": []\n  },\n  \"fns\": {\n    \"taxArrears\": 0,\n    \"massAddress\": false,\n    \"disqualifiedDirector\": false\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', ()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('studioClientId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Экспорт YAML",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients/{{studioClientId}}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients",
+                "{{studioClientId}}",
+                "export"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Импорт",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"title: Импорт из Postman\\nseed: 7\\naccount:\\n  monthly_revenue: 900000\\n\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить клиента",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/demo/studio/clients/{{studioClientId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "demo",
+                "studio",
+                "clients",
+                "{{studioClientId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204', ()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

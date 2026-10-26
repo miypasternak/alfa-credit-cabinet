@@ -1,0 +1,101 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env: { POSTGRES_DB: credit_test, POSTGRES_USER: app, POSTGRES_PASSWORD: app }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U app" --health-interval 5s --health-retries 10
+    defaults: { run: { working-directory: backend } }
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://app:app@localhost:5432/credit_test
+      DATABASE_URL: postgresql+asyncpg://app:app@localhost:5432/credit_test
+      JWT_SECRET: ci-secret-0123456789-0123456789-abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { version: "0.11.32" }
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run alembic upgrade head && uv run alembic downgrade base
+      - run: uv run pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # Уязвимости в зависимостях и конфигурации, список компонентов (SBOM)
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { version: "0.11.32" }
+      - name: pip-audit (зависимости бэкенда из uv.lock)
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.audit.txt
+          uvx --from pip-audit==2.9.0 pip-audit -r requirements.audit.txt --disable-pip --no-deps
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.22" }
+      - name: npm audit (зависимости фронтенда)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Trivy — уязвимости и ошибки конфигурации (Dockerfile, compose)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: fs
+          scanners: vuln,misconfig,secret
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0" # отчёт; блокируют сборку pip-audit и npm audit выше
+      - name: SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: fs
+          format: cyclonedx
+          output: sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: sbom.cdx.json }
+
+  # Сквозной сценарий: весь стенд в Docker, как у проверяющих, и путь всех персон в Chromium
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Стенд (docker compose, без ИИ)
+        run: |
+          cp .env.example .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
+          docker compose up -d --build --wait
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.22" }
+      - name: Playwright
+        working-directory: frontend
+        run: |
+          npm i --no-save playwright@1.64.1
+          npx playwright install --with-deps chromium
+      - name: Сквозной сценарий
+        working-directory: frontend
+        env: { E2E_BASE: "http://localhost:8080" }
+        run: node e2e/scenario.mjs
+      - name: Скриншоты сценария
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: e2e-screenshots, path: frontend/e2e/shots, if-no-files-found: ignore }
+      - name: Журналы стенда при сбое
+        if: failure()
+        run: docker compose logs --no-color > compose.log; tail -200 compose.log

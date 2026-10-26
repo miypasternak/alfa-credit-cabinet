@@ -1,0 +1,149 @@
+# Единая точка запуска: docker compose up --build  →  http://localhost:8080
+#   db       — PostgreSQL 16
+#   integrations — имитатор внешних систем (ЕГРЮЛ, БКИ, ФНС, АБС); http://localhost:8100/docs
+#   backend  — FastAPI: при старте миграции + демо-данные; Swagger: http://localhost:8000/docs
+#   worker   — фоновый обработчик конвейера заявок (проверки, скоринг, решение, выдача)
+#   frontend — React + nginx. По умолчанию VITE_API_MODE=http: всё через FastAPI (мок в браузере отключён)
+#   ollama   — (необязательно) LLM с открытыми весами для помощника: docker compose --profile llm up --build
+services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: credit
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-app}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Доступ к БД с вашего компьютера (pgAdmin, DBeaver): localhost:5433, только локально
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d credit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  integrations:
+    build: ./backend
+    entrypoint: ["uvicorn", "mock_services.main:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      SIM_STORE_PATH: /data/sim/studio.json   # клиенты из студии данных переживают перезапуск
+    volumes:
+      - simdata:/data/sim
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    # только с этого компьютера: у имитатора есть управление сбоями (/_control)
+    ports:
+      - "127.0.0.1:8100:8100"
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      DATABASE_URL: postgresql+asyncpg://app:${DB_PASSWORD:-app}@db:5432/credit
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-change-0123456789abcdef}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo}
+      INTEGRATIONS_URL: http://integrations:8100
+      UPLOAD_DIR: /data/uploads
+      # Помощник: пусто — режим правил. Любой OpenAI-совместимый сервер: base URL, ключ, модель
+      ASSISTANT_LLM_BASE_URL: ${ASSISTANT_LLM_BASE_URL:-}
+      ASSISTANT_LLM_API_KEY: ${ASSISTANT_LLM_API_KEY:-}
+      ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:1.5b}
+      ASSISTANT_LLM_TIMEOUT_S: ${ASSISTANT_LLM_TIMEOUT_S:-60}
+    # Ollama, установленный на сам компьютер: ASSISTANT_LLM_BASE_URL=http://host.docker.internal:11434/v1
+    # (на Docker Desktop имя есть всегда, на Linux его даёт эта строка)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      integrations:
+        condition: service_healthy
+    # Swagger и /metrics — только с этого компьютера; сайт ходит в API через nginx (порт 8080)
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    entrypoint: ["python", "-m", "app.worker"]
+    # healthy, пока воркер проходит по очереди заявок (пульс свежее минуты)
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      DATABASE_URL: postgresql+asyncpg://app:${DB_PASSWORD:-app}@db:5432/credit
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-change-0123456789abcdef}
+      INTEGRATIONS_URL: http://integrations:8100
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      backend:
+        condition: service_healthy   # миграции уже применены бэкендом
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_MODE: ${VITE_API_MODE:-http}
+        VITE_REAL_API: ${VITE_REAL_API:-/auth,/products,/companies,/applications,/loans,/bank,/notifications,/demo,/feed,/assistant}
+        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  # --- Необязательно: LLM для помощника (модель с открытыми весами) в Ollama ---
+  # Проще всего — скрипт start.ps1 / start.sh: сам создаст .env, выберет модель и прогреет её.
+  # Вручную: в .env  ASSISTANT_LLM_BASE_URL=http://ollama:11434/v1, затем  docker compose --profile llm up -d --build
+  # Видеокарта NVIDIA: добавьте  -f docker-compose.yml -f docker-compose.gpu.yml
+  # Свой сервер (vLLM, LM Studio, облако с OpenAI API): задайте BASE_URL/API_KEY/MODEL, профиль llm не нужен
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
+    profiles: ["llm"]
+    environment:
+      # модель остаётся в памяти весь день показа, а не выгружается через 5 минут простоя
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  # Скачивает модель и сразу загружает её в память (прогрев): первый вопрос в чате не ждёт загрузки
+  ollama-pull:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.7}
+    profiles: ["llm"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:1.5b}
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        sleep 3 && ollama pull "$$MODEL" &&
+        echo "Прогреваем модель $$MODEL…" && ollama run "$$MODEL" "Ответь одним словом: готов?" </dev/null &&
+        echo "Модель $$MODEL готова"
+    depends_on:
+      - ollama
+    restart: "no"
+
+volumes:
+  pgdata:
+  uploads:
+  simdata:
+  ollama:

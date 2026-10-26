@@ -1,0 +1,13 @@
+# Видеокарта NVIDIA для Ollama (помощник отвечает в 5–10 раз быстрее, чем на процессоре).
+# Нужно: свежий драйвер NVIDIA; на Windows — Docker Desktop с WSL 2, на Linux — NVIDIA Container Toolkit.
+# Запуск:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile llm up -d --build
+# Проверка: после вопроса в чате  docker compose exec ollama ollama ps  → в колонке PROCESSOR «100% GPU».
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

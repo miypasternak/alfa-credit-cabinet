@@ -1,0 +1,56 @@
+[project]
+name = "alfa-credit-backend"
+version = "1.0.0"
+description = "Кредитный кабинет МСБ — API (FastAPI)"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.0",
+    "asyncpg>=0.32.0",
+    "email-validator>=2.3.0",
+    "fastapi>=0.115",
+    "httpx>=0.28.1",
+    "prometheus-client==0.21.1",
+    "pwdlib[argon2]>=0.3.1",
+    "pydantic-settings>=2.16.1",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.32",
+    "pyyaml>=6.0.2",
+    "sqlalchemy[asyncio]>=2.0",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.22.1",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.17.1",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/versions/*" = ["E501"]
+"mock_services/*" = ["E501"]
+"app/domain/decision.py" = ["E501"]
+"app/services/bank.py" = ["E501"]  # тексты для клиента и аналитика
+"app/services/applications.py" = ["E501"]
+"app/services/assistant/*" = ["E501"]  # словарь терминов и промпт
+"app/services/feed.py" = ["E501"]
+"app/services/studio.py" = ["E501"]
+"app/domain/status_meta.py" = ["E501"]  # тексты статусов
+"tests/*" = ["S105", "S106", "S107", "E501"]
+"app/seed/*" = ["S105", "S106", "E501"]
+"synthetic/*" = ["E501"]  # данные и тексты
