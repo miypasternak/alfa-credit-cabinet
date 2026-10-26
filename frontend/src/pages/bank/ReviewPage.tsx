@@ -26,12 +26,16 @@ import { calculateFinancials } from '@/shared/lib/finance';
 import { formatDate, formatDateTime, formatMoney } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { gradeVariant } from '@/entities/application/grade';
+import { BANK, useDocumentTitle } from '@/shared/lib/title';
+import { GUARANTEE_NOTE, isEntrepreneur, legalLabels, mayNeedGuarantee } from '@/entities/company/legal';
+import { CashForecastCard } from '@/features/company/CashForecastCard';
 
 export function ReviewPage() {
   const { id = '' } = useParams();
   const { data, isLoading, error, refetch } = useAnalystView(id);
+  useDocumentTitle(data && `Заявка №${data.application.number} · ${BANK}`);
   if (isLoading) return <PageSkeleton />;
-  if (error || !data) return <ErrorState error={error} onRetry={refetch} />;
+  if (error || !data) return <ErrorState error={error} onRetry={refetch} back={{ to: '/bank', label: 'К очереди заявок' }} />;
   return <Review v={data} />;
 }
 
@@ -39,6 +43,7 @@ function Review({ v }: { v: AnalystView }) {
   const a = v.application;
   const s = v.scoring;
   const src = v.sources;
+  const L = legalLabels(isEntrepreneur(v.application.company?.inn ?? src?.egrul?.inn));
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -88,7 +93,14 @@ function Review({ v }: { v: AnalystView }) {
               <KV label="Сотрудников" value={a.financials?.employees ?? '—'} />
               <KV label="Заявитель" value={a.contact ? `${a.contact.fullName}` : '—'} />
               <KV label="Должность" value={a.contact?.position ?? '—'} />
-              <KV label="Согласие на БКИ" value={a.consentBki ? 'да' : 'нет'} />
+              <KV label="Согласия на ПД и БКИ" value={(v.consents?.given ?? (a.consentBki && a.consentPersonalData)) ? 'даны' : 'нет'} />
+              {v.consents?.given && (
+                <p className="pb-2 text-xs text-muted-foreground" data-testid="consent-record">
+                  {v.consents.recorded
+                    ? <>Редакция {v.consents.version} · {v.consents.acceptedAt ? formatDateTime(v.consents.acceptedAt) : '—'} · {v.consents.ip ? `IP ${v.consents.ip}` : 'IP не зафиксирован (демо без сервера)'}</>
+                    : 'Без журнала: демо-данные или заявка до обновления'}
+                </p>
+              )}
             </CardContent>
           </Card>
           <Card className="border-primary/20">
@@ -113,7 +125,7 @@ function Review({ v }: { v: AnalystView }) {
         <div className="min-w-0">
           <Tabs defaultValue="egrul">
             <TabsList>
-              <TabsTrigger value="egrul"><Landmark /> ЕГРЮЛ</TabsTrigger>
+              <TabsTrigger value="egrul"><Landmark /> {L.registry}</TabsTrigger>
               <TabsTrigger value="bki"><ScanSearch /> БКИ</TabsTrigger>
               <TabsTrigger value="transparent"><Building2 /> ФНС</TabsTrigger>
               <TabsTrigger value="turnover"><TrendingUp /> Обороты</TabsTrigger>
@@ -130,13 +142,13 @@ function Review({ v }: { v: AnalystView }) {
             <TabsContent value="egrul">
               <Card><CardContent>
                 <KV label="Полное наименование" value={src.egrul.fullName} />
-                <KV label="ИНН / ОГРН" value={`${src.egrul.inn} / ${src.egrul.ogrn}`} />
-                <KV label="Руководитель" value={src.egrul.director} />
+                <KV label={`ИНН / ${L.regNumber}`} value={`${src.egrul.inn} / ${src.egrul.ogrn}`} />
+                <KV label={L.head} value={src.egrul.director} />
                 <KV label="ОКВЭД" value={`${src.egrul.okved} ${src.egrul.okvedName}`} />
                 <KV label="Адрес" value={src.egrul.address} />
                 <KV label="Дата регистрации" value={formatDate(src.egrul.registeredAt)} />
-                <KV label="Статус" value={src.egrul.status === 'active' ? <Badge variant="success">действующая</Badge> : <Badge variant="negative">ликвидация</Badge>} />
-                <p className="mt-3 text-[11px] text-muted-foreground">Источник: мок ЕГРЮЛ/ЕГРИП (смоделированная интеграция)</p>
+                <KV label="Статус" value={src.egrul.status === 'active' ? <Badge variant="success">{L.registry === 'ЕГРИП' ? 'действующий' : 'действующая'}</Badge> : <Badge variant="negative">ликвидация</Badge>} />
+                <p className="mt-3 text-[11px] text-muted-foreground">Источник: мок {L.registry} (смоделированная интеграция)</p>
               </CardContent></Card>
             </TabsContent>
             <TabsContent value="bki">
@@ -181,6 +193,11 @@ function Review({ v }: { v: AnalystView }) {
               <Card><CardContent>
                 <p className="mb-2 text-sm text-muted-foreground">Поступления на расчётный счёт в банке по месяцам</p>
                 <TurnoverChart data={src.turnover} height={260} />
+                {v.cashForecast && (
+                  <div className="mt-5 border-t pt-4" data-testid="analyst-cash-forecast">
+                    <CashForecastCard forecast={v.cashForecast} compact />
+                  </div>
+                )}
               </CardContent></Card>
             </TabsContent>
               </>
@@ -360,6 +377,7 @@ function DecisionForm({ v }: { v: AnalystView }) {
               <span className="text-muted-foreground">Сумма и срок</span>
               <span className="font-semibold tnum">{formatMoney(a.amount)} · {a.termMonths} мес.</span>
             </div>
+            {mayNeedGuarantee(a.company?.inn, a.productCode, a.amount) && <p className="mt-1.5 text-xs text-st-progress">{GUARANTEE_NOTE}</p>}
             <p className="mt-1 text-xs text-muted-foreground">Как запросил клиент — при одобрении не меняются. Ставка {rate}% (по грейду), платёж ≈ {formatMoney(approvePay)}/мес.</p>
             {safePay != null && approvePay > safePay && (
               <p className="mt-1.5 text-xs text-st-action">Платёж выше безопасного уровня ({formatMoney(safePay)}). Чтобы изменить условия, выберите «Контрпредложение».</p>
@@ -373,6 +391,7 @@ function DecisionForm({ v }: { v: AnalystView }) {
             <div className="space-y-1.5"><Label htmlFor="d-term">Срок, мес.</Label><IntInput id="d-term" min={minTerm} max={maxTerm} aria-invalid={!!termErr || undefined} value={term} onChange={(t) => setTerm(t ?? minTerm)} /></div>
             <p className="col-span-2 text-xs text-muted-foreground">Сумма от {formatMoney(minAmount)} до {formatMoney(maxAmount)} (не больше запрошенной), срок {minTerm}–{maxTerm} мес.</p>
             {(amountErr || termErr) && <p className="col-span-2 text-xs text-st-negative" role="alert">{amountErr ?? termErr}</p>}
+            {mayNeedGuarantee(a.company?.inn, a.productCode, amount) && <p className="col-span-2 text-xs text-st-progress">{GUARANTEE_NOTE}</p>}
             <p className="col-span-2 text-xs text-muted-foreground">Запрошено: {formatMoney(a.amount)} на {a.termMonths} мес. Ставка {rate}% (по грейду). Платёж ≈ {formatMoney(pay)}/мес.{safePay != null && pay > safePay ? <span className="text-st-action"> · выше безопасного уровня</span> : null}</p>
             {sameAsRequest && <p className="col-span-2 text-xs text-st-action" role="status">Условия совпадают с запросом клиента — выберите «Одобрить» или измените сумму или срок.</p>}
           </div>

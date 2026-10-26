@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { formatDateTime, formatMoney, formatTerm } from '@/shared/lib/format';
 import { PHASES, phaseStates, STATUS_META, type Tone } from './statusMeta';
+import { legalLabels } from '@/entities/company/legal';
 
 const toneIcon: Record<Tone, typeof Check> = {
   progress: Loader2,
@@ -29,7 +30,7 @@ export function StatusBadge({ status, className }: { status: ApplicationStatus; 
 }
 
 /** 5 понятных этапов вместо внутренних статусов */
-export function PhaseStepper({ status, compact = false }: { status: ApplicationStatus; compact?: boolean }) {
+export function PhaseStepper({ status, compact = false, entrepreneur = false }: { status: ApplicationStatus; compact?: boolean; entrepreneur?: boolean }) {
   const states = phaseStates(status);
   const tone = STATUS_META[status].tone;
   return (
@@ -64,7 +65,7 @@ export function PhaseStepper({ status, compact = false }: { status: ApplicationS
             {!compact && (
               <>
                 <span className={cn('mt-2 text-xs sm:text-sm font-semibold', s === 'upcoming' && 'text-muted-foreground')}>{p.label}</span>
-                <span className="hidden sm:block text-[11px] text-muted-foreground">{p.hint}</span>
+                <span className="hidden sm:block text-[11px] text-muted-foreground">{p.id === 'checking' ? `${legalLabels(entrepreneur).registry}, БКИ, обороты` : p.hint}</span>
               </>
             )}
           </li>
@@ -118,7 +119,9 @@ const checkIcon = {
   failed: <AlertCircle className="size-4 text-st-action" />,
 };
 
-export function ChecksList({ checks }: { checks: CheckItem[] }) {
+export function ChecksList({ checks, entrepreneur = false }: { checks: CheckItem[]; entrepreneur?: boolean }) {
+  const L = legalLabels(entrepreneur);
+  const label = (c: CheckItem) => (c.code === 'egrul' ? L.checkRegistry : c.code === 'bki' ? L.checkBki : c.label);
   if (!checks.length) return null;
   return (
     <ul className="mt-4 space-y-1.5 rounded-xl bg-background/70 p-3">
@@ -126,7 +129,7 @@ export function ChecksList({ checks }: { checks: CheckItem[] }) {
         <li key={c.code} className={cn('flex items-start gap-2.5 text-sm transition-opacity', c.state === 'pending' && 'opacity-55')}>
           <span className="mt-0.5">{checkIcon[c.state]}</span>
           <span className="min-w-0">
-            <span className={cn(c.state === 'running' && 'font-medium')}>{c.label}</span>
+            <span className={cn(c.state === 'running' && 'font-medium')}>{label(c)}</span>
             {c.note && <span className={cn('block text-xs text-muted-foreground', c.state === 'retrying' && 'text-st-action font-medium')}>{c.note}</span>}
           </span>
         </li>

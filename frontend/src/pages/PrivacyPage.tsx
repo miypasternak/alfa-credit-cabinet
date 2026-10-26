@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { CONSENTS, PD_VERSION } from '@/entities/privacy/consents';
@@ -39,9 +38,6 @@ function H2({ id, children }: { id: string; children: React.ReactNode }) {
 }
 
 export function PrivacyPage() {
-  useEffect(() => {
-    document.title = 'Обработка персональных данных — кредитный кабинет (прототип)';
-  }, []);
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 text-[15px] leading-relaxed sm:px-6 lg:py-14">
       <Link to="/" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> На главную</Link>
@@ -51,9 +47,9 @@ export function PrivacyPage() {
       <div className="mt-6 flex gap-3 rounded-2xl border border-st-action/30 bg-st-action/5 p-4 text-sm" role="note">
         <TriangleAlert className="mt-0.5 size-5 shrink-0 text-st-action" />
         <p>
-          Это <b>прототип</b> для хакатона «Альфа-Будущее», а не сайт и не документ АО «Альфа-Банк». Все клиенты, компании
+          Это <b>учебный прототип</b> для хакатона «Альфа-Будущее», а не сайт и не документ АО «Альфа-Банк». Все клиенты, компании
           и цифры в нём синтетические — <b>не вводите настоящие данные</b>. Текст показывает, какие сведения закон требует раскрыть
-          клиенту, и как прототип их выполняет; 
+          клиенту, и как прототип их выполняет; в реальном внедрении в нём указываются реквизиты банка-оператора.
         </p>
       </div>
 

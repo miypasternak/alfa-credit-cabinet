@@ -1,9 +1,9 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, UploadFile
 
-from app.api.deps import SessionDep, require_role
+from app.api.deps import SessionDep, client_ip, require_role
 from app.integrations.client import SourcesClient, get_sources
 from app.models import User
 from app.schemas.application import (
@@ -104,9 +104,10 @@ async def submit(
     app_id: uuid.UUID,
     user: Client,
     session: SessionDep,
+    request: Request,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=100)] = None,
 ):
-    return await svc.submit(session, user, app_id, idempotency_key)
+    return await svc.submit(session, user, app_id, idempotency_key, client_ip(request))
 
 
 @router.post(

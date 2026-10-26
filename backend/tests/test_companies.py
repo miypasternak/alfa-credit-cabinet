@@ -27,6 +27,7 @@ async def test_overview_contract_and_pre_approved(client):
         "turnoverTrendPct",
         "preApproved",
         "preApprovedUnavailableReason",
+        "cashForecast",
     }
     assert body["company"]["position"] == "Индивидуальный предприниматель"
     assert body["registry"]["okved"] == "56.10" and body["registry"]["status"] == "active"

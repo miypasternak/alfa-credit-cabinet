@@ -7,17 +7,19 @@
 import logging
 import time
 import uuid
-from collections import defaultdict, deque
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
+from app.db.session import get_sessionmaker
 from app.domain.status_meta import STATUS_META, fmt_money
-from app.models import Application, AssistantMessage, Company, Product, User
+from app.models import Application, AssistantMessage, Company, Product, RateCounter, User
 from app.repositories.companies import CompanyRepository
 from app.repositories.products import ProductRepository
 from app.schemas.feed import (
@@ -37,44 +39,47 @@ log = logging.getLogger("assistant")
 NOT_FOUND = ApiError(404, "not_found", "Компания не найдена.")
 
 
+MSK = timezone(timedelta(hours=3))  # сутки лимита — по московскому времени, как у клиента в кабинете
+TOO_FAST = "Слишком много вопросов подряд. Попробуйте через минуту."
+TOO_MANY_TODAY = "На сегодня вопросов помощнику слишком много. Продолжим завтра — или напишите в чат банка."
+
+
 class RateLimiter:
-    """Скользящее окно в памяти процесса: N запросов в минуту на пользователя (защита LLM от перегрузки)."""
+    """Лимиты помощника в базе: N вопросов в минуту и M в сутки на пользователя (защита модели от перегрузки).
 
-    def __init__(self) -> None:
-        self._hits: dict[uuid.UUID, deque[float]] = defaultdict(deque)
-        self._days: dict[uuid.UUID, tuple[str, int]] = {}
+    Окна фиксированные (календарная минута и сутки по Москве); счётчик увеличивается одной командой
+    INSERT … ON CONFLICT DO UPDATE … RETURNING, поэтому лимит общий для всех процессов API и не теряется
+    при перезапуске. Отдельная короткая транзакция — отказ по лимиту не зависит от судьбы запроса.
+    """
 
-    def check(self, user_id: uuid.UUID, limit: int, now: float | None = None) -> None:
-        now = now or time.monotonic()
-        q = self._hits[user_id]
-        while q and now - q[0] > 60:
-            q.popleft()
-        if len(q) >= limit:
-            retry = int(60 - (now - q[0])) + 1
-            raise ApiError(
-                429,
-                "too_many_requests",
-                "Слишком много вопросов подряд. Попробуйте через минуту.",
-                headers={"Retry-After": str(retry)},
-            )
-        q.append(now)
+    async def _hit(self, key: str, window: datetime) -> int:
+        async with get_sessionmaker()() as session:
+            dialect = session.bind.dialect.name
+            insert = pg_insert if dialect == "postgresql" else sqlite_insert
+            stmt = insert(RateCounter).values(key=key, window_start=window, count=1)
+            stmt = stmt.on_conflict_do_update(
+                index_elements=["key", "window_start"], set_={"count": RateCounter.count + 1}
+            ).returning(RateCounter.count)
+            n = (await session.execute(stmt)).scalar_one()
+            if n == 1:  # новое окно — заодно убираем старые окна этого ключа
+                await session.execute(
+                    delete(RateCounter).where(RateCounter.key == key, RateCounter.window_start < window)
+                )
+            await session.commit()
+            return n
 
-    def check_day(self, user_id: uuid.UUID, limit: int) -> None:
-        today = time.strftime("%Y-%m-%d")
-        day, n = self._days.get(user_id, (today, 0))
-        if day != today:
-            n = 0
-        if n >= limit:
-            raise ApiError(
-                429,
-                "too_many_requests",
-                "На сегодня вопросов помощнику слишком много. Продолжим завтра — или напишите в чат банка.",
-            )
-        self._days[user_id] = (today, n + 1)
+    async def check(self, user_id: uuid.UUID, limit: int, now: datetime | None = None) -> None:
+        now = now or datetime.now(UTC)
+        window = now.replace(second=0, microsecond=0)
+        if await self._hit(f"assistant:min:{user_id}", window) > limit:
+            retry = 60 - now.second
+            raise ApiError(429, "too_many_requests", TOO_FAST, headers={"Retry-After": str(retry)})
 
-    def reset(self) -> None:
-        self._hits.clear()
-        self._days.clear()
+    async def check_day(self, user_id: uuid.UUID, limit: int, now: datetime | None = None) -> None:
+        local = (now or datetime.now(UTC)).astimezone(MSK)
+        window = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        if await self._hit(f"assistant:day:{user_id}", window) > limit:
+            raise ApiError(429, "too_many_requests", TOO_MANY_TODAY)
 
 
 limiter = RateLimiter()
@@ -199,8 +204,8 @@ async def chat(session: AsyncSession, llm: LlmClient | None, user: User, body: A
     member = await CompanyRepository(session).membership(user.id, company_id) if company_id else None
     if member is None:  # 404, а не 403 — не раскрываем чужие компании
         raise NOT_FOUND
-    limiter.check(user.id, s.assistant_rate_per_minute)
-    limiter.check_day(user.id, s.assistant_rate_per_day)
+    await limiter.check(user.id, s.assistant_rate_per_minute)
+    await limiter.check_day(user.id, s.assistant_rate_per_day)
 
     app = None
     if body.context and body.context.application_id:
@@ -422,7 +427,7 @@ def status(llm: LlmClient | None) -> AssistantStatusOut:
 
 async def check(llm: LlmClient | None, user: User) -> AssistantCheckOut:
     s = get_settings()
-    limiter.check(user.id, s.assistant_rate_per_minute)
+    await limiter.check(user.id, s.assistant_rate_per_minute)
     if llm is None:
         return AssistantCheckOut(
             ok=False, latency_ms=0, reason="disabled", message="ИИ не подключён — помощник работает на правилах."

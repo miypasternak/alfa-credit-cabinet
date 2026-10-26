@@ -35,9 +35,17 @@
 | HTTPX | BSD-3-Clause | HTTP-клиент к внешним системам |
 | python-multipart | Apache-2.0 | загрузка документов (multipart/form-data) |
 | PyYAML | MIT | файлы сценариев синтетических клиентов (студия данных) |
+| prometheus-client | Apache-2.0 | метрики `/metrics` |
 | pytest, pytest-asyncio, aiosqlite, Ruff (dev) | MIT / Apache-2.0 / MIT / MIT | тесты и линтер |
 | uv | MIT / Apache-2.0 | менеджер зависимостей |
 | PostgreSQL (Docker-образ) | PostgreSQL License | СУБД |
+
+## Инструменты CI (не входят в поставку)
+| Инструмент | Лицензия | Назначение |
+|---|---|---|
+| pip-audit | Apache-2.0 | уязвимости Python-зависимостей |
+| Trivy, trivy-action | Apache-2.0 | сканер уязвимостей, конфигурации и секретов; SBOM CycloneDX |
+| Playwright, Chromium | Apache-2.0 / BSD-3-Clause | сквозной сценарий в браузере |
 
 ## Смоделированные интеграции
 Все внешние источники заменены локальными моками с синтетическими данными (сервис `backend/mock_services`, в compose — `integrations`): ЕГРЮЛ/ЕГРИП, бюро кредитных историй,

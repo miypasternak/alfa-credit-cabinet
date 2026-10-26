@@ -63,6 +63,17 @@ say "Docker работает."
 
 [ -f .env ] || { cp .env.example .env; say "Создан файл .env из .env.example."; }
 
+# --- свой случайный секрет подписи входов: учебный из .env.example одинаков у всех, по нему можно подделать вход
+cur_secret="$(grep -E '^JWT_SECRET=' .env | tail -n1 | cut -d= -f2-)"
+case "$cur_secret" in
+  ""|local-dev-secret-please-change-0123456789abcdef|change-me-to-a-long-random-string-at-least-32-chars)
+    if command -v openssl >/dev/null 2>&1; then new_secret="$(openssl rand -hex 32)"
+    else new_secret="$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')"; fi
+    set_env JWT_SECRET "$new_secret"
+    say "Создан случайный секрет подписи входов (JWT_SECRET в .env)."
+    ;;
+esac
+
 if [ -z "$AI" ]; then
   say ""
   say "ИИ-помощник необязателен: без него помощник отвечает по правилам, всё остальное работает так же."

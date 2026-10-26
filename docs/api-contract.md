@@ -21,7 +21,16 @@
 | 409 | invalid_transition / version_conflict | недопустимый переход статуса; аналитик решает по устаревшей версии |
 | 422 | validation_error, invalid_inn, invalid_password, documents_missing… | ошибки ввода; `details` — поле → текст |
 | 429 | too_many_attempts | вход заблокирован после 5 ошибок; заголовок `Retry-After` |
+| 429 | too_many_requests | помощник: больше 20 вопросов в минуту (`Retry-After`) или 200 в сутки; счётчики в базе, общие для всех процессов API |
 | 503 | source_unavailable | внешняя система недоступна после повторов; `details.system` — какая |
+
+## Служебные адреса (без префикса `/api/v1`, через nginx не публикуются)
+
+| Путь | Что |
+|---|---|
+| `/health` | процесс жив |
+| `/ready` | есть связь с базой |
+| `/metrics` | метрики Prometheus — список в `architecture.md`, «Наблюдаемость» |
 
 ## Эндпоинты
 
@@ -33,7 +42,7 @@
 | GET | /products | — | каталог `Product[]` ✅ |
 | POST | /products/recommend | — / client | `RecommendRequest` → `Recommendation` ✅ |
 | GET | /companies/lookup?inn= | любой | данные ЕГРЮЛ/ЕГРИП по ИНН ✅ |
-| GET | /companies/{id}/overview | client | счёт, обороты, предодобренный лимит ✅ (503 `source_unavailable`) |
+| GET | /companies/{id}/overview | client | счёт, обороты, предодобренный лимит, `cashForecast` — прогноз денег на счёте на 3 месяца (`status` ok / thin / gap / unknown, остатки по месяцам, резерв, нехватка, рекомендованный овердрафт, пояснение) ✅ (503 `source_unavailable`) |
 | GET | /applications?companyId=&scope=&limit=&offset= | client | заявки компании без удалённых ✅ |
 | GET | /applications/page?companyId=&scope=&limit=&offset= | client | страница + счётчики разделов ✅ |
 | DELETE | /applications/{id} | client | удалить отменённую/закрытую заявку из списка ✅ |
@@ -59,7 +68,7 @@
 | GET | /assistant/status | client, analyst | подключена ли модель, какая, последний вызов (без текстов вопросов) ✅ |
 | POST | /assistant/status/check | client, analyst | короткий вопрос модели: связь и скорость ✅ |
 | GET | /bank/queue?filter=manual\|active\|decided\|all | analyst | очередь ✅ |
-| GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка ✅ |
+| GET | /bank/applications/{id} | analyst | `AnalystView`: источники, скоринг, расхождения, сводка, `cashForecast`, `consents` — фиксация согласий (`given`, `recorded`, `version`, `acceptedAt`, `ip`) ✅ |
 | POST | /bank/applications/{id}/decision | analyst | `AnalystDecisionRequest` (обязателен `version`). `approve` — ровно на условиях заявки: другие `amount` / `termMonths` → 422 `approve_terms_fixed`. `counter` — сумма или срок должны отличаться от запроса, иначе 422 `counter_same_as_request` ✅ |
 | GET / POST | /bank/news, PATCH /bank/news/{id} | analyst | редакция ленты ✅ |
 | GET | /demo/studio/catalog, /demo/studio/presets/{code}, /demo/studio/personas | — | студия данных: справочники и заготовки ✅ |

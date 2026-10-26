@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api, setUnauthorizedHandler, tokenStorage } from '@/api/client';
 import type { CompanyShort, Session } from '@/api/types';
+import { LAST_USER_KEY } from './authRedirect';
 
 interface AuthValue {
   session: Session | null;
@@ -15,7 +16,6 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 const companyKey = (userId: string) => `alfa-company:${userId}`;
-
 /**
  * Выход во всех вкладках. Токен у каждой вкладки свой (sessionStorage), поэтому о выходе вкладки сообщают друг другу:
  * BroadcastChannel, а где его нет — событие storage. Сервер при выходе отзывает все токены пользователя,
@@ -90,6 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** Завершить вход только в этой вкладке (токен отозван, вышли в другой вкладке) */
   const endSession = useCallback(() => {
+    const uid = sessionRef.current?.user.id;
+    if (uid) {
+      try {
+        sessionStorage.setItem(LAST_USER_KEY, uid);
+      } catch {
+        /* noop */
+      }
+    }
     generation.current += 1;
     tokenStorage.clear();
     setSession(null);

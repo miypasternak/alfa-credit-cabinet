@@ -19,10 +19,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { formatDateTime, formatMoney, pluralMonths } from '@/shared/lib/format';
+import { CLIENT, useDocumentTitle } from '@/shared/lib/title';
+import { isEntrepreneur } from '@/entities/company/legal';
 
 export function ApplicationPage() {
   const { id = '' } = useParams();
   const { data: app, error, isLoading, refetch } = useApplication(id);
+  useDocumentTitle(app && `Заявка №${app.number} · ${CLIENT}`);
   const live = !!app && STATUS_META[app.status].isProcessing;
   const events = useApplicationEvents(id, live);
   const { open } = useAssistantPanel();
@@ -35,7 +38,7 @@ export function ApplicationPage() {
   const onPreview = useCallback((p: OfferPreview) => setPreview(p), []);
 
   if (isLoading) return <PageSkeleton />;
-  if (error || !app) return <ErrorState error={error} onRetry={refetch} />;
+  if (error || !app) return <ErrorState error={error} onRetry={refetch} back={{ to: '/app/applications', label: 'К списку заявок' }} />;
   const meta = STATUS_META[app.status];
 
   return (
@@ -71,12 +74,12 @@ export function ApplicationPage() {
         </div>
       </div>
 
-      <Card><CardContent className="py-5"><PhaseStepper status={app.status} /></CardContent></Card>
+      <Card><CardContent className="py-5"><PhaseStepper status={app.status} entrepreneur={isEntrepreneur(app.company?.inn)} /></CardContent></Card>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-5">
           <StatusBanner app={app}>
-            {meta.isProcessing && app.status !== 'MANUAL_REVIEW' && <ChecksList checks={app.checks} />}
+            {meta.isProcessing && app.status !== 'MANUAL_REVIEW' && <ChecksList checks={app.checks} entrepreneur={isEntrepreneur(app.company?.inn)} />}
             {app.status === 'MANUAL_REVIEW' && <ManualReviewNote />}
             {app.status === 'DRAFT' && (
               <Button className="mt-4" asChild><Link to={`/app/apply/${app.id}`}>Продолжить заполнение <ArrowRight /></Link></Button>

@@ -96,6 +96,34 @@ async def test_rate_limit(client, monkeypatch):
     assert codes == [200, 200, 200, 429]
 
 
+async def test_rate_limit_in_db_windows(client):
+    """Лимит хранится в базе: новый экземпляр лимитера (другой процесс) видит те же счётчики; окна сбрасываются."""
+    import uuid
+    from datetime import UTC, datetime
+
+    from app.core.errors import ApiError
+    from app.services.assistant.service import RateLimiter
+
+    uid = uuid.uuid4()
+    t = datetime(2026, 10, 26, 20, 59, 30, tzinfo=UTC)  # 23:59:30 по Москве
+    await RateLimiter().check(uid, 2, now=t)
+    await RateLimiter().check(uid, 2, now=t)
+    try:
+        await RateLimiter().check(uid, 2, now=t)
+        raise AssertionError("ожидали 429")
+    except ApiError as e:
+        assert e.status == 429 and e.headers["Retry-After"] == "30"
+    await RateLimiter().check(uid, 2, now=t.replace(minute=0, hour=21))  # следующая минута — снова можно
+
+    await RateLimiter().check_day(uid, 1, now=t)
+    try:
+        await RateLimiter().check_day(uid, 1, now=t)
+        raise AssertionError("ожидали 429")
+    except ApiError as e:
+        assert e.status == 429
+    await RateLimiter().check_day(uid, 1, now=t.replace(hour=21, minute=1))  # 00:01 по Москве — новые сутки
+
+
 # ---------------------------------------------------------------- LLM
 
 

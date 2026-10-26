@@ -4,6 +4,7 @@
  * События по заявкам и персональные подсказки всегда наверху.
  * У каждой карточки — объяснение «Почему вы это видите».
  */
+import { forecastCash } from '@/shared/lib/cashflow';
 import type { FeedItem, ProductCode } from '@/api/types';
 import { STATUS_META } from '@/entities/application/statusMeta';
 import { companyById, type Db } from './db';
@@ -68,6 +69,17 @@ export function buildFeed(db: Db, userId: string, companyId: string, hiddenOnly 
       title: `Обороты выросли на ${tr.toFixed(0)}% — вам может подойти кредитная линия`,
       body: `Средние поступления — ${fmt(avgInflow(c.turnover))} в месяц. Линия даёт резерв на рост: берёте транши, когда нужно, проценты — только на использованное.`,
       reason: 'По оборотам вашего расчётного счёта', link: { label: 'Рассчитать', to: '/app/financing?product=credit_line' },
+    });
+  }
+  const cash = c.turnover.length ? forecastCash(c.turnover, c.accountBalance) : null;
+  if (cash && (cash.status === 'thin' || cash.status === 'gap')) {
+    const gap = cash.status === 'gap';
+    items.push({
+      id: `tip-cash-${c.id}`, kind: 'tip', category: 'Для вас', score: gap ? 82 : 72, publishedAt: daysAgoIso(0),
+      title: gap ? 'Возможен кассовый разрыв в ближайшие 3 месяца' : 'Запас денег на счёте меньше двух недель расходов',
+      body: `По оборотам счёта остаток может опуститься до ${fmt(cash.worstBalance ?? 0)} при резерве ${fmt(cash.reserve)}. Овердрафт на ${fmt(cash.recommendedOverdraft)} закроет нехватку: деньги берутся автоматически, проценты — только за дни пользования.`,
+      reason: 'Прогноз по оборотам вашего расчётного счёта',
+      link: { label: 'Подобрать овердрафт', to: `/app/financing?product=overdraft&amount=${cash.recommendedOverdraft}` },
     });
   }
   if (c.transparent.taxArrears > 0) {

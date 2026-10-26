@@ -11,8 +11,9 @@ from app.domain.decision import client_reasons, make_offer, rate_for
 from app.domain.finance import clamp, monthly_payment
 from app.domain.scoring import avg_inflow
 from app.models import Application, ApplicationEvent, User
-from app.schemas.bank import AnalystDecisionIn, AnalystViewOut, QueueItemOut
+from app.schemas.bank import AnalystDecisionIn, AnalystViewOut, ConsentRecordOut, QueueItemOut
 from app.services.applications import assert_status, events, to_out
+from app.services.companies import cash_forecast_out, overdraft_limits
 from app.services.events import aware, fmt_money, now_utc, push_event
 from app.services.pipeline import INITIAL_CHECKS, offer_json, run_scoring, sources_from_snapshot
 from app.services.sources import age_months
@@ -232,14 +233,30 @@ async def view(session: AsyncSession, app_id: uuid.UUID) -> AnalystViewOut:
                 for t in (src.account.turnover if src.account else [])
             ],
         }
+    cash = None
+    if src is not None and src.account is not None:
+        cash = cash_forecast_out(src.account.turnover, src.account.balance, await overdraft_limits(session))
     return AnalystViewOut(
         application=to_out(app),
         scoring=app.scoring,
         sources=sources,
+        cash_forecast=cash,
         discrepancies=disc,
         ai_summary=ai_summary(app, disc),
         events=await events(session, app),
         source_attempts=app.attempts if app.status == "CHECKING" else 0,
+        consents=_consents(app),
+    )
+
+
+def _consents(app: Application) -> ConsentRecordOut:
+    rec = app.consent_record or {}
+    return ConsentRecordOut(
+        given=app.consent_bki and app.consent_personal_data,
+        recorded=bool(rec),
+        version=rec.get("version"),
+        accepted_at=rec.get("acceptedAt"),
+        ip=rec.get("ip"),
     )
 
 

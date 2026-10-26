@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.schemas.application import ApplicationOut, DocCode, EventOut, Status
 from app.schemas.common import CamelModel
-from app.schemas.company import RegistryOut, TurnoverPointOut
+from app.schemas.company import CashForecastOut, RegistryOut, TurnoverPointOut
 
 Grade = Literal["A", "B", "C", "D"]
 
@@ -91,6 +91,16 @@ class QueueItemOut(CamelModel):
     flags: list[str]
 
 
+class ConsentRecordOut(CamelModel):
+    """Как получены согласия на обработку ПД и запрос в БКИ. recorded=False — заявка отправлена до фиксации."""
+
+    given: bool
+    recorded: bool
+    version: str | None = None
+    accepted_at: str | None = None
+    ip: str | None = None
+
+
 class AnalystViewOut(CamelModel):
     application: ApplicationOut
     scoring: ScoringOut | None
@@ -99,6 +109,8 @@ class AnalystViewOut(CamelModel):
     ai_summary: list[str]
     events: list[EventOut]
     source_attempts: int = Field(0, description="Сколько раз подряд не ответил источник на текущем шаге проверки")
+    cash_forecast: CashForecastOut | None = Field(None, description="Прогноз денег на счёте клиента на 3 месяца")
+    consents: ConsentRecordOut | None = Field(None, description="Фиксация согласий при отправке заявки")
 
 
 class AnalystDecisionIn(CamelModel):

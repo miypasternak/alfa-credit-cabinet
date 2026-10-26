@@ -18,6 +18,8 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { StudioPage } from '@/pages/StudioPage';
 import { AuthProvider } from './auth';
+import { TitleManager } from './TitleManager';
+import { BANK, CLIENT } from '@/shared/lib/title';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { BankShell } from './layouts/BankShell';
 import { ClientShell } from './layouts/ClientShell';
@@ -44,6 +46,7 @@ function Root() {
       <TooltipProvider>
         <AuthProvider>
           <ScrollRestoration />
+          <TitleManager />
           <Outlet />
           <Toaster />
         </AuthProvider>
@@ -56,33 +59,33 @@ const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { element: <PublicLayout />, children: [{ path: '/', element: <LandingPage /> }, { path: '/privacy', element: <PrivacyPage /> }] },
-      { path: '/login', element: <LoginPage /> },
-      { path: '/studio', element: <StudioPage /> },
+      { element: <PublicLayout />, children: [{ path: '/', element: <LandingPage /> }, { path: '/privacy', element: <PrivacyPage />, handle: { title: 'Обработка персональных данных' } }] },
+      { path: '/login', element: <LoginPage />, handle: { title: `Вход · ${CLIENT}` } },
+      { path: '/studio', element: <StudioPage />, handle: { title: 'Студия данных' } },
       {
         path: '/app',
         element: <RequireAuth role="client"><ClientShell /></RequireAuth>,
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'financing', element: <FinancingPage /> },
-          { path: 'apply/:id', element: <ApplyWizardPage /> },
-          { path: 'applications', element: <ApplicationsPage /> },
-          { path: 'applications/:id', element: <ApplicationPage /> },
-          { path: 'loans', element: <LoansPage /> },
-          { path: 'loans/:id', element: <LoanPage /> },
-          { path: 'feed', element: <FeedPage /> },
-          { path: 'notifications', element: <NotificationsPage /> },
+          { index: true, element: <DashboardPage />, handle: { title: `Главная · ${CLIENT}` } },
+          { path: 'financing', element: <FinancingPage />, handle: { title: `Подбор финансирования · ${CLIENT}` } },
+          { path: 'apply/:id', element: <ApplyWizardPage />, handle: { title: `Заявка · ${CLIENT}` } },
+          { path: 'applications', element: <ApplicationsPage />, handle: { title: `Заявки · ${CLIENT}` } },
+          { path: 'applications/:id', element: <ApplicationPage />, handle: { title: `Заявка · ${CLIENT}` } },
+          { path: 'loans', element: <LoansPage />, handle: { title: `Кредиты · ${CLIENT}` } },
+          { path: 'loans/:id', element: <LoanPage />, handle: { title: `Кредит · ${CLIENT}` } },
+          { path: 'feed', element: <FeedPage />, handle: { title: `Лента · ${CLIENT}` } },
+          { path: 'notifications', element: <NotificationsPage />, handle: { title: `Уведомления · ${CLIENT}` } },
         ],
       },
       {
         path: '/bank',
         element: <RequireAuth role="analyst"><BankShell /></RequireAuth>,
         children: [
-          { index: true, element: <QueuePage /> },
-          { path: 'applications/:id', element: <ReviewPage /> },
+          { index: true, element: <QueuePage />, handle: { title: `Очередь заявок · ${BANK}` } },
+          { path: 'applications/:id', element: <ReviewPage />, handle: { title: `Заявка · ${BANK}` } },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', element: <NotFoundPage />, handle: { title: 'Страница не найдена' } },
     ],
   },
 ]);

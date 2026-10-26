@@ -3826,6 +3826,28 @@
           }
         }
       }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Метрики для Prometheus",
+        "description": "Счётчики запросов и помощника этого процесса + состояние конвейера из базы. Без персональных данных; наружу через nginx не публикуется.",
+        "operationId": "metrics_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4039,6 +4061,28 @@
             "title": "Sourceattempts",
             "description": "Сколько раз подряд не ответил источник на текущем шаге проверки",
             "default": 0
+          },
+          "cashForecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashForecastOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Прогноз денег на счёте клиента на 3 месяца"
+          },
+          "consents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentRecordOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Фиксация согласий при отправке заявки"
           }
         },
         "type": "object",
@@ -5174,6 +5218,132 @@
         ],
         "title": "Body_upload_api_v1_applications__app_id__documents_post"
       },
+      "CashForecastMonthOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "description": "Месяц прогноза, YYYY-MM-01"
+          },
+          "inflow": {
+            "type": "integer",
+            "title": "Inflow",
+            "description": "Поступления в осторожном сценарии, ₽"
+          },
+          "outflow": {
+            "type": "integer",
+            "title": "Outflow",
+            "description": "Списания, ₽"
+          },
+          "balanceExpected": {
+            "type": "integer",
+            "title": "Balanceexpected",
+            "description": "Остаток на конец месяца, если всё как обычно, ₽"
+          },
+          "balanceLow": {
+            "type": "integer",
+            "title": "Balancelow",
+            "description": "Остаток на конец месяца в осторожном сценарии, ₽"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "inflow",
+          "outflow",
+          "balanceExpected",
+          "balanceLow"
+        ],
+        "title": "CashForecastMonthOut"
+      },
+      "CashForecastOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "thin",
+              "gap",
+              "unknown"
+            ],
+            "title": "Status",
+            "description": "ok — запаса хватает; thin — остаток ниже резерва (двух недель расходов); gap — уходит в минус; unknown — мало истории"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "reserve": {
+            "type": "integer",
+            "title": "Reserve",
+            "description": "Резерв — две недели расходов, ₽"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/CashForecastMonthOut"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "shortfallPct": {
+            "type": "number",
+            "title": "Shortfallpct",
+            "description": "Заложенный недобор поступлений в осторожном сценарии, %"
+          },
+          "worstMonth": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worstmonth"
+          },
+          "worstBalance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worstbalance"
+          },
+          "need": {
+            "type": "integer",
+            "title": "Need",
+            "description": "Сколько не хватает до резерва, ₽"
+          },
+          "recommendedOverdraft": {
+            "type": "integer",
+            "title": "Recommendedoverdraft",
+            "description": "Рекомендованный лимит овердрафта, ₽ (0 — не нужен)"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "balance",
+          "reserve",
+          "months",
+          "shortfallPct",
+          "need",
+          "recommendedOverdraft",
+          "explanation"
+        ],
+        "title": "CashForecastOut",
+        "description": "Прогноз денег на счёте на 3 месяца (docs/scoring.md, «Прогноз кассового разрыва»)."
+      },
       "ChatTurn": {
         "properties": {
           "role": {
@@ -5386,6 +5556,17 @@
               }
             ],
             "title": "Preapprovedunavailablereason"
+          },
+          "cashForecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashForecastOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Прогноз денег на счёте; нет счёта — null"
           }
         },
         "type": "object",
@@ -5618,6 +5799,58 @@
         },
         "type": "object",
         "title": "CompanySpec"
+      },
+      "ConsentRecordOut": {
+        "properties": {
+          "given": {
+            "type": "boolean",
+            "title": "Given"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptedat"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "given",
+          "recorded"
+        ],
+        "title": "ConsentRecordOut",
+        "description": "Как получены согласия на обработку ПД и запрос в БКИ. recorded=False — заявка отправлена до фиксации."
       },
       "Contact": {
         "properties": {

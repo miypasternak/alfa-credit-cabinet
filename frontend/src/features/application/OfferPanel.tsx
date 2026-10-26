@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarClock, Check, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarClock, Check, Info, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApplicationAction, useProducts } from '@/api/hooks';
 import type { Application } from '@/api/types';
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Slider } from '@/shared/ui/slider';
 import { calculateFinancials, floorTo, maxAmountForPayment } from '@/shared/lib/finance';
 import { formatDate, formatMoney, pluralMonths } from '@/shared/lib/format';
+import { GUARANTEE_NOTE, mayNeedGuarantee } from '@/entities/company/legal';
 
 export interface OfferPreview { amount: number; termMonths: number }
 
@@ -86,6 +87,12 @@ export function OfferPanel({ app, onPreview }: { app: Application; onPreview?: (
               Платёж не выше безопасного уровня <b className="text-foreground tnum">{formatMoney(offer.maxMonthlyPayment)}</b> в месяц. Чем длиннее срок — тем больше доступная сумма.
             </p>
           </div>
+        )}
+
+        {mayNeedGuarantee(app.company?.inn, offer.productCode, amount) && (
+          <p className="flex gap-2 rounded-2xl border border-st-progress/30 bg-st-progress-bg p-3 text-sm text-st-progress" role="note">
+            <Info className="mt-0.5 size-4 shrink-0" />{GUARANTEE_NOTE}
+          </p>
         )}
 
         <div className="grid gap-2 rounded-2xl bg-surface p-4 text-sm sm:grid-cols-3">

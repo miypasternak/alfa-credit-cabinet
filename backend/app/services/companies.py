@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiError
+from app.domain.cashflow import forecast_cash
 from app.domain.decision import ProductSpec, limit_at, rate_for
 from app.domain.inn import is_valid_inn
 from app.domain.scoring import avg_inflow, score, trend_pct
@@ -13,7 +14,14 @@ from app.models import User
 from app.repositories.companies import CompanyRepository
 from app.repositories.products import ProductRepository
 from app.schemas.auth import CompanyShortOut
-from app.schemas.company import CompanyOverviewOut, PreApprovedOut, RegistryOut, TurnoverPointOut
+from app.schemas.company import (
+    CashForecastMonthOut,
+    CashForecastOut,
+    CompanyOverviewOut,
+    PreApprovedOut,
+    RegistryOut,
+    TurnoverPointOut,
+)
 from app.services.sources import CompanySources, age_months, fetch_all, scoring_input
 
 NOT_FOUND = ApiError(404, "not_found", "Компания не найдена.")
@@ -86,6 +94,27 @@ def compute_pre_approved(src: CompanySources, spec: ProductSpec) -> tuple[PreApp
     return None, "Текущие платежи по кредитам не оставляют запаса для нового регулярного платежа"
 
 
+async def overdraft_limits(session: AsyncSession) -> tuple[int, int]:
+    od = await ProductRepository(session).get("overdraft")
+    return (od.min_amount, od.max_amount) if od else (100_000, 10_000_000)
+
+
+def cash_forecast_out(turnover, balance: int, limits: tuple[int, int]) -> CashForecastOut:
+    f = forecast_cash(turnover, balance, overdraft_min=limits[0], overdraft_max=limits[1])
+    return CashForecastOut(
+        status=f.status,
+        balance=f.balance,
+        reserve=f.reserve,
+        months=[CashForecastMonthOut(**m.__dict__) for m in f.months],
+        shortfall_pct=f.shortfall_pct,
+        worst_month=f.worst_month,
+        worst_balance=f.worst_balance,
+        need=f.need,
+        recommended_overdraft=f.recommended_overdraft,
+        explanation=f.explanation,
+    )
+
+
 async def overview(
     session: AsyncSession, client: SourcesClient, user: User, company_id: uuid.UUID
 ) -> CompanyOverviewOut:
@@ -123,4 +152,7 @@ async def overview(
         turnover_trend_pct=round(trend_pct(turnover), 1),
         pre_approved=pre_approved,
         pre_approved_unavailable_reason=reason,
+        cash_forecast=cash_forecast_out(turnover, src.account.balance, await overdraft_limits(session))
+        if src.account
+        else None,
     )

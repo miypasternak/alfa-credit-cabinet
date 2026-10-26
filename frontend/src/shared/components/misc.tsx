@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import type { ReactNode } from 'react';
 import { AlertTriangle, Building2, Info, Landmark, FileText, UserRound } from 'lucide-react';
 import type { DataSource } from '@/api/types';
@@ -26,8 +27,8 @@ const SOURCE: Record<DataSource, { label: string; icon: typeof Building2; tip: s
   document: { label: 'из документа', icon: FileText, tip: 'Распознано из загруженного документа' },
 };
 
-export function SourceBadge({ source, className }: { source: DataSource; className?: string }) {
-  const s = SOURCE[source];
+export function SourceBadge({ source, className, label }: { source: DataSource; className?: string; label?: string }) {
+  const s = { ...SOURCE[source], ...(label ? { label } : {}) };
   return (
     <Tooltip content={s.tip}>
       <span className={cn('inline-flex cursor-help items-center gap-1 rounded-full bg-st-progress-bg px-2 py-0.5 text-[11px] font-semibold text-st-progress', source === 'client' && 'bg-muted text-muted-foreground', className)}>
@@ -59,17 +60,32 @@ export function EmptyState({ icon, title, description, action, className }: { ic
   );
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/**
+ * Ошибка загрузки. `back` — куда вернуться, если записи нет (404: чужая, удалённая или от другого пользователя):
+ * тогда вместо бесполезного «Повторить» — переход к списку.
+ */
+export function ErrorState({ error, onRetry, back }: { error: unknown; onRetry?: () => void; back?: { to: string; label: string } }) {
+  const notFound = (error as { status?: number })?.status === 404;
   return (
     <div className="flex flex-col items-center rounded-2xl border bg-st-negative-bg/50 px-6 py-10 text-center">
       <AlertTriangle className="mb-2 size-6 text-st-negative" />
-      <p className="font-semibold">Не удалось загрузить данные</p>
-      <p className="mt-1 text-sm text-muted-foreground">{(error as Error)?.message}</p>
-      {onRetry && (
-        <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
-          Повторить
-        </Button>
-      )}
+      <p className="font-semibold">{notFound ? 'Ничего не нашли' : 'Не удалось загрузить данные'}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {(error as Error)?.message}
+        {notFound && ' Возможно, она удалена или открыта под другим пользователем.'}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {back && (notFound || !onRetry) && (
+          <Button asChild size="sm">
+            <Link to={back.to}>{back.label}</Link>
+          </Button>
+        )}
+        {onRetry && !notFound && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Повторить
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

@@ -126,6 +126,24 @@ export interface CompanyOverview {
   turnoverTrendPct: number;
   preApproved: { amount: number; productCode: ProductCode; termMonths: number; basis: string } | null;
   preApprovedUnavailableReason?: string;
+  /** прогноз денег на счёте на 3 месяца; null — нет счёта в банке */
+  cashForecast?: CashForecast | null;
+}
+
+/** Прогноз денег на счёте (docs/scoring.md, «Прогноз кассового разрыва») */
+export interface CashForecast {
+  /** ok — запаса хватает; thin — остаток ниже резерва; gap — уходит в минус; unknown — мало истории */
+  status: 'ok' | 'thin' | 'gap' | 'unknown';
+  balance: number;
+  /** резерв — две недели расходов */
+  reserve: number;
+  months: { month: string; inflow: number; outflow: number; balanceExpected: number; balanceLow: number }[];
+  shortfallPct: number;
+  worstMonth: string | null;
+  worstBalance: number | null;
+  need: number;
+  recommendedOverdraft: number;
+  explanation: string[];
 }
 
 // ---------------------------------------------------------------- Заявки
@@ -519,6 +537,19 @@ export interface AnalystView {
   events: ApplicationEvent[];
   /** сколько раз подряд не ответил источник на текущем шаге проверки */
   sourceAttempts?: number;
+  /** прогноз денег на счёте клиента */
+  cashForecast?: CashForecast | null;
+  /** фиксация согласий при отправке (152-ФЗ): редакция текста, время, адрес */
+  consents?: ConsentRecord | null;
+}
+
+export interface ConsentRecord {
+  given: boolean;
+  /** false — заявка отправлена до того, как банк начал вести журнал согласий */
+  recorded: boolean;
+  version?: string | null;
+  acceptedAt?: string | null;
+  ip?: string | null;
 }
 
 export type AnalystAction = 'approve' | 'counter' | 'request_info' | 'reject';

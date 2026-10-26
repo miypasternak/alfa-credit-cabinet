@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { formatDate, formatMoney, formatMoneyShort } from '@/shared/lib/format';
+import { CashForecastCard } from '@/features/company/CashForecastCard';
 
 function greeting() {
   const h = new Date().getHours();
@@ -113,7 +114,7 @@ export function DashboardPage() {
                       </div>
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${ov.turnoverTrendPct >= 0 ? 'bg-st-success-bg text-st-success' : 'bg-st-negative-bg text-st-negative'}`}>
                         {ov.turnoverTrendPct >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
-                        {ov.turnoverTrendPct > 0 ? '+' : ''}{ov.turnoverTrendPct}% за квартал
+                        {ov.turnoverTrendPct > 0 ? '+' : ''}{ov.turnoverTrendPct.toLocaleString('ru-RU')}% за квартал
                       </span>
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">Поступления по месяцам · в среднем {formatMoneyShort(ov.avgMonthlyInflow)}</p>
@@ -123,6 +124,8 @@ export function DashboardPage() {
               </CardContent>
             </Card>
           </div>
+
+          {ov?.cashForecast && ov.cashForecast.status !== 'unknown' && <CashForecastCard forecast={ov.cashForecast} />}
 
           <section>
             <div className="mb-3 flex items-center justify-between">

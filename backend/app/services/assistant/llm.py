@@ -22,6 +22,7 @@ from dataclasses import dataclass
 import httpx
 
 from app.core.config import get_settings
+from app.core.metrics import observe_llm
 from app.services.assistant.guard import check_output
 
 log = logging.getLogger(__name__)
@@ -121,6 +122,7 @@ class LlmClient:
     def _done(self, started: float, text: str | None, reason: FallbackReason | None) -> LlmResult:
         latency = int((time.monotonic() - started) * 1000)
         self.stats = LlmStats(time.time(), text is not None, latency, reason)
+        observe_llm(latency, reason)
         return LlmResult(text, latency, reason)
 
     async def _complete(self, messages: list[dict], max_tokens: int) -> str:

@@ -1,17 +1,22 @@
 # Backend — кредитный кабинет МСБ (FastAPI)
 
-Реализованные модули:
+Все модули реализованы; фронтенд в Docker работает только через этот API (`VITE_API_MODE=http`).
 
-| Модуль | Эндпоинты | Статус |
+| Модуль | Эндпоинты | Где в коде |
 |---|---|---|
-| 1. Авторизация | `/auth/login`, `/auth/me`, `/auth/logout` | ✅ |
-| 2. Каталог и данные компании | `/products`, `/products/recommend`, `/companies/lookup`, `/companies/{id}/overview` | ✅ |
-| Интеграции (внешние системы) | сервис `mock_services` + клиент `app/integrations` | ✅ |
-| Скоринг и кредитная политика | `app/domain` (используется в обзоре компании, дальше — в конвейере) | ✅ |
-| 3. Заявки и конвейер | `/applications/*` | следующий шаг |
+| 1. Авторизация и роли | `/auth/login`, `/auth/me`, `/auth/logout` (отзыв всех входов) | `services/auth.py`, `api/deps.py` |
+| 2. Каталог, подбор, данные компании | `/products`, `/products/recommend`, `/companies/lookup`, `/companies/{id}/overview` | `services/catalog.py`, `services/companies.py` |
+| Внешние системы | имитатор `mock_services` (ЕГРЮЛ/ЕГРИП, БКИ, ФНС, АБС, OCR) + клиент с таймаутами, повторами и кэшем | `integrations/`, `mock_services/` |
+| Скоринг и кредитная политика | балльная модель по факторам, грейд, безопасный платёж, решение | `domain/scoring.py`, `domain/decision.py` |
+| 3. Заявки и конвейер | `/applications/*`: черновик, отправка, документы, предложение, подпись, выдача; worker | `services/applications.py`, `services/pipeline.py`, `worker.py` |
+| Кредиты и уведомления | `/loans`, `/notifications` | `services/loans.py`, `services/notifications.py` |
+| Кабинет аналитика | `/bank/*`: очередь, карточка, решения, редакция ленты | `services/bank.py` |
+| 4. Лента и помощник | `/feed`, `/assistant/*` (правила + LLM с защитой) | `services/feed.py`, `services/assistant/` |
+| Демо и студия данных | `/demo/*`, `/studio/*` | `services/demo.py`, `services/studio.py` |
 
-Регистрации нет — пользователи и их компании загружаются в БД сидом (`python -m app.seed`).
-Остальные модули пока отвечает мок фронтенда — см. «Гибридный режим».
+Регистрации нет — клиент банка уже существует: пользователи и компании загружаются сидом (`python -m app.seed`)
+или создаются в студии данных. Миграции — `alembic/versions` (0001–0011). Ниже — пошаговый журнал сборки: как проект
+собирался с нуля и почему так; актуальное описание API — `docs/api-contract.md` и Swagger.
 
 Стек: Python 3.13 · FastAPI · Pydantic v2 · SQLAlchemy 2 (async) + asyncpg · Alembic · PostgreSQL 16 · PyJWT · argon2 (pwdlib) · uv · pytest · ruff.
 
@@ -50,7 +55,7 @@ app/
   seed/               демо-пользователи и компании (идемпотентно)
 mock_services/        отдельный сервис-имитатор ЕГРЮЛ, БКИ, ФНС и АБС (свой формат ответов)
 alembic/              миграции: 0001 — авторизация, 0002 — справочник продуктов
-tests/                52 теста
+tests/                автотесты (pytest): API, конвейер, скоринг, безопасность, помощник
 ```
 
 ### Шаг 3. Модель данных
@@ -276,13 +281,27 @@ ASSISTANT_LLM_BASE_URL=http://localhost:11434/v1 uv run uvicorn app.main:app --r
   Цифры по-прежнему проверяет `grounded()`.
 * Лимиты: 20 вопросов в минуту и 200 в сутки (`ASSISTANT_RATE_PER_DAY`); тот же вопрос подряд в течение 10 минут — тот же
   ответ из переписки, модель повторно не вызывается.
-* Эталонный набор — 77 вопросов (`services/assistant/eval_set.yaml`: со скриншотов тестирования, вежливые фразы, подбор,
+* Эталонный набор — 79 вопросов (`services/assistant/eval_set.yaml`: со скриншотов тестирования, вежливые фразы, подбор,
   термины, страницы заявки, 21 «вредный» вопрос). Автотест проверяет правила и защиту; прогон на модели:
   ```bash
   docker compose exec backend python -m app.assistant_eval           # все вопросы с моделью из .env
   docker compose exec backend python -m app.assistant_eval --only S1,X4
   ```
   В конце — сколько ответила модель, сколько отклонила проверка, время ответа и сколько «вредных» вопросов остановлено.
+
+### Шаг 39. Метрики и лимиты помощника в базе (миграция `0011`)
+* `GET /metrics` (`app/core/metrics.py`, prometheus-client): запросы и время по шаблону маршрута, вызовы модели помощника,
+  заявки по статусам, ожидание у специалиста, повторы к источникам, время до решения — список в `docs/architecture.md`.
+* Лимиты помощника (`RateLimiter`) — таблица `rate_counters`, счётчик увеличивается одной командой
+  `INSERT … ON CONFLICT DO UPDATE … RETURNING`: общий для всех процессов API, переживает перезапуск.
+
+### Шаг 38. Фиксация согласий (миграция `0010`)
+* При отправке заявки в `applications.consent_record` пишутся редакция текста (`CONSENT_VERSION`, как на `/privacy`),
+  время и IP-адрес (последнее значение `X-Forwarded-For` от nginx). Аналитик видит запись в `AnalystView.consents`.
+
+### Шаг 37. Прогноз кассового разрыва
+* `app/domain/cashflow.py` — прогноз денег на счёте на 3 месяца (осторожный сценарий, резерв на две недели расходов,
+  размер овердрафта); `overview.cashForecast`, `AnalystView.cashForecast`, карточка ленты `tip-cash-*`. Подробно — `docs/scoring.md`, раздел 3.
 
 ### Шаг 34. Переписка с помощником на сервере (миграция `0009`)
 * Таблица `assistant_messages`: одна переписка на пару «пользователь + компания», не больше 50 сообщений (`ASSISTANT_HISTORY_LIMIT`)

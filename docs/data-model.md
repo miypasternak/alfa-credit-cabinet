@@ -3,6 +3,10 @@
 PostgreSQL 16, схема создаётся миграциями Alembic (`backend/alembic/versions`, 0001–0009). Модели SQLAlchemy — `backend/app/models`.
 Все данные синтетические. Деньги хранятся в рублях целыми числами, ставки — в процентах годовых.
 
+![Модель данных](img/data-model.svg)
+
+<details><summary>Исходник схемы (Mermaid) — правьте его и перерисуйте: <code>npx @mermaid-js/mermaid-cli -i … -o img/data-model.svg</code></summary>
+
 ```mermaid
 erDiagram
     users ||--o{ company_members : "представляет"
@@ -22,6 +26,8 @@ erDiagram
     companies ||--o{ assistant_messages : ""
 ```
 
+</details>
+
 ## Таблицы
 
 | Таблица | Назначение | Ключевые поля |
@@ -40,6 +46,7 @@ erDiagram
 | `feed_news` | Материалы ленты с таргетингом | `category`, `okved` / `segments` / `regions` / `products` / `purposes` (пусто — для всех), `is_active` |
 | `feed_hidden` | Скрытые пользователем карточки ленты | `user_id`, `item_id` |
 | `assistant_messages` | Переписка клиента с помощником — одна на пару «пользователь + компания», не больше 50 сообщений и не старше 30 дней | `role` (user / assistant), `content`, `mode` (llm / rules), `fallback_reason`, `recommendation` (карточка продукта), `suggestions`, `application_id` |
+| `rate_counters` | Лимиты помощника: счётчик вопросов в окне (минута, сутки) — общий для всех процессов API | `key` (вид окна + пользователь), `window_start`, `count` |
 | `synthetic_clients` | Клиенты, созданные в студии данных | `company_id`, `user_id`, `inn`, `spec` (исходная спецификация для изменения и экспорта) |
 
 ## Заявка (`applications`)
@@ -47,7 +54,7 @@ erDiagram
 | Группа | Поля | Зачем |
 |---|---|---|
 | Параметры | `product_code`, `amount`, `term_months`, `purpose`, `purpose_text` | что и на сколько нужно; после принятия условий — принятые сумма и срок (исходный запрос — в `offer.requestedAmount` / `requestedTermMonths`) |
-| Анкета (снимки JSON) | `company_data`, `company_confirmed`, `financials`, `contact`, `consent_bki`, `consent_personal_data` | данные заполнены из ЕГРЮЛ и оборотов, клиент только подтверждает |
+| Анкета (снимки JSON) | `company_data`, `company_confirmed`, `financials`, `contact`, `consent_bki`, `consent_personal_data`, `consent_record` (редакция текста, время, IP при отправке) | данные заполнены из ЕГРЮЛ и оборотов, клиент только подтверждает |
 | Статус | `status` (14 значений, CHECK), `version` | `version` — оптимистическая блокировка: решение по устаревшей версии отклоняется (409) |
 | Отправка | `submitted_at`, `idempotency_key` (уникальный) | повторная отправка с тем же ключом не создаёт дубль |
 | Конвейер | `pipeline_stage`, `next_run_at`, `attempts`, `sources_fetched`, `docs_provided` | состояние фонового процесса хранится в БД — переживает перезапуск; индекс `(pipeline_stage, next_run_at)` |

@@ -347,6 +347,13 @@ await pub.locator('button[aria-label="Наверх"]').click(); await pub.waitFo
 await pub.getByRole('link', { name: 'Обработка персональных данных' }).click();
 await pub.getByRole('heading', { name: 'Обработка персональных данных', level: 1 }).waitFor();
 log('scroll-to-top and /privacy ok');
+// заголовок вкладки меняется при переходе со страницы персональных данных в кабинет
+const tt = await t.newPage(); watch(tt, 'titles');
+await tt.goto(BASE + '/login?as=coffee@demo.ru'); await tt.waitForURL(/\/app/); await tt.goto(BASE + '/privacy');
+const privTitle = await tt.title();
+await tt.getByRole('link', { name: /В кабинет/ }).click(); await tt.waitForURL(/\/app/); await tt.waitForTimeout(500);
+if ((await tt.title()) === privTitle) throw new Error('title did not change after leaving /privacy');
+log('titles:', privTitle, '→', await tt.title());
 await t.close();
 
 log('coffee feed top:', coffeeFeed.slice(0, 4));

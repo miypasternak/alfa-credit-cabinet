@@ -3,6 +3,10 @@
 Переходы реализованы в FastAPI (`backend/app/services/applications.py`, `pipeline.py`, `bank.py`); тексты статусов для клиента —
 `frontend/src/entities/application/statusMeta.ts`. Недопустимый переход — `409 invalid_transition`.
 
+![Диаграмма состояний заявки](img/state-diagram.svg)
+
+<details><summary>Исходник схемы (Mermaid) — правьте его и перерисуйте: <code>npx @mermaid-js/mermaid-cli -i … -o img/state-diagram.svg</code></summary>
+
 ```mermaid
 stateDiagram-v2
     [*] --> DRAFT: клиент создаёт черновик
@@ -34,6 +38,8 @@ stateDiagram-v2
     CLOSED --> [*]
     CANCELLED --> [*]
 ```
+
+</details>
 
 Отменённую (`CANCELLED`) или закрытую (`CLOSED`) заявку клиент может удалить из своего списка — статус не меняется,
 ставится `archived_at` (мягкое удаление, у банка заявка остаётся).

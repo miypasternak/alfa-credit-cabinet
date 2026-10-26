@@ -73,3 +73,14 @@ def client_info(request: Request) -> ClientInfo:
     fwd = request.headers.get("X-Forwarded-For")
     ip = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else None)
     return ClientInfo(ip=ip, user_agent=request.headers.get("User-Agent"))
+
+
+def client_ip(request: Request) -> str | None:
+    """Адрес клиента для журнала согласий. За nginx — последний адрес в X-Forwarded-For: его дописал наш nginx,
+    а всё, что левее, мог прислать сам клиент. Без прокси — адрес соединения."""
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        last = forwarded.split(",")[-1].strip()
+        if last:
+            return last[:45]
+    return request.client.host if request.client else None

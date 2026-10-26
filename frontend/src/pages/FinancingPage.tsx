@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ArrowLeft, ArrowRight, Banknote, CalendarClock, Check, Factory, HandCoins, Loader2, Package, Receipt, Sparkles, Store, Truck, Wrench } from 'lucide-react';
-import { useProducts, useRecommend } from '@/api/hooks';
+import { ArrowLeft, ArrowRight, Banknote, CalendarClock, Check, Factory, HandCoins, Loader2, Package, Receipt, Sparkles, Store, TrendingDown, Truck, Wrench } from 'lucide-react';
+import { useOverview, useProducts, useRecommend } from '@/api/hooks';
 import type { Product, ProductCode, Purpose, Recommendation } from '@/api/types';
 import { useCompany } from '@/app/auth';
 import { useStartApplication } from '@/app/useStartApplication';
@@ -89,6 +89,7 @@ function Wizard() {
   const [urgency, setUrgency] = useState<'today' | 'week' | 'month'>('week');
   const rec = useRecommend();
   const { open } = useAssistantPanel();
+  const cash = useOverview(company?.id).data?.cashForecast;
 
   if (rec.data) return <RecommendationCard rec={rec.data} onRestart={() => { rec.reset(); setStep(1); }} />;
 
@@ -131,6 +132,12 @@ function Wizard() {
               <p className="text-sm text-muted-foreground">Примерно — точную сумму можно поменять позже</p>
             </div>
             <div className="max-w-sm"><MoneyInput value={amount} max={100_000_000} onChange={setAmount} aria-label="Сумма" /></div>
+            {purpose === 'cash_gap' && cash && cash.recommendedOverdraft > 0 && (
+              <button type="button" onClick={() => setAmount(cash.recommendedOverdraft)} className="flex w-full max-w-md cursor-pointer items-start gap-2 rounded-2xl border border-st-progress/30 bg-st-progress-bg p-3 text-left text-sm text-st-progress hover:border-st-progress/60">
+                <TrendingDown className="mt-0.5 size-4 shrink-0" />
+                <span>По прогнозу вашего счёта до резерва в две недели расходов не хватает {formatMoney(cash.need)}. <b>Подставить {formatMoney(cash.recommendedOverdraft)}</b></span>
+              </button>
+            )}
             <div className="flex flex-wrap gap-2">
               {[500_000, 1_000_000, 3_000_000, 10_000_000, 25_000_000].map((v) => (
                 <button key={v} type="button" onClick={() => setAmount(v)} className={cn('rounded-full border px-3.5 py-1.5 text-sm cursor-pointer hover:bg-muted', amount === v && 'border-foreground bg-foreground text-background hover:bg-foreground')}>

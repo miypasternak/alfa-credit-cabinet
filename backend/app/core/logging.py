@@ -12,6 +12,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.core.metrics import observe_request
+
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
 _EMAIL = re.compile(r"([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*(@[A-Za-z0-9.-]+)")
@@ -72,6 +74,9 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
             response.headers["X-Request-ID"] = rid
+            route = request.scope.get("route")
+            # шаблон маршрута (/api/v1/applications/{app_id}), а не путь — иначе метрика разрастётся по id
+            observe_request(request.method, getattr(route, "path", "unmatched"), response.status_code, start)
             logging.getLogger("access").info(
                 "request",
                 extra={

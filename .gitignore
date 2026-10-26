@@ -34,3 +34,12 @@ Thumbs.db
 
 # Загруженные документы (локальный запуск)
 backend/data/
+
+# Артефакты проверок
+frontend/e2e/shots/
+frontend/test-results/
+frontend/playwright-report/
+.ruff_cache/
+.mypy_cache/
+*.log
+backend/requirements.audit.txt

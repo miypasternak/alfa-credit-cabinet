@@ -85,6 +85,17 @@ Say 'Docker работает.'
 
 if (-not (Test-Path $EnvPath)) { Copy-Item (Join-Path $PSScriptRoot '.env.example') $EnvPath; Say 'Создан файл .env из .env.example.' }
 
+# --- свой случайный секрет подписи входов: учебный из .env.example одинаков у всех, по нему можно подделать вход
+$curSecret = ((Read-EnvLines) | Where-Object { $_ -match '^JWT_SECRET=' } | Select-Object -Last 1)
+if ($curSecret) { $curSecret = $curSecret.Substring('JWT_SECRET='.Length) }
+if (-not $curSecret -or @('local-dev-secret-please-change-0123456789abcdef', 'change-me-to-a-long-random-string-at-least-32-chars') -contains $curSecret) {
+  $bytes = New-Object byte[] 32
+  $rng = New-Object System.Security.Cryptography.RNGCryptoServiceProvider
+  $rng.GetBytes($bytes); $rng.Dispose()
+  Set-EnvVar 'JWT_SECRET' (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+  Say 'Создан случайный секрет подписи входов (JWT_SECRET в .env).'
+}
+
 if ($Ai -eq '') {
   Say ''
   Say 'ИИ-помощник необязателен: без него помощник отвечает по правилам, всё остальное работает так же.'

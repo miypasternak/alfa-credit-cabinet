@@ -13,6 +13,7 @@ import { Progress } from '@/shared/ui/progress';
 import { Tooltip } from '@/shared/ui/tooltip';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { formatDate, formatDateTime, formatMoney, pluralMonths } from '@/shared/lib/format';
+import { CLIENT, useDocumentTitle } from '@/shared/lib/title';
 
 export function LoansPage() {
   const company = useCompany();
@@ -53,9 +54,10 @@ export function LoansPage() {
 export function LoanPage() {
   const { id = '' } = useParams();
   const { data: l, isLoading, error, refetch } = useLoan(id);
+  useDocumentTitle(l && `Кредит ${l.contractNumber} · ${CLIENT}`);
   const [now] = useState(() => Date.now());
   if (isLoading) return <PageSkeleton />;
-  if (error || !l) return <ErrorState error={error} onRetry={refetch} />;
+  if (error || !l) return <ErrorState error={error} onRetry={refetch} back={{ to: '/app/loans', label: 'К списку кредитов' }} />;
   return (
     <div className="space-y-5">
       <PageHeader

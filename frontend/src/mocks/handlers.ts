@@ -34,6 +34,8 @@ import { findProduct, PRODUCTS } from './data/products';
 import { clientReasons, counterAmountAt, limitAt, makeOffer, rateFor } from './engine/decision';
 import { avgInflow, score, trendPct } from './engine/scoring';
 import { maskPii } from './assistantPlus';
+import { forecastCash } from '@/shared/lib/cashflow';
+import { PD_VERSION } from '@/entities/privacy/consents';
 import { DEBT_TOO_BIG, LIMITS, REVENUE_TOO_BIG } from '@/shared/lib/limits';
 import { ageMonthsOf, INITIAL_CHECKS, LONG_OUTAGE_AFTER, scoringInputFor, runScoring, scheduleDisbursement, startPipeline, tick } from './pipeline';
 
@@ -137,7 +139,7 @@ function allowedActions(a: DbApplication): ClientAction[] {
 
 function toDto(a: DbApplication): Application {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { pipeline, scoring, createdBy, idempotencyKey, signature, archivedAt, ...rest } = a;
+  const { pipeline, scoring, createdBy, idempotencyKey, signature, archivedAt, consentRecord, ...rest } = a;
   const etaNote = a.status === 'CHECKING' && pipeline.stage === 'bki' && pipeline.bkiAttempts > LONG_OUTAGE_AFTER ? 'зависит от бюро' : null;
   return { ...rest, etaNote, allowedActions: allowedActions(a) };
 }
@@ -183,6 +185,7 @@ function overview(c: PersonaCompany, position: string): CompanyOverview {
     turnoverTrendPct: +trendPct(c.turnover).toFixed(1),
     preApproved,
     preApprovedUnavailableReason: reason,
+    cashForecast: c.turnover.length ? forecastCash(c.turnover, c.accountBalance) : null,
   };
 }
 
@@ -265,6 +268,12 @@ function analystView(db: Db, app: DbApplication): AnalystView {
     aiSummary: aiSummary(app, c, disc),
     events: db.events.filter((e) => e.applicationId === app.id).sort((a, b) => +new Date(a.at) - +new Date(b.at)),
     sourceAttempts: app.status === 'CHECKING' ? app.pipeline.bkiAttempts : 0,
+    cashForecast: c.turnover.length ? forecastCash(c.turnover, c.accountBalance) : null,
+    consents: {
+      given: app.consentBki && app.consentPersonalData,
+      recorded: !!app.consentRecord,
+      ...(app.consentRecord ?? {}),
+    },
   };
 }
 
@@ -476,6 +485,8 @@ route('POST', '/applications/:id/submit', ({ req, params, db }) => {
   app.idempotencyKey = key;
   app.status = 'SUBMITTED';
   app.submittedAt = new Date(now).toISOString();
+  // демо-режим без сервера: адрес браузеру неизвестен — его фиксирует только настоящий API
+  app.consentRecord = { version: PD_VERSION, acceptedAt: app.submittedAt, ip: null };
   app.updatedAt = app.submittedAt;
   app.version += 1;
   startPipeline(db, app, now);

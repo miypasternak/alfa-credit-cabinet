@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, FlaskConical, Loader2, LogIn } from 'lucide-reac
 import { toast } from 'sonner';
 import type { Session } from '@/api/types';
 import { useAuth } from '@/app/auth';
+import { safeNext } from '@/app/authRedirect';
 import { intentStorage } from '@/app/intent';
 import { api } from '@/api/client';
 import type { Application } from '@/api/types';
@@ -32,7 +33,7 @@ export function LoginPage() {
       const app = await api.post<Application>('/applications', { companyId: s.companies[0].id, ...intent });
       return navigate(`/app/apply/${app.id}`, { replace: true });
     }
-    navigate(params.get('next') ?? '/app', { replace: true });
+    navigate(safeNext(params.get('next'), s.user.id), { replace: true });
   };
 
   const doLogin = async (e: string, p: string) => {

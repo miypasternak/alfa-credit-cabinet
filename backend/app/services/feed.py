@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiError
+from app.domain.cashflow import forecast_cash
 from app.domain.scoring import avg_inflow, trend_pct
 from app.domain.status_meta import STATUS_META, day_month, fmt_money
 from app.integrations.client import IntegrationError, SourcesClient
@@ -112,6 +113,29 @@ async def _source_tips(
                 "берёте транши, когда нужно, проценты — только на использованное.",
                 reason="По оборотам вашего расчётного счёта",
                 link={"label": "Рассчитать", "to": "/app/financing?product=credit_line"},
+            )
+        )
+    cash = forecast_cash(turnover, account.balance) if account else None
+    if cash is not None and cash.status in ("thin", "gap"):
+        gap = cash.status == "gap"
+        items.append(
+            _item(
+                id=f"tip-cash-{company.id}",
+                kind="tip",
+                category="Для вас",
+                score=82 if gap else 72,
+                published_at=now - timedelta(hours=2),
+                title="Возможен кассовый разрыв в ближайшие 3 месяца"
+                if gap
+                else "Запас денег на счёте меньше двух недель расходов",
+                body=f"По оборотам счёта остаток может опуститься до {fmt_money(cash.worst_balance or 0)}"
+                f" при резерве {fmt_money(cash.reserve)}. Овердрафт на {fmt_money(cash.recommended_overdraft)} "
+                "закроет нехватку: деньги берутся автоматически, проценты — только за дни пользования.",
+                reason="Прогноз по оборотам вашего расчётного счёта",
+                link={
+                    "label": "Подобрать овердрафт",
+                    "to": f"/app/financing?product=overdraft&amount={cash.recommended_overdraft}",
+                },
             )
         )
     if transparent.tax_arrears > 0:

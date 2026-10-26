@@ -186,3 +186,33 @@ async def test_demo_reset(client, sources):
     ).json()
     assert [x["number"] for x in apps] == ["1041"]  # осталась только демо-заявка с выданным кредитом
     assert (await client.get("/api/v1/demo/settings")).json() == {"bkiDown": False, "speed": 1}
+
+
+async def test_consents_recorded_on_submit(client, sources):
+    """152-ФЗ: при отправке фиксируются редакция текста, время и адрес; адрес — тот, что дописал наш nginx."""
+    h = await auth(client, "coffee")
+    app = await draft(client, h, "coffee", "working_capital", 500_000, 12)
+    await client.patch(
+        f"/api/v1/applications/{app['id']}",
+        headers=h,
+        json={"companyConfirmed": True, "consentBki": True, "consentPersonalData": True},
+    )
+    r = await client.post(
+        f"/api/v1/applications/{app['id']}/submit",
+        headers={**h, "Idempotency-Key": "consent-1", "X-Forwarded-For": "6.6.6.6, 10.0.0.7"},
+    )
+    assert r.status_code == 200, r.text
+    view = (await client.get(f"{BANK}/applications/{app['id']}", headers=await auth(client, "analyst"))).json()
+    c = view["consents"]
+    assert c["given"] and c["recorded"] and c["version"] == "25.10.2026" and c["ip"] == "10.0.0.7"
+    assert c["acceptedAt"].startswith(r.json()["submittedAt"][:16])
+
+
+async def test_seeded_application_without_consent_journal(client, sources):
+    async with get_sessionmaker()() as session:
+        await seed_demo_applications(session)
+    await drain(sources)
+    a = await auth(client, "analyst")
+    queue = (await client.get(f"{BANK}/queue", headers=a)).json()
+    view = (await client.get(f"{BANK}/applications/{queue[0]['id']}", headers=a)).json()
+    assert view["consents"]["given"] and not view["consents"]["recorded"]

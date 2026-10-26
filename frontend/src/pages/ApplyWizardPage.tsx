@@ -23,6 +23,8 @@ import { calculateFinancials, clamp } from '@/shared/lib/finance';
 import { formatDate, formatMoney, formatMoneyShort, pluralMonths } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { PURPOSE_LABELS } from '@/entities/product/labels';
+import { CLIENT, useDocumentTitle } from '@/shared/lib/title';
+import { isEntrepreneur, legalLabels } from '@/entities/company/legal';
 
 const STEPS = ['Параметры', 'Компания', 'Финансы', 'Проверка'];
 
@@ -89,9 +91,10 @@ const FIELD_STEP: Record<string, number> = {
 export function ApplyWizardPage() {
   const { id = '' } = useParams();
   const { data: app, error, isLoading, refetch } = useApplication(id);
+  useDocumentTitle(app && `Заявка №${app.number} — заполнение · ${CLIENT}`);
   const { data: products } = useProducts();
   if (isLoading || !products) return <PageSkeleton />;
-  if (error || !app) return <ErrorState error={error} onRetry={refetch} />;
+  if (error || !app) return <ErrorState error={error} onRetry={refetch} back={{ to: '/app/applications', label: 'К списку заявок' }} />;
   if (app.status !== 'DRAFT') return <Navigate to={`/app/applications/${app.id}`} replace />;
   return <Wizard app={app} products={products} />;
 }
@@ -123,6 +126,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
   const submitting = useRef(false);
   const idemKey = useRef<string>(sessionStorageKey(app.id));
   const product = products.find((p) => p.code === form.productCode) ?? products[0];
+  const L = legalLabels(isEntrepreneur(app.company?.inn));
   const bankRevenue = useRef(app.financials?.monthlyRevenueSource === 'bank' ? app.financials.monthlyRevenue : null).current;
   const fin = useMemo(() => calculateFinancials(form.amount, form.termMonths, product.rateFrom), [form.amount, form.termMonths, product.rateFrom]);
 
@@ -292,15 +296,15 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                   {[
                     ['Наименование', app.company.name],
                     ['ИНН', app.company.inn],
-                    ['ОГРН', app.company.ogrn],
-                    ['Руководитель', app.company.director],
+                    [L.regNumber, app.company.ogrn],
+                    [L.head, app.company.director],
                     ['Основной ОКВЭД', `${app.company.okved} — ${app.company.okvedName}`],
-                    ['Юридический адрес', app.company.address],
+                    [L.address, app.company.address],
                     ['Дата регистрации', formatDate(app.company.registeredAt)],
                   ].map(([k, v]) => (
                     <div key={k} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm text-muted-foreground">{k}</span>
-                      <span className="flex items-center gap-2 text-sm font-medium sm:text-right">{v}<SourceBadge source="egrul" /></span>
+                      <span className="flex items-center gap-2 text-sm font-medium sm:text-right">{v}<SourceBadge source="egrul" label={`из ${L.registry}`} /></span>
                     </div>
                   ))}
                 </div>
@@ -363,7 +367,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                     <Checkbox checked={form.consentBki} onCheckedChange={(v) => update({ consentBki: v === true })} className="mt-0.5" aria-invalid={!!errors.consentBki} />
                     <span className="text-sm">
                       <span className="font-semibold">Согласие на запрос кредитной истории</span>
-                      <span className="block text-muted-foreground">Банк увидит, как компания платила по другим кредитам. Без этого решение принять нельзя. Согласие действует 6 месяцев.</span>
+                      <span className="block text-muted-foreground">{L.bkiConsent}</span>
                       <ConsentLink id="bki" />
                       {errors.consentBki && <span className="mt-1 block text-xs text-st-negative">{errors.consentBki}</span>}
                     </span>
@@ -408,7 +412,7 @@ function Wizard({ app, products }: { app: Application; products: Product[] }) {
                   <ShieldCheck />
                   <div>
                     <AlertTitle>Что произойдёт дальше</AlertTitle>
-                    <AlertDescription>Проверим данные в ЕГРЮЛ, обороты и кредитную историю, затем подготовим решение. Вы увидите каждый шаг на странице заявки и получите уведомление в кабинете.</AlertDescription>
+                    <AlertDescription>Проверим данные в {L.registry}, обороты и кредитную историю, затем подготовим решение. Вы увидите каждый шаг на странице заявки и получите уведомление в кабинете.</AlertDescription>
                   </div>
                 </Alert>
               </>

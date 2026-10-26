@@ -427,7 +427,17 @@ def validate_for_submit(app: Application) -> dict[str, str]:
     return errors
 
 
-async def submit(session: AsyncSession, user: User, app_id: uuid.UUID, idempotency_key: str | None) -> ApplicationOut:
+# Редакция текстов согласий — та же, что на странице /privacy во фронтенде (PD_VERSION). Меняется вместе с текстом.
+CONSENT_VERSION = "25.10.2026"
+
+
+async def submit(
+    session: AsyncSession,
+    user: User,
+    app_id: uuid.UUID,
+    idempotency_key: str | None,
+    client_ip: str | None = None,
+) -> ApplicationOut:
     if not idempotency_key:
         raise ApiError(400, "idempotency_key_required", "Нужен заголовок Idempotency-Key.")
     app = await get_own(session, user, app_id, lock=True)
@@ -443,6 +453,12 @@ async def submit(session: AsyncSession, user: User, app_id: uuid.UUID, idempoten
     app.idempotency_key = idempotency_key
     app.status = "SUBMITTED"
     app.submitted_at = now
+    app.consent_record = {
+        "version": CONSENT_VERSION,
+        "acceptedAt": now.isoformat(),
+        "ip": client_ip,
+        "items": ["personal_data", "bki"],
+    }
     start_pipeline(app, now, speed)
     _touch(app)
     push_event(

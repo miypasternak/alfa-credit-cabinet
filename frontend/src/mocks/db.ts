@@ -32,6 +32,8 @@ export type PipelineStage =
 
 export interface DbApplication extends Omit<Application, 'allowedActions'> {
   createdBy: string | null;
+  /** журнал согласий при отправке — как consent_record на сервере */
+  consentRecord?: { version: string; acceptedAt: string; ip: string | null } | null;
   pipeline: { stage: PipelineStage; nextAt: number; bkiAttempts: number; docsProvided: boolean; sourcesFetched: boolean };
   scoring: ScoringResult | null;
   idempotencyKey?: string;

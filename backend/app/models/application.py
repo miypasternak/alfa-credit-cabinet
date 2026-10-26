@@ -72,6 +72,8 @@ class Application(TimestampMixin, Base):
     contact: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     consent_bki: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     consent_personal_data: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # фиксация согласий при отправке: {"version", "acceptedAt", "ip", "items"} — доказать, на что и когда согласился
+    consent_record: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     draft_step: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
