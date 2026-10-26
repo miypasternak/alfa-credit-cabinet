@@ -6,7 +6,11 @@
 
 import asyncio
 import logging
+import os
 import signal
+import sys
+import tempfile
+import time
 
 from app.core.config import get_settings
 from app.core.logging import setup_logging
@@ -16,6 +20,27 @@ from app.services.pipeline import run_due
 
 log = logging.getLogger("worker")
 
+# Пульс для healthcheck в Docker: файл обновляется после каждого удачного прохода по очереди.
+# Нет связи с базой или процесс завис — файл стареет, и контейнер становится unhealthy.
+HEARTBEAT = os.environ.get("WORKER_HEARTBEAT_FILE") or os.path.join(tempfile.gettempdir(), "worker-heartbeat")
+HEARTBEAT_MAX_AGE_S = 60
+
+
+def _beat() -> None:
+    try:
+        with open(HEARTBEAT, "w") as f:
+            f.write(str(time.time()))
+    except OSError:
+        pass  # без пульса воркер всё равно работает
+
+
+def healthcheck() -> int:
+    """`python -m app.worker --health`: 0 — пульс свежее минуты."""
+    try:
+        return 0 if time.time() - os.path.getmtime(HEARTBEAT) < HEARTBEAT_MAX_AGE_S else 1
+    except OSError:
+        return 1
+
 
 async def run_forever(stop: asyncio.Event) -> None:
     s = get_settings()
@@ -24,6 +49,7 @@ async def run_forever(stop: asyncio.Event) -> None:
         try:
             async with get_sessionmaker()() as session:
                 done = await run_due(session, get_sources())
+            _beat()
             if done:
                 log.info(f"pipeline steps done: {done}")
         except Exception:
@@ -52,4 +78,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    if "--health" in sys.argv:
+        sys.exit(healthcheck())
     asyncio.run(main())

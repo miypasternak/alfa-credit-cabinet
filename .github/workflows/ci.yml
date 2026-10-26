@@ -54,7 +54,7 @@ jobs:
         working-directory: frontend
         run: npm audit --audit-level=high
       - name: Trivy — уязвимости и ошибки конфигурации (Dockerfile, compose)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           scan-type: fs
           scanners: vuln,misconfig,secret
@@ -62,7 +62,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "0" # отчёт; блокируют сборку pip-audit и npm audit выше
       - name: SBOM (CycloneDX)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           scan-type: fs
           format: cyclonedx
@@ -79,7 +79,7 @@ jobs:
       - name: Стенд (docker compose, без ИИ)
         run: |
           cp .env.example .env
-          echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
           docker compose up -d --build --wait
       - uses: actions/setup-node@v4
         with: { node-version: "22.12" }
